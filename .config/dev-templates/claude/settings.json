@@ -1,0 +1,19 @@
+// TEMPLATE, deliberately not valid JSON. Copy to <repo>/.claude/settings.json, then:
+//   1. uncomment the blocks for the languages the project uses, delete the rest,
+//   2. delete all comment lines (including this header),
+//   3. remove the trailing comma after the last entry in each array,
+//   4. copy the matching scripts from hooks/ into <repo>/.claude/hooks/.
+{
+  "hooks": {
+    "PostToolUse": [
+      // { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/python-format-lint.sh" }] },
+      // { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/rust-format.sh" }] },
+      // { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/typescript-format-lint.sh" }] },
+    ],
+    "Stop": [
+      // { "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/python-typecheck.sh" }] },
+      // { "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/rust-clippy.sh" }] },
+      // { "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/typescript-typecheck.sh" }] },
+    ]
+  }
+}
