@@ -134,7 +134,7 @@ bind 'set show-all-if-ambiguous on'
 bind '"\C-i":menu-complete'
 bind '"\e[Z":menu-complete-backward'
 
-export PATH="~/.local/bin/scripts:$PATH"
+export PATH="$HOME/.local/bin/scripts:$PATH"
 bind -x '"\C-f": tmux-sessionizer'
 
 parse_git_branch() {
