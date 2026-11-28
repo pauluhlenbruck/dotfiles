@@ -1,5 +1,6 @@
 -- General
 vim.opt.mouse = "a"
+vim.opt.clipboard = "unnamedplus"
 vim.opt.updatetime = 50
 vim.opt.winborder = "rounded"
 vim.g.have_nerd_font = true
@@ -20,7 +21,7 @@ vim.opt.list = true
 vim.opt.listchars = { tab = '» ', trail = '·', nbsp = '␣' }
 
 -- Completion
-vim.opt.completeopt = "menuone,noinsert"
+vim.opt.completeopt = "menuone,noinsert,fuzzy,popup"
 
 -- Files
 vim.opt.undofile = true
