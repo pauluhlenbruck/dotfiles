@@ -1,0 +1,59 @@
+onboarding = false
+# tmux session -> herdr workspace, tmux window -> herdr tab, tmux pane -> herdr pane
+
+[terminal]
+# Matches -c "#{pane_current_path}" on every split, window, and session
+new_cwd = "follow"
+
+[keys]
+# Native tmux defaults (prefix = C-b). Keys herdr has no tmux equivalent for
+# (reload_config, new/close_workspace, swap_pane_*, ...) keep herdr's defaults.
+
+# Config and help
+detach = "prefix+d"
+
+# Panes
+split_vertical = "prefix+%"      # tmux %  (side by side)
+split_horizontal = "prefix+\""   # tmux "  (stacked)
+last_pane = "prefix+;"
+cycle_pane_next = "prefix+o"
+focus_pane_left = "prefix+left"
+focus_pane_down = "prefix+down"
+focus_pane_up = "prefix+up"
+focus_pane_right = "prefix+right"
+
+# tmux resizes by 1 cell on prefix+C-arrow
+resize_pane_left = "prefix+ctrl+left"
+resize_pane_down = "prefix+ctrl+down"
+resize_pane_up = "prefix+ctrl+up"
+resize_pane_right = "prefix+ctrl+right"
+
+# Windows -> tabs
+rename_tab = "prefix+comma"
+close_tab = "prefix+ampersand"
+
+# Sessions -> workspaces
+rename_workspace = "prefix+$"
+previous_workspace = "prefix+("
+next_workspace = "prefix+)"
+
+[ui]
+# tmux had no scrollbar column beside its panes
+# pane_scrollbars = false
+
+# kill-window and kill-session never asked
+# confirm_close = false
+
+# automatic-rename gave windows a name without prompting
+# prompt_new_tab_name = false
+
+# set -g mouse on
+mouse_capture = true
+
+# status-right had the zoom flag followed by #h
+# tab_bar_right = [{ type = "zoom" }, { type = "hostname" }]
+
+# set -g set-titles on / set -g set-titles-string '#h:#W', where tmux's #W was
+# the basename of the pane cwd. This is what Hyprland shows in the group bar,
+# and it resolves on the server so remote sessions name the remote host.
+# window_title = "{hostname}: {workspace}"
