@@ -116,13 +116,6 @@ if ! shopt -oq posix; then
   fi
 fi
 
-
-export GOROOT=/usr/local/go
-export GOPATH=$HOME/go
-export PATH=$GOPATH/bin:$GOROOT/bin:$PATH
-# Generated for envman. Do not edit.
-[ -s "$HOME/.config/envman/load.sh" ] && source "$HOME/.config/envman/load.sh"
-
 # mise: runtimes and CLI tools (pins in ~/.config/mise/config.toml).
 # Install with ~/.config/mise/bootstrap.sh.
 if command -v mise >/dev/null 2>&1; then
@@ -135,14 +128,10 @@ bind 'set show-all-if-ambiguous on'
 bind '"\C-i":menu-complete'
 bind '"\e[Z":menu-complete-backward'
 
-export PATH="$HOME/.local/bin/scripts:$PATH"
-bind -x '"\C-f": tmux-sessionizer'
-
 parse_git_branch() {
   git branch 2>/dev/null | sed -n '/\* /s///p'
 }
 
-PS1='\[\e[32m\]\u@\h \[\e[34m\]\w\[\e[33m\]$(branch=$(parse_git_branch); [ -n "$branch" ] && echo " ($branch)")\[\e[0m\]\n\$ '
 PS1='${debian_chroot:+($debian_chroot)}\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\e[33m\]$(branch=$(parse_git_branch); [ -n "$branch" ] && echo " ($branch)")\[\e[0m\]\n\[\033[00m\]\$ '
 
 # Alias for dotfiles
