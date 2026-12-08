@@ -1,4 +1,0 @@
-# Paste into pyproject.toml as [tool.basedpyright] (drop the table name below).
-[tool.basedpyright]
-typeCheckingMode = "standard"   # "recommended" / "all" for stricter
-pythonVersion = "3.13"          # match requires-python

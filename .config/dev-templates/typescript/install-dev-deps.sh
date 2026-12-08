@@ -1,6 +1,24 @@
-#!/bin/sh
-# Run inside a TypeScript project (bun init first).
-# typescript is pinned to 6.x: TypeScript 7 (native port) has no JS compiler API,
-# which typescript-eslint requires. Lift the pin once typescript-eslint supports 7.
-bun add -d "typescript@~6" eslint @eslint/js typescript-eslint \
-  eslint-plugin-unicorn eslint-plugin-sonarjs eslint-config-prettier prettier
+#!/usr/bin/env bash
+# Run inside a TypeScript project (after `pnpm init`). Installs the type checker, linter
+# and formatter, and copies the config templates in if the project has none yet.
+# oxlint-tsgolint powers oxlint's type-aware rules (options.typeAware in .oxlintrc.json).
+set -euo pipefail
+
+templates=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+[[ -f package.json ]] || {
+	echo "install-dev-deps: no package.json here; run pnpm init first" >&2
+	exit 1
+}
+
+pnpm add -D typescript@7 oxlint oxlint-tsgolint oxfmt
+
+copy_if_missing() { # copy_if_missing <template> <target>
+	if [[ -e $2 ]]; then
+		echo "install-dev-deps: $2 exists, left as is" >&2
+	else
+		cp "$templates/$1" "$2"
+	fi
+}
+copy_if_missing oxlintrc.json .oxlintrc.json
+copy_if_missing oxfmtrc.json .oxfmtrc.json
+copy_if_missing tsconfig.json tsconfig.json

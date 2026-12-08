@@ -1,0 +1,35 @@
+# Global tool pins for every machine (Ubuntu server, Ubuntu on WSL, Omarchy).
+# Tracked in the dotfiles. Lives in conf.d/ so Omarchy's own ~/.config/mise/config.toml
+# (untracked) stays untouched. Exact versions only; bump with `mise upgrade --bump`,
+# then commit this file and ~/.config/mise/mise.lock together.
+
+[tools]
+# Runtimes
+python = "3.14.10" # 3.14 line, not 3.15: ML wheels lag new Python releases
+node = "26.14.0"   # current LTS
+rust = { version = "1.100.1", components = ["clippy", "rustfmt", "rust-analyzer"] } # via rustup
+pnpm = "12.26.0"
+
+# Python tooling
+uv = "0.13.13"
+ruff = "0.17.6"
+ty = "1.2.0"
+
+# TypeScript tooling (global fallbacks for nvim and hooks; projects pin their own)
+oxlint = "1.96.0"
+oxfmt = "0.81.0"
+"npm:typescript" = "7.0.2" # native tsc; `tsc --lsp --stdio` is nvim's TS language server
+
+# Shell tooling (scripts/check, Claude Code hooks)
+jq = "1.8.2"
+shellcheck = "0.12.0"
+shfmt = "3.15.0"
+
+# Editor and CLI
+neovim = "0.12.7"
+lua-language-server = "3.19.2"
+stylua = "2.6.0"
+ripgrep = "16.0.0"
+fd = "10.5.2"
+bat = "0.27.0"
+just = "1.59.0"

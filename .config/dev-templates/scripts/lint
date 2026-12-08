@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Lint and type-check every language whose project file is present. Delete unused blocks.
+# Warnings are errors everywhere: ty and oxlint via their configs, clippy via -D warnings.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+if [[ -f pyproject.toml ]]; then
+	uv run ruff check
+	uv run ty check
+fi
+if [[ -f Cargo.toml ]]; then
+	cargo clippy --all-targets -- -D warnings
+fi
+if [[ -f tsconfig.json ]]; then
+	pnpm exec tsc --noEmit
+	pnpm exec oxlint
+fi

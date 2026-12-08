@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Format the repo in place; `scripts/fmt --check` only reports and fails on unformatted files.
+# Runs the formatter of each language whose project file is present. Delete unused blocks.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+check=0
+case ${1-} in
+--check) check=1 ;;
+"") ;;
+*)
+	echo "usage: scripts/fmt [--check]" >&2
+	exit 2
+	;;
+esac
+
+if [[ -f pyproject.toml ]]; then
+	if ((check)); then uv run ruff format --check; else uv run ruff format; fi
+fi
+if [[ -f Cargo.toml ]]; then
+	if ((check)); then cargo fmt --check; else cargo fmt; fi
+fi
+if [[ -f package.json ]]; then
+	if ((check)); then pnpm exec oxfmt --check; else pnpm exec oxfmt; fi
+fi

@@ -17,7 +17,10 @@
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    // TypeScript 7 loads no @types packages by default. List the ones the project needs,
+    // e.g. ["node"] with @types/node, or ["vite/client"] for a Vite app.
+    "types": []
   },
   "include": ["src"]
 }

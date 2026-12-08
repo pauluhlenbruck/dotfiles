@@ -13,16 +13,10 @@ vim.lsp.config("lua_ls", {
   },
 })
 
-vim.lsp.config("basedpyright", {
-  cmd = { "basedpyright-langserver", "--stdio" },
+vim.lsp.config("ty", {
+  cmd = { "ty", "server" },
   filetypes = { "python" },
-  root_markers = { "pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "pyrightconfig.json", ".git" },
-  settings = {
-    basedpyright = {
-      disableOrganizeImports = true,
-      analysis = { ignore = { "*" } },
-    },
-  },
+  root_markers = { "ty.toml", "pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", ".git" },
 })
 
 vim.lsp.config("ruff", {
@@ -48,10 +42,18 @@ vim.lsp.config("rust_analyzer", {
   },
 })
 
-vim.lsp.config("ts_ls", {
-  cmd = { "typescript-language-server", "--stdio" },
+-- TypeScript 7's native compiler is its own language server
+vim.lsp.config("tsc", {
+  cmd = { "tsc", "--lsp", "--stdio" },
   filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact" },
   root_markers = { "tsconfig.json", "jsconfig.json", "package.json", ".git" },
+})
+
+vim.lsp.config("oxlint", {
+  cmd = { "oxlint", "--lsp" },
+  filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact" },
+  root_markers = { ".oxlintrc.json" },
+  workspace_required = true,
 })
 
 vim.api.nvim_create_autocmd("LspAttach", {
@@ -59,13 +61,13 @@ vim.api.nvim_create_autocmd("LspAttach", {
   callback = function(args)
     local client = assert(vim.lsp.get_client_by_id(args.data.client_id))
 
-    -- Disable hover in favor of Pyright
+    -- Disable hover in favor of ty
     if client.name == "ruff" then
       client.server_capabilities.hoverProvider = false
     end
 
-    -- Prettier formats JS/TS (see below), not ts_ls
-    if client.name == "ts_ls" then
+    -- oxfmt formats JS/TS (see below), not tsc or oxlint
+    if client.name == "tsc" or client.name == "oxlint" then
       client.server_capabilities.documentFormattingProvider = false
       client.server_capabilities.documentRangeFormattingProvider = false
     end
@@ -76,8 +78,10 @@ vim.api.nvim_create_autocmd("LspAttach", {
     end
 
     -- Auto-format on save.
-    if not client:supports_method("textDocument/willSaveWaitUntil")
-        and client:supports_method("textDocument/formatting") then
+    if
+      not client:supports_method("textDocument/willSaveWaitUntil")
+      and client:supports_method("textDocument/formatting")
+    then
       vim.api.nvim_create_autocmd("BufWritePre", {
         group = vim.api.nvim_create_augroup("lsp_attach_grp", { clear = false }),
         buffer = args.buf,
@@ -89,33 +93,43 @@ vim.api.nvim_create_autocmd("LspAttach", {
   end,
 })
 
--- Prettier on save for JS/TS/JSON (prefers the project's local install)
-local prettier_filetypes = {
-  "javascript", "javascriptreact", "typescript", "typescriptreact", "json", "jsonc",
+-- oxfmt on save for JS/TS/JSON (prefers the project's local install)
+local oxfmt_filetypes = {
+  "javascript",
+  "javascriptreact",
+  "typescript",
+  "typescriptreact",
+  "json",
+  "jsonc",
 }
+local function oxfmt_has_config(dir)
+  return vim.fs.find(function(name)
+    return name:match("^%.oxfmtrc%.jsonc?$") ~= nil or name:match("^oxfmt%.config%.") ~= nil
+  end, { upward = true, path = dir, limit = 1 })[1] ~= nil
+end
 vim.api.nvim_create_autocmd("FileType", {
-  pattern = prettier_filetypes,
+  pattern = oxfmt_filetypes,
   callback = function(args)
     vim.api.nvim_create_autocmd("BufWritePre", {
-      group = vim.api.nvim_create_augroup("prettier_" .. args.buf, { clear = true }),
+      group = vim.api.nvim_create_augroup("oxfmt_" .. args.buf, { clear = true }),
       buffer = args.buf,
       callback = function()
         local file = vim.api.nvim_buf_get_name(args.buf)
-        local local_bin = vim.fs.find("node_modules/.bin/prettier", { upward = true, path = vim.fs.dirname(file) })[1]
-        local bin = local_bin or "prettier"
+        local dir = vim.fs.dirname(file)
+        local local_bin = vim.fs.find("node_modules/.bin/oxfmt", { upward = true, path = dir })[1]
+        local bin = local_bin or "oxfmt"
         if vim.fn.executable(bin) == 0 then
+          vim.notify("oxfmt is not installed; file not formatted", vim.log.levels.WARN)
           return
         end
         local input = table.concat(vim.api.nvim_buf_get_lines(args.buf, 0, -1, false), "\n") .. "\n"
-        local dir = vim.fs.dirname(file)
         local cmd = { bin, "--stdin-filepath", file }
-        local has_config = vim.system({ bin, "--find-config-path", file }, { cwd = dir }):wait(5000).code == 0
-        if not has_config then
-          vim.list_extend(cmd, { "--config", vim.fn.expand("~/.config/prettier/prettierrc.json") })
+        if not oxfmt_has_config(dir) then
+          vim.list_extend(cmd, { "-c", vim.fn.expand("~/.config/oxfmt/oxfmtrc.json") })
         end
         local res = vim.system(cmd, { stdin = input, cwd = dir, text = true }):wait(5000)
         if res.code ~= 0 then
-          vim.notify("prettier: " .. (res.stderr or "failed"), vim.log.levels.WARN)
+          vim.notify("oxfmt: " .. (res.stderr or "failed"), vim.log.levels.WARN)
           return
         end
         if res.stdout ~= input then
@@ -148,8 +162,9 @@ vim.diagnostic.config({
 -- Enable LSPs
 vim.lsp.enable({
   "lua_ls",
-  "basedpyright",
+  "ty",
   "ruff",
   "rust_analyzer",
-  "ts_ls",
+  "tsc",
+  "oxlint",
 })
