@@ -5,6 +5,7 @@
 ## Version control
 
 - This config is version-controlled with a bare git repo at `~/.dotfiles` (work tree: `$HOME`). `~/.config` itself is not a git repository.
+- `~/.github/README.md` is the human-facing overview: what is tracked, prerequisites, new-machine setup. Keep it in step when adding or removing tracked configs.
 - Use the `dotfiles` alias (defined in `~/.bashrc`) instead of `git`: `/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME`. For example, `dotfiles status`, `dotfiles add <file>`, `dotfiles commit`.
 - Only configs that work on any Linux or Unix machine belong in version control, so the tracked config stays operating-system agnostic.
 - Configs specific to any single machine, e.g. Omarchy desktop (Hyprland, Omarchy, GTK, systemd units, and similar), must not be tracked. Leave them untracked.
