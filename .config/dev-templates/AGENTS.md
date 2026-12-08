@@ -14,6 +14,7 @@ and `.python-version`; the global default is `~/.config/uv/.python-version` (boo
 - Hooks are project-level only. Never add them to `~/.claude/settings.json`.
 - No CLAUDE.md instructions for formatting/linting; hooks enforce it.
 - Every repo gets an AGENTS.md (commands, conventions, what not to touch) and `scripts/check`.
+- Every Python project carries its own ruff and ty config in `pyproject.toml` (`[tool.ruff]`, `[tool.ty]`), copied from `python/ruff.toml` and `python/ty.toml`. The user-level fallbacks in `~/.config` exist only on dev machines: without project config, CI and other people lint with the loose defaults and pass code that fails locally. Done by hand per project; no script writes it.
 
 ## Layout
 - `python/ruff.toml`: `select = ["ALL"]` + conflict list. Symlinked to `~/.config/ruff/ruff.toml` (real global fallback; nvim LSP uses it).
