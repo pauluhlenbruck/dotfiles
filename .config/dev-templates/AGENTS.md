@@ -18,12 +18,13 @@ and `.python-version`; the global default is `~/.config/uv/.python-version` (boo
 ## Layout
 - `python/ruff.toml`: `select = ["ALL"]` + conflict list. Symlinked to `~/.config/ruff/ruff.toml` (real global fallback; nvim LSP uses it).
 - `python/ty.toml`: `all = "error"`. Symlinked to `~/.config/ty/ty.toml`, which ty reads as user-level config in every project; project `[tool.ty]` settings override it per key.
+- `python/install-dev-deps.sh`: run in a project after `uv init`; adds ruff, ty and pytest as dev dependencies so `uv.lock` pins them. The global ruff/ty from mise are only a fallback for files outside projects.
 - `rust/rustfmt.toml`: symlinked to `~/.config/rustfmt/rustfmt.toml` (real global fallback).
 - `rust/Cargo-lints.toml`: paste into `Cargo.toml`. clippy has no global fallback: `all+pedantic+nursery+cargo` + picked `restriction` lints. Never enable all of `restriction`.
 - `typescript/oxlintrc.json`: copy as `.oxlintrc.json`. All categories but `nursery`/`restriction`, picked `restriction` rules, type-aware via `oxlint-tsgolint`. Never enable all of `restriction`: it contradicts itself. No global fallback.
 - `typescript/oxfmtrc.json`: copy as `.oxfmtrc.json`. Symlinked to `~/.config/oxfmt/oxfmtrc.json`; oxfmt has no native global fallback, so nvim and hooks pass `-c` when the project has no config.
 - `typescript/tsconfig.json`, `install-dev-deps.sh`: run the script in a project after `pnpm init`; it installs deps and copies the three configs if missing.
-- `scripts/{check,fmt,lint,test}`: copy into a repo's `scripts/`. `check` = shellcheck + shfmt on `scripts/`, then `fmt --check`, `lint`, `test`. Each runs only the languages whose project file exists; delete unused blocks. Bash with `set -euo pipefail`; past ~30 lines, move logic to Python run with uv.
+- `scripts/{check,fmt,lint,test}`: copy into a repo's `scripts/`. `check` = shellcheck + shfmt on `scripts/`, then `fmt --check`, `lint`, `test`. Each runs only the languages whose project file exists; delete unused blocks. Python tools run via `dev_tool`: `uv sync --locked`, then only the project venv's binary, so a stale or missing `uv.lock` or a tool missing from the dev dependencies fails loudly instead of falling back to a global copy (plain `uv run ruff` would silently use the global one). Bash with `set -euo pipefail`; past ~30 lines, move logic to Python run with uv.
 - `claude/settings.json`: template, deliberately invalid JSON (commented blocks). Uncomment the languages used, delete the rest and all comments, drop trailing commas.
 - `claude/hooks/<lang>-<what>.sh`: one self-contained script per language and job; no dispatcher, no trigger in the name.
 

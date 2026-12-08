@@ -4,6 +4,16 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+dev_tool() { # dev_tool <name> [args]: run the version pinned in uv.lock, never a global copy
+	local venv=${UV_PROJECT_ENVIRONMENT:-.venv}
+	uv sync --locked --quiet
+	[[ -x $venv/bin/$1 ]] || {
+		echo "fmt: $1 is not a dev dependency; run: uv add --dev $1" >&2
+		exit 1
+	}
+	uv run --locked --no-sync "$venv/bin/$1" "${@:2}"
+}
+
 check=0
 case ${1-} in
 --check) check=1 ;;
@@ -15,7 +25,7 @@ case ${1-} in
 esac
 
 if [[ -f pyproject.toml ]]; then
-	if ((check)); then uv run ruff format --check; else uv run ruff format; fi
+	if ((check)); then dev_tool ruff format --check; else dev_tool ruff format; fi
 fi
 if [[ -f Cargo.toml ]]; then
 	if ((check)); then cargo fmt --check; else cargo fmt; fi

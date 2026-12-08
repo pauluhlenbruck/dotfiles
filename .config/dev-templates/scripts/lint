@@ -4,9 +4,19 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+dev_tool() { # dev_tool <name> [args]: run the version pinned in uv.lock, never a global copy
+	local venv=${UV_PROJECT_ENVIRONMENT:-.venv}
+	uv sync --locked --quiet
+	[[ -x $venv/bin/$1 ]] || {
+		echo "lint: $1 is not a dev dependency; run: uv add --dev $1" >&2
+		exit 1
+	}
+	uv run --locked --no-sync "$venv/bin/$1" "${@:2}"
+}
+
 if [[ -f pyproject.toml ]]; then
-	uv run ruff check
-	uv run ty check
+	dev_tool ruff check
+	dev_tool ty check
 fi
 if [[ -f Cargo.toml ]]; then
 	cargo clippy --all-targets -- -D warnings
