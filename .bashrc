@@ -22,6 +22,15 @@ case $- in
     *) return ;;
 esac
 
+# A TERM without a terminfo entry here (e.g. tmux-256color over ssh to an older host)
+# breaks clear, less and vim: fall back to the closest entry every host has.
+if ! infocmp "$TERM" >/dev/null 2>&1; then
+    case $TERM in
+        tmux* | screen*) TERM=screen-256color ;;
+        *) TERM=xterm-256color ;;
+    esac
+fi
+
 # History. Every command is appended to ~/.bash_history as soon as it finishes (`history -a`
 # in PROMPT_COMMAND, below), so new shells see the commands of every tmux tab and a killed
 # tab loses nothing. Running shells keep their own up-arrow history.
