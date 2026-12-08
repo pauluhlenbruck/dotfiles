@@ -5,7 +5,7 @@ Stack: Python (uv, Ruff, ty, pytest), Rust (rustup toolchain, cargo), TypeScript
 TypeScript 7, Oxlint, Oxfmt, Vitest). No plain JS. Runtimes and global CLIs come from mise:
 pins in `~/.config/mise/config.toml`, new machines via `~/.config/mise/bootstrap.sh`.
 Python versions are the exception: uv owns them, never mise. Projects pin via `requires-python`
-and `.python-version`; the global default is `~/.config/uv/.python-version` (bootstrap installs it).
+and `.python-version`, and uv installs that Python on first use. There is no user-scope default.
 
 ## Principles
 - Strictest practical setup: everything on, then explicit, commented exclusions.

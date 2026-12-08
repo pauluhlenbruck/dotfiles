@@ -6,7 +6,7 @@
 
 [tools]
 # Runtimes. Python is deliberately absent: uv owns Python versions (per project via
-# requires-python / .python-version; the global default comes from bootstrap.sh).
+# requires-python / .python-version; no user-scope default).
 node = "26.14.0" # current LTS
 rust = { version = "1.100.1", components = ["clippy", "rustfmt", "rust-analyzer"] } # via rustup
 pnpm = "12.26.0"
