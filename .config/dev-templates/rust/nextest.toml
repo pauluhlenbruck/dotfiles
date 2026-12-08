@@ -1,0 +1,8 @@
+# Copy to .config/nextest.toml. CI sets NEXTEST_PROFILE=ci; local runs use the default
+# profile. Keys checked against cargo-nextest 0.9.152 (it warns on unknown keys).
+[profile.ci]
+fail-fast = false                     # report every failing test, not just the first
+failure-output = "immediate-final"    # print failures as they happen and again at the end
+
+[profile.ci.junit]
+path = "junit.xml"                    # target/nextest/ci/junit.xml

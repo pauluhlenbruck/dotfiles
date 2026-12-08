@@ -15,11 +15,12 @@
 
 Run the matching check after every change and before committing. Tools come from mise; shells started by agents get them through mise's shims.
 
-- `mise/config.toml`: exact versions only. Then `mise install`, `mise lock -g -p linux-x64,linux-arm64` (run twice: the second run must leave `mise.lock` unchanged), `mise doctor`. Commit `config.toml`, `mise.lock` and `mise/locks/` together.
+- `mise/config.toml`: exact versions only. Then `mise install`, `mise lock -g -p linux-x64,linux-arm64` (run twice: the second run must leave `mise.lock` unchanged), `mise doctor`. Rust, cargo-nextest, cargo-deny, shellcheck or shfmt bumped: `dev-templates/rust/check-pins.sh` (the Rust templates pin the same versions). Commit `config.toml`, `mise.lock` and `mise/locks/` together.
 - `nvim/`: `stylua --check nvim/lua nvim/init.lua`, then `nvim --headless +qa` must print nothing. For plugins, LSP or treesitter: `:checkhealth`. Plugin changes also change `nvim-pack-lock.json`; commit it with them.
-- Shell scripts (`mise/bootstrap.sh`, `dev-templates/scripts/*`, `dev-templates/claude/hooks/*`): `shellcheck` and `shfmt -d`, both silent.
+- Shell scripts (`mise/bootstrap.sh`, `dev-templates/scripts/*`, `dev-templates/claude/hooks/*`, `dev-templates/rust/*.sh`): `shellcheck` and `shfmt -d`, both silent.
 - `~/.bashrc`: `bash -n ~/.bashrc`, then a clean shell must find the mise tools: `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc 'command -v uv nvim'`.
 - `dev-templates/`: see `dev-templates/AGENTS.md`; test hooks and `scripts/check` in a throwaway sample project.
+- `dev-templates/github/workflows/*.yml`: `actionlint` must report no errors (run via `mise exec`, see `dev-templates/AGENTS.md`).
 
 ## Agent instructions
 

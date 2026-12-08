@@ -1,0 +1,71 @@
+# Copy to .github/workflows/rust.yml (rust/setup-project.sh does). CI runs scripts/check,
+# the same command agents and people run. This file is the project's only pin for the
+# cargo tools; keep the versions in step with ~/.config/mise/config.toml
+# (dev-templates/rust/check-pins.sh compares them). Actions are pinned by commit SHA,
+# the comment names the release.
+name: rust
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays: new advisories land without code changes
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  NEXTEST_PROFILE: ci
+
+jobs:
+  check:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        with:
+          tool: cargo-nextest@0.9.152,cargo-deny@0.22.3,shellcheck@0.12.0,shfmt@3.15.0
+      - run: scripts/check
+
+  # Libraries only (delete for applications): build with the oldest supported Rust, the
+  # `rust-version` in Cargo.toml. Not --all-targets: dev-dependencies may need newer Rust.
+  msrv:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: cargo check with rust-version
+        run: |
+          msrv=$(cargo metadata --no-deps --format-version 1 | jq -r '
+            [.packages[].rust_version // empty] | unique
+            | if length == 1 then .[0] else error("need one rust-version, found \(.)") end')
+          rustup toolchain install "$msrv" --profile minimal
+          cargo "+$msrv" check --workspace --locked
+
+  advisories:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        with:
+          tool: cargo-deny@0.22.3
+      - run: cargo deny --locked check advisories

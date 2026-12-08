@@ -30,7 +30,11 @@ if [[ -f Cargo.toml ]]; then
 		echo "lint: cargo-deny is not installed (mise, cargo binstall or cargo install)" >&2
 		exit 1
 	}
-	cargo deny --locked check
+	# CARGO_NET_OFFLINE=true (cargo's own switch) makes the whole run offline: cargo-deny
+	# then uses its cached advisory database and fails loudly if there is none.
+	deny_flags=(--locked)
+	[[ ${CARGO_NET_OFFLINE-} == true ]] && deny_flags+=(--offline)
+	cargo deny "${deny_flags[@]}" check
 fi
 if [[ -f tsconfig.json ]]; then
 	pnpm exec tsc --noEmit

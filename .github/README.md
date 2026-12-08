@@ -88,6 +88,7 @@ Python is not installed here: uv installs each project's pinned Python on first 
 
 ## Open
 
-- No CI workflow templates yet. `.config/dev-templates/AGENTS.md` lists what Rust CI needs
-  (toolchain file, pinned cargo-nextest and cargo-deny, scheduled advisory check, MSRV job).
+- CI workflow templates exist for Rust only (`.config/dev-templates/github/workflows/rust.yml`);
+  Python and TypeScript have none yet.
+- Rust bootstrap on a fresh machine is untested: does `mise install` set up rustup cleanly?
 - Claude Code hooks are tested with simulated input only, not yet in a live session.

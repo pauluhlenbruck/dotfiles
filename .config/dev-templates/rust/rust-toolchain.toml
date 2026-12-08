@@ -1,8 +1,9 @@
 # Copy to the project root. Pins the toolchain for everyone: rustup reads this file and
 # installs the channel and components on first use, with or without mise. Bump `channel`
 # deliberately: new releases add clippy lints. Set the oldest supported Rust (MSRV) in
-# Cargo.toml's `rust-version`, not here.
+# Cargo.toml's `rust-version`, not here. rust-analyzer is listed because editors start it
+# through rustup's proxy, which runs this toolchain's copy.
 [toolchain]
 channel = "1.100.1"
-components = ["clippy", "rustfmt"]
+components = ["clippy", "rustfmt", "rust-analyzer"]
 profile = "minimal"

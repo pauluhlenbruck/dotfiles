@@ -57,7 +57,8 @@ string_slice = "warn"
 unwrap_in_result = "warn"
 panic_in_result_fn = "warn"
 exit = "warn"
-# Debug leftovers and output (a CLI's output function takes an #[expect] with a reason)
+# Debug leftovers and output. CLIs write with `writeln!(io::stdout().lock(), ...)?` and
+# return io::Result: not linted, and a closed pipe (`| head`) is an error, not a panic.
 dbg_macro = "warn"
 print_stdout = "warn"
 print_stderr = "warn"

@@ -19,7 +19,7 @@ need mise: cargo-nextest and cargo-deny are pinned in CI, collaborators install 
 - Hooks are project-level only. Never add them to `~/.claude/settings.json`.
 - No CLAUDE.md instructions for formatting/linting; hooks enforce it.
 - Every repo gets an AGENTS.md (commands, conventions, what not to touch) and `scripts/check`.
-- Every Rust project carries `rust-toolchain.toml`, the `[lints]` tables, `clippy.toml` and `deny.toml` (from `rust/`), a committed `Cargo.lock` (the scripts pass `--locked`), and `publish = false` unless it is published. Same reasoning as Python: CI and collaborators see only what the repo holds.
+- Every Rust project carries `rust-toolchain.toml`, the `[lints]` tables, `clippy.toml`, `deny.toml`, `.config/nextest.toml`, the CI workflow, a committed `Cargo.lock` (the scripts pass `--locked`), and `publish = false` unless it is published. Same reasoning as Python: CI and collaborators see only what the repo holds. `rust/setup-project.sh` writes all of it; `scripts/` and `.claude/` are still copied by hand.
 - Every Python project carries its own ruff and ty config in `pyproject.toml` (`[tool.ruff]`, `[tool.ty]`), copied from `python/ruff.toml` and `python/ty.toml`. The user-level fallbacks in `~/.config` exist only on dev machines: without project config, CI and other people lint with the loose defaults and pass code that fails locally. Done by hand per project; no script writes it.
 
 ## Layout
@@ -30,7 +30,11 @@ need mise: cargo-nextest and cargo-deny are pinned in CI, collaborators install 
 - `rust/Cargo-lints.toml`: paste into `Cargo.toml` (workspace: `[workspace.lints.*]`, members `[lints] workspace = true`, which allows no member overrides). rustc lints, cargo's built-in `unused_dependencies`, clippy `all+pedantic+nursery+cargo` + picked `restriction` lints, incl. `allow_attributes[_without_reason]`: suppressions are `#[expect(lint, reason = "...")]`. Levels stay `warn`; checks deny warnings. Never enable all of `restriction`. No global fallback.
 - `rust/clippy.toml`: lint options (unwrap/expect/panic/print allowed in tests; `avoid-breaking-exported-api = false`). Levels never go here.
 - `rust/deny.toml`: cargo-deny policy: advisories (unmaintained, yanked), permissive licence allow list, wildcard and source bans. Unknown keys are errors, so keep it to keys the installed version knows.
-- `rust/rust-toolchain.toml`: exact channel + clippy, rustfmt. MSRV goes in `Cargo.toml` `rust-version`.
+- `rust/rust-toolchain.toml`: exact channel + clippy, rustfmt, rust-analyzer (editors start it through rustup's proxy, i.e. the project toolchain's copy). MSRV goes in `Cargo.toml` `rust-version`.
+- `rust/nextest.toml`: copy as `.config/nextest.toml`. `ci` profile (no fail-fast, JUnit), selected in CI by `NEXTEST_PROFILE=ci`.
+- `rust/setup-project.sh`: run in a project root after `cargo new`/`cargo init`; copies the configs and the workflow if missing, appends the lints (as `[workspace.lints.*]` in a workspace root), adds `publish = false`, creates `Cargo.lock`. Never overwrites; safe to rerun.
+- `rust/check-pins.sh`: fails if the Rust pins drift apart: mise's `rust`, `cargo-nextest`, `cargo-deny`, `shellcheck`, `shfmt` against `rust-toolchain.toml` and `github/workflows/rust.yml`. Run after bumping any of them.
+- `github/workflows/rust.yml`: copy as `.github/workflows/rust.yml`. Runs `scripts/check`; MSRV job (libraries only); weekly advisories job. Actions pinned by commit SHA, tools by exact version. Check with `actionlint` (not pinned: `mise exec aqua:rhysd/actionlint@<version> -- actionlint <file>`).
 - `typescript/oxlintrc.json`: copy as `.oxlintrc.json`. All categories but `nursery`/`restriction`, picked `restriction` rules, type-aware via `oxlint-tsgolint`. Never enable all of `restriction`: it contradicts itself. No global fallback.
 - `typescript/oxfmtrc.json`: copy as `.oxfmtrc.json`. Symlinked to `~/.config/oxfmt/oxfmtrc.json`; oxfmt has no native global fallback, so nvim and hooks pass `-c` when the project has no config.
 - `typescript/tsconfig.json`, `install-dev-deps.sh`: run the script in a project after `pnpm init`; it installs deps and copies the three configs if missing.
@@ -50,7 +54,8 @@ need mise: cargo-nextest and cargo-deny are pinned in CI, collaborators install 
 ## Rust checks and CI
 - `scripts/fmt`: `cargo fmt --all`. `scripts/lint`: clippy (as the Stop hook, plus `--locked`), `cargo doc` with warnings denied (broken doc links), `cargo deny check` (a missing `deny.toml` fails). `scripts/test`: `cargo nextest run` (no tests = failure, exit 4), then `cargo test --doc` when a library target exists (nextest can't run doctests).
 - Tools: cargo-nextest and cargo-deny, pinned globally in mise as prebuilt binaries. The scripts check presence, not version; CI is the gate.
-- CI (no template here): toolchain from `rust-toolchain.toml`; `taiki-e/install-action` with exact pins (`tool: cargo-nextest@0.9.152,cargo-deny@0.22.3`); cache `target/` and the cargo registry; a scheduled `cargo deny check advisories` (new advisories land without code changes); libraries add an MSRV job (`cargo check` with the `rust-version` toolchain). Optional: cargo-llvm-cov for coverage.
+- Offline: `CARGO_NET_OFFLINE=true scripts/check` (cargo's own switch) also runs cargo-deny `--offline` against its cached advisory database; with no cache it fails loudly.
+- CI (`github/workflows/rust.yml`): toolchain from `rust-toolchain.toml` (`rustup toolchain install`); tools via `taiki-e/install-action` at the versions mise pins; `Swatinem/rust-cache`; a weekly `cargo deny check advisories` (new advisories land without code changes); libraries keep the MSRV job, applications delete it. Optional: cargo-llvm-cov for coverage.
 - Not in the stack: cargo-audit (cargo-deny covers advisories), cargo-udeps (nightly), cargo-machete and cargo-shear (cargo's built-in `unused_dependencies` caught more in tests), bacon (no prebuilt binaries; hooks cover the loop), miri (nightly; `unsafe_code` is forbidden by default).
 
 ## Gotchas
@@ -58,5 +63,6 @@ need mise: cargo-nextest and cargo-deny are pinned in CI, collaborators install 
 - oxlint lints `node_modules` when there is no `.gitignore`; the template's `ignorePatterns` prevents that.
 - `clippy::string_to_string` was removed upstream, `module_name_repetitions` moved to `restriction`. Verify lint names and groups against the installed clippy: `clippy-driver rustc -W help` lists every group's members; an unknown name in `[lints]` only warns (caught by deny-warnings runs).
 - Deny warnings with `CARGO_BUILD_WARNINGS=deny` + `--keep-going`, not `-- -D warnings`: the latter stops at the first failing crate of a workspace and hides the rest.
+- CLIs: `print_stdout`/`print_stderr` stay on. Write with `writeln!(io::stdout().lock(), ...)?` and return `io::Result`: not linted, and a closed pipe is an error instead of a `println!` panic.
 - cargo's `unused_dependencies` misses a test-only crate under `[dependencies]` when `--all-targets` builds the tests, and optional dependencies unless their feature is on.
 - Format-on-save in nvim: ruff and rust-analyzer via LSP, oxfmt CLI for JS/TS/JSON. TS language server is TS 7's `tsc --lsp --stdio` (formatting disabled), plus `oxlint --lsp` for diagnostics.
