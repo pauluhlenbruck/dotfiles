@@ -14,5 +14,12 @@ which is not version controlled.
 - Never skip a check silently. Missing tools or configs fail loudly.
 - Verify tool names, flags and versions against what is installed. Do not rely on memory.
 
+## Tools and configs
+- CLI tools and runtimes come from mise, pinned in `~/.config/mise/config.toml`. Never
+  install them with apt, `npm -g`, `pip`, `cargo install` or `uv tool install`; propose a
+  pin instead. Python versions are the exception: uv owns them, pinned per project.
+- Configs live in `~/.config`, tracked in a bare dotfiles repo. Read `~/.config/AGENTS.md`
+  before changing anything there.
+
 ## See also
 - `~/.config/dev-templates/AGENTS.md`: tooling conventions for Python, Rust and TypeScript.

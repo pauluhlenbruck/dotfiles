@@ -11,6 +11,16 @@
 - Configs specific to any single machine, e.g. Omarchy desktop (Hyprland, Omarchy, GTK, systemd units, and similar), must not be tracked. Leave them untracked.
 - Before running `dotfiles add`, check that the file meets the portability rule above. Never use `dotfiles add .` or `dotfiles add -A`.
 
+## Checks
+
+Run the matching check after every change and before committing. Tools come from mise; shells started by agents get them through mise's shims.
+
+- `mise/config.toml`: exact versions only. Then `mise install`, `mise lock -g -p linux-x64,linux-arm64` (run twice: the second run must leave `mise.lock` unchanged), `mise doctor`. Commit `config.toml`, `mise.lock` and `mise/locks/` together.
+- `nvim/`: `stylua --check nvim/lua nvim/init.lua`, then `nvim --headless +qa` must print nothing. For plugins, LSP or treesitter: `:checkhealth`. Plugin changes also change `nvim-pack-lock.json`; commit it with them.
+- Shell scripts (`mise/bootstrap.sh`, `dev-templates/scripts/*`, `dev-templates/claude/hooks/*`): `shellcheck` and `shfmt -d`, both silent.
+- `~/.bashrc`: `bash -n ~/.bashrc`, then a clean shell must find the mise tools: `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc 'command -v uv nvim'`.
+- `dev-templates/`: see `dev-templates/AGENTS.md`; test hooks and `scripts/check` in a throwaway sample project.
+
 ## Agent instructions
 
 - Global agent instructions live in `~/.config/agents/` (`AGENTS.md` for portable rules, `CLAUDE.md` which only imports it and `~/.claude/AGENTS.local.md`). Edit them there.
