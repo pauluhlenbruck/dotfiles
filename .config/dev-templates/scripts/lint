@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Lint and type-check every language whose project file is present. Delete unused blocks.
-# Warnings are errors everywhere: ty and oxlint via their configs, clippy via -D warnings.
+# Warnings are errors everywhere: ty and oxlint via their configs, cargo via
+# CARGO_BUILD_WARNINGS=deny (reports all warnings of all crates, then fails).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -19,7 +20,17 @@ if [[ -f pyproject.toml ]]; then
 	dev_tool ty check
 fi
 if [[ -f Cargo.toml ]]; then
-	cargo clippy --all-targets -- -D warnings
+	CARGO_BUILD_WARNINGS=deny cargo clippy --workspace --all-targets --keep-going --locked
+	CARGO_BUILD_WARNINGS=deny cargo doc --workspace --no-deps --locked # broken doc links
+	[[ -f deny.toml ]] || {
+		echo "lint: deny.toml is missing; copy it from dev-templates/rust/deny.toml" >&2
+		exit 1
+	}
+	cargo deny --version >/dev/null 2>&1 || {
+		echo "lint: cargo-deny is not installed (mise, cargo binstall or cargo install)" >&2
+		exit 1
+	}
+	cargo deny --locked check
 fi
 if [[ -f tsconfig.json ]]; then
 	pnpm exec tsc --noEmit

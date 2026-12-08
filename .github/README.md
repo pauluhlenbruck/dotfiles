@@ -88,5 +88,6 @@ Python is not installed here: uv installs each project's pinned Python on first 
 
 ## Open
 
-- Rust: only the toolchain is set up. Lints, templates and tools await a separate research session.
+- No CI workflow templates yet. `.config/dev-templates/AGENTS.md` lists what Rust CI needs
+  (toolchain file, pinned cargo-nextest and cargo-deny, scheduled advisory check, MSRV job).
 - Claude Code hooks are tested with simulated input only, not yet in a live session.

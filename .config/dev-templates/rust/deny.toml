@@ -1,0 +1,33 @@
+# Copy to the project root. `cargo deny check` (run by scripts/lint) checks advisories,
+# licences, duplicate/banned crates and sources. Keys checked against cargo-deny 0.22.3;
+# `cargo deny init` writes the fully commented reference version.
+
+[graph]
+all-features = true # check feature-gated dependencies too
+
+[advisories]
+# Vulnerabilities, unsound and yanked crates are errors by default.
+unmaintained = "all"
+yanked = "deny"
+ignore = [
+    # { id = "RUSTSEC-0000-0000", reason = "why it does not apply" },
+]
+
+[licenses]
+# Permissive licences only; add others deliberately. Dev-dependencies are not checked
+# (they are not shipped); normal and build dependencies are.
+allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unicode-3.0", "Zlib"]
+confidence-threshold = 0.93
+unused-allowed-license = "allow" # the allow list is a policy, not an inventory
+
+[licenses.private]
+ignore = true # unpublished workspace crates (publish = false) need no licence
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true # path dependencies inside the workspace may omit a version
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

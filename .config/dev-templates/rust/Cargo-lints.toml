@@ -1,46 +1,129 @@
-# Strictest practical setup. Paste into Cargo.toml. For a workspace use
-# [workspace.lints.*] and `[lints] workspace = true` in each member.
+# Strictest practical setup. Paste into Cargo.toml.
+# Workspace: put these tables under [workspace.lints.*] in the root Cargo.toml and add
+# `[lints] workspace = true` to every member. Members cannot add their own overrides next to
+# `workspace = true` (cargo refuses the manifest); exceptions go in code as
+# #[expect(lint, reason = "...")].
+#
+# Levels stay "warn" so half-written code still builds; scripts/lint and the Stop hook set
+# CARGO_BUILD_WARNINGS=deny, which fails the run after reporting every warning.
+# Lint names checked against rustc/clippy 1.100.1 (`clippy-driver rustc -W help`).
+
 [lints.rust]
-unsafe_code = "forbid"
+unsafe_code = "forbid" # forbid: no #[allow]/#[expect] can lift it; edit here if a crate needs unsafe
 missing_docs = "warn"
 missing_debug_implementations = "warn"
 unreachable_pub = "warn"
 unused_qualifications = "warn"
+unused_lifetimes = "warn"
+unused_macro_rules = "warn"
+unused_import_braces = "warn"
+redundant_lifetimes = "warn"
+let_underscore_drop = "warn"
+meta_variable_misuse = "warn"
+unit_bindings = "warn"
+unnameable_types = "warn"
+non_ascii_idents = "warn"
 trivial_casts = "warn"
 trivial_numeric_casts = "warn"
-unused_import_braces = "warn"
 rust_2018_idioms = { level = "warn", priority = -1 }
 future_incompatible = { level = "warn", priority = -1 }
+# Not enabled: unused_crate_dependencies (false positives across targets; cargo's own
+# unused_dependencies below does the job), unused_results (fires on most calls).
+
+[lints.cargo]
+unused_dependencies = "warn" # cargo's built-in check; no cargo-machete/cargo-shear needed
 
 [lints.clippy]
-# Whole groups (lowest priority so the entries below can override them)
+# Whole groups (lowest priority so the entries below can override them).
+# The cargo group's metadata lints are silenced by `publish = false` in [package].
 all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
 nursery = { level = "warn", priority = -1 }
 cargo = { level = "warn", priority = -1 }
 
-# Cherry-picked from `restriction` (never enable the whole group)
+# Cherry-picked from `restriction` (never enable the whole group: it contradicts itself).
+# Suppressions must be #[expect(..., reason = "...")]: it warns once it is no longer needed.
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+# Panics and placeholders (unwrap/expect/panic/print are allowed in tests via clippy.toml)
 unwrap_used = "warn"
 expect_used = "warn"
 panic = "warn"
 todo = "warn"
 unimplemented = "warn"
+unreachable = "warn"
+get_unwrap = "warn"
+string_slice = "warn"
+unwrap_in_result = "warn"
+panic_in_result_fn = "warn"
+exit = "warn"
+# Debug leftovers and output (a CLI's output function takes an #[expect] with a reason)
 dbg_macro = "warn"
 print_stdout = "warn"
 print_stderr = "warn"
-exit = "warn"
-mem_forget = "warn"
-str_to_string = "warn"
-clone_on_ref_ptr = "warn"
-get_unwrap = "warn"
+# Errors that vanish
+map_err_ignore = "warn"
 let_underscore_must_use = "warn"
+let_underscore_untyped = "warn"
+unused_result_ok = "warn"
+try_err = "warn"
+error_impl_error = "warn"
+# Unsafe hygiene, for crates that lift unsafe_code
 undocumented_unsafe_blocks = "warn"
+unnecessary_safety_comment = "warn"
+unnecessary_safety_doc = "warn"
+multiple_unsafe_ops_per_block = "warn"
+# Memory and shared state
+mem_forget = "warn"
+clone_on_ref_ptr = "warn"
+rc_buffer = "warn"
+rc_mutex = "warn"
+mutex_atomic = "warn"
+mutex_integer = "warn"
+# Floats
+float_cmp_const = "warn"
+lossy_float_literal = "warn"
+# Tests
+tests_outside_test_module = "warn"
+cfg_not_test = "warn"
+assertions_on_result_states = "warn"
+redundant_test_prefix = "warn"
+# Structure and small correctness
+mod_module_files = "warn" # foo.rs + foo/, never foo/mod.rs
+str_to_string = "warn"
+if_then_some_else_none = "warn"
+empty_drop = "warn"
+empty_structs_with_brackets = "warn"
+empty_enum_variants_with_brackets = "warn"
+rest_pat_in_fully_bound_structs = "warn"
+unneeded_field_pattern = "warn"
+renamed_function_params = "warn"
+same_name_method = "warn"
+infinite_loop = "warn"
+verbose_file_reads = "warn"
+fn_to_numeric_cast_any = "warn"
+large_include_file = "warn"
+doc_include_without_cfg = "warn"
+filetype_is_file = "warn"
+create_dir = "warn"
+deref_by_slicing = "warn"
+string_lit_chars_any = "warn"
+needless_raw_strings = "warn"
+redundant_type_annotations = "warn"
+unnecessary_self_imports = "warn"
+pathbuf_init_then_push = "warn"
+precedence_bits = "warn"
+non_zero_suggestions = "warn"
+map_with_unused_argument_over_ranges = "warn"
+mixed_read_write_in_expression = "warn"
+suspicious_xor_used_as_pow = "warn"
+# Not picked: indexing_slicing, as_conversions (pedantic cast_* lints cover lossy casts),
+# wildcard_enum_match_arm, arithmetic_side_effects, missing_assert_message: noise > value.
 
 # Exclusions: noisy or contradictory
-module_name_repetitions = "allow"
 missing_errors_doc = "allow"
-missing_panics_doc = "allow"
-multiple_crate_versions = "allow"   # outside your control
-redundant_pub_crate = "allow"       # conflicts with rust `unreachable_pub`
-option_if_let_else = "allow"        # nursery, often less readable
-significant_drop_tightening = "allow"
+missing_panics_doc = "allow"           # panics are already linted above
+multiple_crate_versions = "allow"      # outside your control; cargo-deny's [bans] reports them
+redundant_pub_crate = "allow"          # conflicts with rustc unreachable_pub
+option_if_let_else = "allow"           # nursery, often less readable
+significant_drop_tightening = "allow"  # nursery, false positives

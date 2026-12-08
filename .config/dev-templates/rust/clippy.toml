@@ -1,0 +1,12 @@
+# Copy to the project root (next to Cargo.toml). Sets lint *options*; lint *levels* live in
+# Cargo.toml's [lints] (see Cargo-lints.toml). Keys checked against clippy 1.100.1.
+
+# Tests may unwrap, expect, panic and print; production code may not.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-print-in-tests = true
+
+# Lint public items too (the default skips lints whose fix would change public API).
+# Set to true once a library is published and bound by semver.
+avoid-breaking-exported-api = false

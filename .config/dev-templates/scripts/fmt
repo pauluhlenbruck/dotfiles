@@ -28,7 +28,7 @@ if [[ -f pyproject.toml ]]; then
 	if ((check)); then dev_tool ruff format --check; else dev_tool ruff format; fi
 fi
 if [[ -f Cargo.toml ]]; then
-	if ((check)); then cargo fmt --check; else cargo fmt; fi
+	if ((check)); then cargo fmt --all --check; else cargo fmt --all; fi
 fi
 if [[ -f package.json ]]; then
 	if ((check)); then pnpm exec oxfmt --check; else pnpm exec oxfmt; fi

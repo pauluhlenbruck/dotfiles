@@ -16,6 +16,10 @@ uv = "0.13.13"
 ruff = "0.17.6"
 ty = "1.2.0"
 
+# Rust tooling (prebuilt binaries; projects pin their versions in CI, never with mise)
+cargo-nextest = "0.9.152"
+cargo-deny = "0.22.3"
+
 # TypeScript tooling (global fallbacks for nvim and hooks; projects pin their own)
 oxlint = "1.96.0"
 oxfmt = "0.81.0"
@@ -35,3 +39,8 @@ ripgrep = "16.0.0"
 fd = "10.5.2"
 bat = "0.27.0"
 just = "1.59.0"
+
+[settings]
+# Inside a project, take the Rust version from its rust-toolchain.toml. Without this, mise's
+# RUSTUP_TOOLCHAIN (the global pin above) silently overrides the project's toolchain file.
+idiomatic_version_file_enable_tools = ["rust"]
