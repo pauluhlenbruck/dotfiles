@@ -2,6 +2,21 @@
 # see /usr/share/doc/bash/examples/startup-files (in the package bash-doc)
 # for examples
 
+# mise: runtimes and CLI tools (pins in ~/.config/mise/config.toml; install with
+# ~/.config/mise/bootstrap.sh). Shims go on PATH for every shell that reads this file,
+# including non-interactive ones (scripts, editors, agents), which never show a prompt and
+# so never run the prompt hook of `mise activate`. Interactive shells add full activation
+# further down; it keeps the shims on PATH behind the real tool directories.
+# https://mise.jdx.dev/dev-tools/shims.html
+if command -v mise >/dev/null 2>&1; then
+    mise_bin=$(command -v mise)
+elif [ -x "$HOME/.local/bin/mise" ]; then
+    mise_bin="$HOME/.local/bin/mise"
+fi
+if [ -n "${mise_bin:-}" ]; then
+    eval "$("$mise_bin" activate bash --shims)"
+fi
+
 # If not running interactively, don't do anything
 case $- in
     *i*) ;;
@@ -116,13 +131,11 @@ if ! shopt -oq posix; then
   fi
 fi
 
-# mise: runtimes and CLI tools (pins in ~/.config/mise/config.toml).
-# Install with ~/.config/mise/bootstrap.sh.
-if command -v mise >/dev/null 2>&1; then
-    eval "$(mise activate bash)"
-elif [ -x "$HOME/.local/bin/mise" ]; then
-    eval "$("$HOME/.local/bin/mise" activate bash)"
+# mise: full activation for interactive shells (updates PATH and [env] at each prompt).
+if [ -n "${mise_bin:-}" ]; then
+    eval "$("$mise_bin" activate bash)"
 fi
+unset mise_bin
 
 bind 'set show-all-if-ambiguous on'
 bind '"\C-i":menu-complete'
