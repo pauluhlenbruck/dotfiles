@@ -20,7 +20,7 @@ vim.keymap.set("n", "<leader>k", function()
   builtin.keymaps({
     filter = function(keymap)
       return vim.startswith(keymap.lhsraw or keymap.lhs, vim.g.mapleader)
-          or vim.startswith(keymap.desc or "", "vim.lsp")
+        or vim.startswith(keymap.desc or "", "vim.lsp")
     end,
   })
 end, { desc = "Telescope: Custom keymaps" })

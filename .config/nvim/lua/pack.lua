@@ -49,8 +49,21 @@ require("telescope").load_extension("fzf")
 
 -- Treesitter (main branch: no configs.setup, highlight/indent are opt-in per buffer)
 local ts_languages = {
-  "bash", "lua", "vimdoc", "markdown", "markdown_inline", "python",
-  "rust", "javascript", "typescript", "tsx", "json", "toml", "yaml", "diff", "html",
+  "bash",
+  "lua",
+  "vimdoc",
+  "markdown",
+  "markdown_inline",
+  "python",
+  "rust",
+  "javascript",
+  "typescript",
+  "tsx",
+  "json",
+  "toml",
+  "yaml",
+  "diff",
+  "html",
 }
 require("nvim-treesitter").install(ts_languages)
 vim.api.nvim_create_autocmd("FileType", {
