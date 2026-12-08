@@ -25,7 +25,7 @@ if [[ -x node_modules/.bin/tsc ]]; then
 	}
 else
 	fail=1
-	report+=$'tsc is not installed locally (run install-dev-deps.sh), so type checking did NOT run. Tell the user.\n'
+	report+=$'tsc is not installed locally (run setup-project.sh), so type checking did NOT run. Tell the user.\n'
 fi
 if [[ -f .oxlintrc.json ]]; then
 	if [[ -x node_modules/.bin/oxlint ]]; then

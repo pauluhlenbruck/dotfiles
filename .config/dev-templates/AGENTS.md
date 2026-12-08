@@ -1,6 +1,6 @@
 # dev-templates
 
-Copy-paste templates and global fallbacks for Python, Rust and TypeScript tooling.
+Per-language project templates and global fallbacks for Python, Rust and TypeScript tooling.
 Stack: Python (uv, Ruff, ty, pytest), Rust (rustup toolchain, cargo, clippy,
 rustfmt, cargo-nextest, cargo-deny), TypeScript (Node, pnpm,
 TypeScript 7, Oxlint, Oxfmt, Vitest). No plain JS. Runtimes and global CLIs come from mise:
@@ -12,35 +12,69 @@ rustup reads with or without mise. mise's `idiomatic_version_file_enable_tools =
 mise follow that file; without it mise's `RUSTUP_TOOLCHAIN` silently overrides it. Projects never
 need mise: cargo-nextest and cargo-deny are pinned in CI, collaborators install them any way.
 
+## Usage
+- New project: create it (`uv init`, `cargo new`, `pnpm init`), then run
+  `~/.config/dev-templates/<language>/setup-project.sh` in its root. That is the whole setup:
+  dev dependencies, configs, `scripts/`, Claude Code hooks and settings, CI where a workflow
+  exists. Nothing is copied, uncommented or deleted by hand.
+- Mixed repo (e.g. Rust + TypeScript): run each language's `setup-project.sh`. Each adds its
+  `scripts/<language>/` and its hooks next to the others.
+- Then `scripts/check` is the one gate for people, agents and CI.
+
 ## Principles
 - Strictest practical setup: everything on, then explicit, commented exclusions.
 - Rules as lint errors: a linter enforces what an instruction file only suggests.
 - This folder is the source of truth. Edit here, never the symlinks.
+- Everything for one language lives in its folder; `common/` holds only what is
+  language-agnostic and never edited per project.
+- Setup scripts never overwrite a file the project has; they are safe to rerun. Template
+  updates therefore do not reach existing projects on rerun.
 - Hooks are project-level only. Never add them to `~/.claude/settings.json`.
 - No CLAUDE.md instructions for formatting/linting; hooks enforce it.
 - Every repo gets an AGENTS.md (commands, conventions, what not to touch) and `scripts/check`.
-- Every Rust project carries `rust-toolchain.toml`, the `[lints]` tables, `clippy.toml`, `deny.toml`, `.config/nextest.toml`, the CI workflow, a committed `Cargo.lock` (the scripts pass `--locked`), and `publish = false` unless it is published. Same reasoning as Python: CI and collaborators see only what the repo holds. `rust/setup-project.sh` writes all of it; `scripts/` and `.claude/` are still copied by hand.
-- Every Python project carries its own ruff and ty config in `pyproject.toml` (`[tool.ruff]`, `[tool.ty]`), copied from `python/ruff.toml` and `python/ty.toml`. The user-level fallbacks in `~/.config` exist only on dev machines: without project config, CI and other people lint with the loose defaults and pass code that fails locally. Done by hand per project; no script writes it.
+- Projects carry their own config: CI and collaborators see only what the repo holds; the
+  `~/.config` fallbacks exist only on dev machines. Python: `[tool.ruff]` and `[tool.ty]` in
+  `pyproject.toml`. Rust: `rust-toolchain.toml`, the `[lints]` tables, `clippy.toml`,
+  `deny.toml`, `.config/nextest.toml`, the CI workflow, a committed `Cargo.lock` (the scripts
+  pass `--locked`), and `publish = false` unless published. TypeScript: the three configs.
 
 ## Layout
+Each `<language>/` folder holds `setup-project.sh`, its config templates, `scripts/` (copied to
+the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged into the repo's
+`.claude/settings.json`) and `claude/hooks/` (copied to `.claude/hooks/`).
+
+- `common/scripts/{check,fmt,lint,test}`: copied to the repo's `scripts/`. `check` = shellcheck +
+  shfmt on everything under `scripts/`, then `fmt --check`, `lint`, `test`. `fmt`, `lint`,
+  `test` run `scripts/<language>/<same name>` for each language present, passing arguments on;
+  none present = failure. Identical in every repo.
+- `common/setup-lib.sh`: sourced by the setup scripts: `copy_if_missing`, `install_scripts`,
+  `install_claude` (adds the language's hook entries to an existing `.claude/settings.json`
+  with `jq`, skipping entries already there). `.shellcheckrc` lets shellcheck follow it.
+- `<language>/scripts/{fmt,lint,test}`: assume their language; no detection. A missing config
+  or tool fails loudly. Bash with `set -euo pipefail`; past ~30 lines, move logic to Python
+  run with uv.
+- `python/setup-project.sh`: `uv add --dev ruff ty pytest` (uv.lock pins them), appends
+  `ruff.toml` and `ty.toml` to `pyproject.toml` as `[tool.ruff]` / `[tool.ty]` unless present.
+- `python/scripts/dev-tool`: runs a tool via `uv sync --locked`, then only the project venv's
+  binary, so a stale or missing `uv.lock` or a tool missing from the dev dependencies fails
+  loudly instead of falling back to a global copy (plain `uv run ruff` would silently use it).
 - `python/ruff.toml`: `select = ["ALL"]` + conflict list. Symlinked to `~/.config/ruff/ruff.toml` (real global fallback; nvim LSP uses it).
 - `python/ty.toml`: `all = "error"`. Symlinked to `~/.config/ty/ty.toml`, which ty reads as user-level config in every project; project `[tool.ty]` settings override it per key.
-- `python/install-dev-deps.sh`: run in a project after `uv init`; adds ruff, ty and pytest as dev dependencies so `uv.lock` pins them. The global ruff/ty from mise are only a fallback for files outside projects.
+- `rust/setup-project.sh`: run after `cargo new`/`cargo init`; copies the configs and the workflow, appends the lints (as `[workspace.lints.*]` in a workspace root), adds `publish = false`, creates `Cargo.lock`.
 - `rust/rustfmt.toml`: symlinked to `~/.config/rustfmt/rustfmt.toml` (real global fallback). Near rustfmt defaults; copying it into projects is optional.
-- `rust/Cargo-lints.toml`: paste into `Cargo.toml` (workspace: `[workspace.lints.*]`, members `[lints] workspace = true`, which allows no member overrides). rustc lints, cargo's built-in `unused_dependencies`, clippy `all+pedantic+nursery+cargo` + picked `restriction` lints, incl. `allow_attributes[_without_reason]`: suppressions are `#[expect(lint, reason = "...")]`. Levels stay `warn`; checks deny warnings. Never enable all of `restriction`. No global fallback.
+- `rust/Cargo-lints.toml`: appended to `Cargo.toml` (workspace: `[workspace.lints.*]`, members `[lints] workspace = true`, which allows no member overrides). rustc lints, cargo's built-in `unused_dependencies`, clippy `all+pedantic+nursery+cargo` + picked `restriction` lints, incl. `allow_attributes[_without_reason]`: suppressions are `#[expect(lint, reason = "...")]`. Levels stay `warn`; checks deny warnings. Never enable all of `restriction`. No global fallback.
 - `rust/clippy.toml`: lint options (unwrap/expect/panic/print allowed in tests; `avoid-breaking-exported-api = false`). Levels never go here.
 - `rust/deny.toml`: cargo-deny policy: advisories (unmaintained, yanked), permissive licence allow list, wildcard and source bans. Unknown keys are errors, so keep it to keys the installed version knows.
 - `rust/rust-toolchain.toml`: exact channel + clippy, rustfmt, rust-analyzer (editors start it through rustup's proxy, i.e. the project toolchain's copy). MSRV goes in `Cargo.toml` `rust-version`.
-- `rust/nextest.toml`: copy as `.config/nextest.toml`. `ci` profile (no fail-fast, JUnit), selected in CI by `NEXTEST_PROFILE=ci`.
-- `rust/setup-project.sh`: run in a project root after `cargo new`/`cargo init`; copies the configs and the workflow if missing, appends the lints (as `[workspace.lints.*]` in a workspace root), adds `publish = false`, creates `Cargo.lock`. Never overwrites; safe to rerun.
-- `rust/check-pins.sh`: fails if the Rust pins drift apart: mise's `rust`, `cargo-nextest`, `cargo-deny`, `shellcheck`, `shfmt` against `rust-toolchain.toml` and `github/workflows/rust.yml`. Run after bumping any of them.
-- `github/workflows/rust.yml`: copy as `.github/workflows/rust.yml`. Runs `scripts/check`; MSRV job (libraries only); weekly advisories job. Actions pinned by commit SHA, tools by exact version. Check with `actionlint` (not pinned: `mise exec aqua:rhysd/actionlint@<version> -- actionlint <file>`).
-- `typescript/oxlintrc.json`: copy as `.oxlintrc.json`. All categories but `nursery`/`restriction`, picked `restriction` rules, type-aware via `oxlint-tsgolint`. Never enable all of `restriction`: it contradicts itself. No global fallback.
-- `typescript/oxfmtrc.json`: copy as `.oxfmtrc.json`. Symlinked to `~/.config/oxfmt/oxfmtrc.json`; oxfmt has no native global fallback, so nvim and hooks pass `-c` when the project has no config.
-- `typescript/tsconfig.json`, `install-dev-deps.sh`: run the script in a project after `pnpm init`; it installs deps (incl. vitest, which `scripts/test` runs) and copies the three configs if missing. Then run `scripts/fmt` once: oxfmt sorts the `package.json` that `pnpm init` wrote.
-- `scripts/{check,fmt,lint,test}`: copy into a repo's `scripts/`. `check` = shellcheck + shfmt on `scripts/`, then `fmt --check`, `lint`, `test`. Each runs only the languages whose project file exists; delete unused blocks. Python tools run via `dev_tool`: `uv sync --locked`, then only the project venv's binary, so a stale or missing `uv.lock` or a tool missing from the dev dependencies fails loudly instead of falling back to a global copy (plain `uv run ruff` would silently use the global one). TypeScript runs `pnpm install --frozen-lockfile` before `pnpm exec`: a stale or missing `pnpm-lock.yaml` fails the same way. Bash with `set -euo pipefail`; past ~30 lines, move logic to Python run with uv.
-- `claude/settings.json`: template, deliberately invalid JSON (commented blocks). Uncomment the languages used, delete the rest and all comments, drop trailing commas.
-- `claude/hooks/<lang>-<what>.sh`: one self-contained script per language and job; no dispatcher, no trigger in the name.
+- `rust/nextest.toml`: copied as `.config/nextest.toml`. `ci` profile (no fail-fast, JUnit), selected in CI by `NEXTEST_PROFILE=ci`.
+- `rust/github/workflows/rust.yml`: copied as `.github/workflows/rust.yml`. Runs `scripts/check`; MSRV job (libraries only); weekly advisories job. Actions pinned by commit SHA, tools by exact version. Check with `actionlint` (not pinned: `mise exec aqua:rhysd/actionlint@<version> -- actionlint <file>`).
+- `rust/check-pins.sh`: fails if the Rust pins drift apart: mise's `rust`, `cargo-nextest`, `cargo-deny`, `shellcheck`, `shfmt` against `rust-toolchain.toml` and `rust/github/workflows/rust.yml`. Run after bumping any of them.
+- `typescript/setup-project.sh`: run after `pnpm init`; `pnpm add -D typescript@7 oxlint oxlint-tsgolint oxfmt vitest`, copies the three configs, sorts `package.json` with oxfmt (pnpm writes keys in an order `oxfmt --check` rejects).
+- `typescript/scripts/deps`: `pnpm install --frozen-lockfile`, run before every `pnpm exec`: a stale or missing `pnpm-lock.yaml` fails loudly, like `uv sync --locked`. `lint` requires `tsconfig.json` and `.oxlintrc.json`.
+- `typescript/oxlintrc.json`: copied as `.oxlintrc.json`. All categories but `nursery`/`restriction`, picked `restriction` rules, type-aware via `oxlint-tsgolint`. Never enable all of `restriction`: it contradicts itself. No global fallback.
+- `typescript/oxfmtrc.json`: copied as `.oxfmtrc.json`. Ignores `*.toml` (Rust/Python own it; oxfmt would restyle `Cargo.toml` and the Rust templates) and `.claude/` (Claude Code rewrites its settings). Symlinked to `~/.config/oxfmt/oxfmtrc.json`; oxfmt has no native global fallback, so nvim and hooks pass `-c` when the project has no config.
+- `typescript/tsconfig.json`: strict compiler options; `types` must list the `@types` packages used.
+- `<language>/claude/hooks/<language>-<what>.sh`: one self-contained script per job; the language prefix keeps names unique in a mixed repo's `.claude/hooks/`.
 
 ## Hooks
 - Per edit (`PostToolUse`, `Edit|Write`): `python-format-lint.sh`, `rust-format.sh`, `typescript-format-lint.sh`. Fast, single file.
@@ -52,15 +86,20 @@ need mise: cargo-nextest and cargo-deny are pinned in CI, collaborators install 
 - Tested by feeding scripts simulated stdin in sample projects, not yet in a live Claude Code session.
 
 ## Rust checks and CI
-- `scripts/fmt`: `cargo fmt --all`. `scripts/lint`: clippy (as the Stop hook, plus `--locked`), `cargo doc` with warnings denied (broken doc links), `cargo deny check` (a missing `deny.toml` fails). `scripts/test`: `cargo nextest run` (no tests = failure, exit 4), then `cargo test --doc` when a library target exists (nextest can't run doctests).
+- `scripts/rust/fmt`: `cargo fmt --all`. `scripts/rust/lint`: clippy (as the Stop hook, plus `--locked`), `cargo doc` with warnings denied (broken doc links), `cargo deny check` (a missing `deny.toml` fails). `scripts/rust/test`: `cargo nextest run` (no tests = failure, exit 4), then `cargo test --doc` when a library target exists (nextest can't run doctests).
 - Tools: cargo-nextest and cargo-deny, pinned globally in mise as prebuilt binaries. The scripts check presence, not version; CI is the gate.
 - Offline: `CARGO_NET_OFFLINE=true scripts/check` (cargo's own switch) also runs cargo-deny `--offline` against its cached advisory database; with no cache it fails loudly.
-- CI (`github/workflows/rust.yml`): toolchain from `rust-toolchain.toml` (`rustup toolchain install`); tools via `taiki-e/install-action` at the versions mise pins; `Swatinem/rust-cache`; a weekly `cargo deny check advisories` (new advisories land without code changes); libraries keep the MSRV job, applications delete it. Optional: cargo-llvm-cov for coverage.
+- CI (`rust/github/workflows/rust.yml`): toolchain from `rust-toolchain.toml` (`rustup toolchain install`); tools via `taiki-e/install-action` at the versions mise pins; `Swatinem/rust-cache`; a weekly `cargo deny check advisories` (new advisories land without code changes); libraries keep the MSRV job, applications delete it. Optional: cargo-llvm-cov for coverage.
 - Not in the stack: cargo-audit (cargo-deny covers advisories), cargo-udeps (nightly), cargo-machete and cargo-shear (cargo's built-in `unused_dependencies` caught more in tests), bacon (no prebuilt binaries; hooks cover the loop), miri (nightly; `unsafe_code` is forbidden by default).
+
+## Testing changes here
+- `shellcheck` and `shfmt -d` on `common/scripts/*`, `common/setup-lib.sh` and every language's `scripts/*`, `setup-project.sh`, `claude/hooks/*` (and `rust/check-pins.sh`): both silent.
+- Run the changed language's `setup-project.sh` in a throwaway project (e.g. under `/tmp`), then `scripts/check` there must pass; rerun the setup to confirm it changes nothing. After changing `common/`, also test a mixed repo (two setups, one pre-existing `.claude/settings.json`).
 
 ## Gotchas
 - TypeScript 7 loads no `@types/*` by default: list them in `compilerOptions.types`, e.g. `["node"]`.
 - oxlint lints `node_modules` when there is no `.gitignore`; the template's `ignorePatterns` prevents that.
+- oxfmt exits 2 for an explicit path its `ignorePatterns` exclude; the edit hook passes `--no-error-on-unmatched-pattern`.
 - `clippy::string_to_string` was removed upstream, `module_name_repetitions` moved to `restriction`. Verify lint names and groups against the installed clippy: `clippy-driver rustc -W help` lists every group's members; an unknown name in `[lints]` only warns (caught by deny-warnings runs).
 - Deny warnings with `CARGO_BUILD_WARNINGS=deny` + `--keep-going`, not `-- -D warnings`: the latter stops at the first failing crate of a workspace and hides the rest.
 - CLIs: `print_stdout`/`print_stderr` stay on. Write with `writeln!(io::stdout().lock(), ...)?` and return `io::Result`: not linted, and a closed pipe is an error instead of a `println!` panic.

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# The one check command for this repo: agents run it in their loop, CI runs the same.
+# Shell gates on everything under scripts/, then formatting, lint + type check, tests for
+# every language in scripts/<language>/. Stops at the first failure.
+# Copied by dev-templates/<language>/setup-project.sh; the same in every repo, never edited.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+mapfile -t shell_files < <(find scripts -type f | sort)
+shellcheck "${shell_files[@]}"
+shfmt -d "${shell_files[@]}"
+
+scripts/fmt --check
+scripts/lint
+scripts/test
+echo "check: all passed" >&2

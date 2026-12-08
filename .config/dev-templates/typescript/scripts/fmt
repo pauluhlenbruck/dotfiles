@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Format the TypeScript code and JSON in place; `--check` only reports and fails on
+# unformatted files.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+case ${1-} in
+--check) flags=(--check) ;;
+"") flags=() ;;
+*)
+	echo "usage: scripts/typescript/fmt [--check]" >&2
+	exit 2
+	;;
+esac
+scripts/typescript/deps
+pnpm exec oxfmt "${flags[@]}"

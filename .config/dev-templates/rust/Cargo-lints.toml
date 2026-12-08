@@ -4,7 +4,7 @@
 # `workspace = true` (cargo refuses the manifest); exceptions go in code as
 # #[expect(lint, reason = "...")].
 #
-# Levels stay "warn" so half-written code still builds; scripts/lint and the Stop hook set
+# Levels stay "warn" so half-written code still builds; scripts/rust/lint and the Stop hook set
 # CARGO_BUILD_WARNINGS=deny, which fails the run after reporting every warning.
 # Lint names checked against rustc/clippy 1.100.1 (`clippy-driver rustc -W help`).
 

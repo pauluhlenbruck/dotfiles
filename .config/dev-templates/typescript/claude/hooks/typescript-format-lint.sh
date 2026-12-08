@@ -28,7 +28,7 @@ if ((lintable)) && [[ -f .oxlintrc.json ]]; then
 		}
 	else
 		status=2
-		report="oxlint: .oxlintrc.json exists but oxlint is not installed locally (run install-dev-deps.sh); $file was NOT linted. Tell the user."
+		report="oxlint: .oxlintrc.json exists but oxlint is not installed locally (run setup-project.sh); $file was NOT linted. Tell the user."
 	fi
 fi
 
@@ -42,7 +42,7 @@ else
 	oxfmt=""
 fi
 if [[ -n $oxfmt ]]; then
-	args=(--write)
+	args=(--write --no-error-on-unmatched-pattern) # a file in ignorePatterns is not an error
 	compgen -G ".oxfmtrc.json*" >/dev/null || compgen -G "oxfmt.config.*" >/dev/null ||
 		args+=(-c "$HOME/.config/oxfmt/oxfmtrc.json")
 	out=$("$oxfmt" "${args[@]}" "$file" 2>&1) || {

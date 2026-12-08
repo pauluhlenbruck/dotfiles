@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# dev-tool <name> [args]: run a Python dev tool at the version pinned in uv.lock, never a
+# global copy. A stale or missing uv.lock, or a tool missing from the dev dependencies,
+# fails loudly (plain `uv run ruff` would silently fall back to a global ruff).
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+venv=${UV_PROJECT_ENVIRONMENT:-.venv}
+uv sync --locked --quiet
+[[ -x $venv/bin/$1 ]] || {
+	echo "dev-tool: $1 is not a dev dependency; run: uv add --dev $1" >&2
+	exit 1
+}
+exec uv run --locked --no-sync "$venv/bin/$1" "${@:2}"

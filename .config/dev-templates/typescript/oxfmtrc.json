@@ -3,6 +3,9 @@
 // and the hooks pass with -c when a project has no oxfmt config of its own.
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  // Files other tools own: TOML belongs to Rust/Python (oxfmt would restyle Cargo.toml and
+  // the Rust templates), .claude/ to Claude Code (it rewrites settings.json itself).
+  "ignorePatterns": ["*.toml", ".claude/"],
   "printWidth": 100,
   "semi": true,
   "singleQuote": false,

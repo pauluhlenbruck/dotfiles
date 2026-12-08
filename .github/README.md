@@ -13,7 +13,7 @@ systemd units and similar) stay untracked.
 | `.config/mise/` | Tool pins (`config.toml`), lockfile (`mise.lock`, `locks/`), new-machine `bootstrap.sh` |
 | `.config/nvim/` | Neovim config; plugins via `vim.pack`, pinned in `nvim-pack-lock.json` |
 | `.config/tmux/`, `.config/herdr/` | Terminal multiplexer configs |
-| `.config/dev-templates/` | Python, Rust and TypeScript templates: linter/formatter configs, `scripts/check`, Claude Code hooks |
+| `.config/dev-templates/` | One folder per language (Python, Rust, TypeScript): `setup-project.sh` sets up a new project with configs, `scripts/check`, Claude Code hooks and CI |
 | `.config/ruff/`, `.config/ty/`, `.config/oxfmt/`, `.config/rustfmt/` | Global fallback configs; symlinks into `dev-templates` |
 | `.config/agents/` | Global instructions for coding agents |
 | `.claude/AGENTS.md`, `.claude/CLAUDE.md` | Symlinks to `.config/agents/`; nothing else in `~/.claude` is tracked |
@@ -88,7 +88,7 @@ Python is not installed here: uv installs each project's pinned Python on first 
 
 ## Open
 
-- CI workflow templates exist for Rust only (`.config/dev-templates/github/workflows/rust.yml`);
+- CI workflow templates exist for Rust only (`.config/dev-templates/rust/github/workflows/rust.yml`);
   Python and TypeScript have none yet.
 - Rust bootstrap on a fresh machine is untested: does `mise install` set up rustup cleanly?
 - Claude Code hooks are tested with simulated input only, not yet in a live session.

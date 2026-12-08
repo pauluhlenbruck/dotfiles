@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Lint the Rust code: clippy, rustdoc and cargo-deny. Warnings are errors via
+# CARGO_BUILD_WARNINGS=deny, which reports all warnings of all crates, then fails.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+CARGO_BUILD_WARNINGS=deny cargo clippy --workspace --all-targets --keep-going --locked
+CARGO_BUILD_WARNINGS=deny cargo doc --workspace --no-deps --locked # broken doc links
+[[ -f deny.toml ]] || {
+	echo "rust/lint: deny.toml is missing; copy it from dev-templates/rust/deny.toml" >&2
+	exit 1
+}
+cargo deny --version >/dev/null 2>&1 || {
+	echo "rust/lint: cargo-deny is not installed (mise, cargo binstall or cargo install)" >&2
+	exit 1
+}
+# CARGO_NET_OFFLINE=true (cargo's own switch) makes the whole run offline: cargo-deny
+# then uses its cached advisory database and fails loudly if there is none.
+deny_flags=(--locked)
+[[ ${CARGO_NET_OFFLINE-} == true ]] && deny_flags+=(--offline)
+cargo deny "${deny_flags[@]}" check

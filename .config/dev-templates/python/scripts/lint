@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Lint and type-check the Python code. ty treats every rule as an error (see [tool.ty]).
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+scripts/python/dev-tool ruff check
+scripts/python/dev-tool ty check

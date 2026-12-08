@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Install the dependencies exactly as pnpm-lock.yaml pins them; a stale or missing lockfile
+# fails loudly (the TypeScript counterpart of `uv sync --locked`).
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+pnpm install --frozen-lockfile --loglevel error

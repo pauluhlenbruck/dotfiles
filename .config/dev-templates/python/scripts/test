@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Run the Python tests. Arguments go to pytest, e.g. `scripts/python/test -k parse`.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+scripts/python/dev-tool pytest "$@"

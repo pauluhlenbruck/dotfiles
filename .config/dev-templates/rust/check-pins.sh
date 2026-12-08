@@ -4,7 +4,7 @@
 set -euo pipefail
 here=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 mise_cfg=${MISE_GLOBAL_CONFIG_FILE:-$HOME/.config/mise/config.toml}
-workflow=$here/../github/workflows/rust.yml
+workflow=$here/github/workflows/rust.yml
 fail=0
 
 mise_pin() { # mise_pin <tool>: the exact version pinned in the global mise config

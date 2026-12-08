@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Run the tests of every language. Arguments go to each language's test runner;
+# in a mixed repo, call one directly instead, e.g. `scripts/python/test -k parse`.
+# Runs scripts/<language>/test for each language set up in this repo.
+# Copied by dev-templates/<language>/setup-project.sh; the same in every repo, never edited.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+shopt -s nullglob
+langs=(scripts/*/test)
+((${#langs[@]})) || {
+	echo "test: no scripts/<language>/test; run dev-templates/<language>/setup-project.sh" >&2
+	exit 1
+}
+for script in "${langs[@]}"; do
+	"$script" "$@"
+done

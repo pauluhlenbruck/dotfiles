@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Run the TypeScript tests. Arguments go to vitest, e.g. `scripts/typescript/test parse`.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+scripts/typescript/deps
+pnpm exec vitest run "$@"

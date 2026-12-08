@@ -1,0 +1,3 @@
+# The setup-project.sh scripts source ../common/setup-lib.sh. Let shellcheck follow it and
+# check the sourced code together with each script (stricter, not looser).
+external-sources=true

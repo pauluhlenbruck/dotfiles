@@ -1,7 +1,7 @@
 # Strictest practical setup: every stable rule on, then explicit exclusions.
 # Symlinked to ~/.config/ruff/ruff.toml as a fallback on dev machines only. Every project
-# must copy this into pyproject.toml (prefix tables with tool.ruff, e.g. [tool.ruff.lint]),
-# or CI lints with ruff's defaults.
+# needs it in pyproject.toml as [tool.ruff] (python/setup-project.sh writes it there), or CI
+# lints with ruff's defaults.
 line-length = 88
 
 [lint]

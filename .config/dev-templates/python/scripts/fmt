@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Format the Python code in place; `--check` only reports and fails on unformatted files.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+case ${1-} in
+--check) scripts/python/dev-tool ruff format --check ;;
+"") scripts/python/dev-tool ruff format ;;
+*)
+	echo "usage: scripts/python/fmt [--check]" >&2
+	exit 2
+	;;
+esac

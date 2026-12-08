@@ -3,7 +3,7 @@
 // that contradict each other (no-default-export vs prefer-default-export) or ban whole
 // language features (no-async-await), so it is never enabled whole: rules are picked below.
 // Exclusions are listed explicitly with a reason. List rules: `oxlint --rules`.
-// Type-aware rules need the oxlint-tsgolint package (install-dev-deps.sh adds it).
+// Type-aware rules need the oxlint-tsgolint package (setup-project.sh adds it).
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   // Explicit, so lint stays fast without a .gitignore (oxlint otherwise walks node_modules)

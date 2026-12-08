@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Run the Rust tests. Arguments go to cargo nextest, e.g. `scripts/rust/test parse`.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+cargo nextest --version >/dev/null 2>&1 || {
+	echo "rust/test: cargo-nextest is not installed (mise, cargo binstall or cargo install)" >&2
+	exit 1
+}
+cargo nextest run --workspace --locked "$@"
+# nextest cannot run doctests, and `cargo test --doc` fails without a library target.
+meta=$(cargo metadata --no-deps --format-version 1 --locked)
+if [[ $meta =~ \"kind\":\[[^]]*\"(lib|rlib|proc-macro)\" ]]; then
+	cargo test --workspace --doc --locked
+fi

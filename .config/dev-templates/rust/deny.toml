@@ -1,4 +1,4 @@
-# Copy to the project root. `cargo deny check` (run by scripts/lint) checks advisories,
+# Copy to the project root. `cargo deny check` (run by scripts/rust/lint) checks advisories,
 # licences, duplicate/banned crates and sources. Keys checked against cargo-deny 0.22.3;
 # `cargo deny init` writes the fully commented reference version.
 

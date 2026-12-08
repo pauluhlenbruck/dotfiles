@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Format every language in place; `scripts/fmt --check` only reports and fails.
+# Runs scripts/<language>/fmt for each language set up in this repo.
+# Copied by dev-templates/<language>/setup-project.sh; the same in every repo, never edited.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+shopt -s nullglob
+langs=(scripts/*/fmt)
+((${#langs[@]})) || {
+	echo "fmt: no scripts/<language>/fmt; run dev-templates/<language>/setup-project.sh" >&2
+	exit 1
+}
+for script in "${langs[@]}"; do
+	"$script" "$@"
+done
