@@ -4,6 +4,8 @@ Copy-paste templates and global fallbacks for Python, Rust and TypeScript toolin
 Stack: Python (uv, Ruff, ty, pytest), Rust (rustup toolchain, cargo), TypeScript (Node, pnpm,
 TypeScript 7, Oxlint, Oxfmt, Vitest). No plain JS. Runtimes and global CLIs come from mise:
 pins in `~/.config/mise/conf.d/dotfiles.toml`, new machines via `~/.config/mise/bootstrap.sh`.
+Python versions are the exception: uv owns them, never mise. Projects pin via `requires-python`
+and `.python-version`; the global default is `~/.config/uv/.python-version` (bootstrap installs it).
 
 ## Principles
 - Strictest practical setup: everything on, then explicit, commented exclusions.
