@@ -66,8 +66,9 @@ vim.api.nvim_create_autocmd("LspAttach", {
       client.server_capabilities.hoverProvider = false
     end
 
-    -- oxfmt formats JS/TS (see below), not tsc or oxlint
-    if client.name == "tsc" or client.name == "oxlint" then
+    -- CLI formatters run on save instead (see below): oxfmt for JS/TS, stylua for Lua.
+    -- lua_ls's built-in formatter differs from stylua, which `stylua --check` enforces.
+    if client.name == "tsc" or client.name == "oxlint" or client.name == "lua_ls" then
       client.server_capabilities.documentFormattingProvider = false
       client.server_capabilities.documentRangeFormattingProvider = false
     end
@@ -93,58 +94,81 @@ vim.api.nvim_create_autocmd("LspAttach", {
   end,
 })
 
--- oxfmt on save for JS/TS/JSON (prefers the project's local install)
-local oxfmt_filetypes = {
+-- Run a formatter that reads the buffer on stdin and writes the result to stdout
+local function format_stdin(buf, cmd, cwd)
+  local input = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n") .. "\n"
+  local res = vim.system(cmd, { stdin = input, cwd = cwd, text = true }):wait(5000)
+  if res.code ~= 0 then
+    vim.notify(vim.fs.basename(cmd[1]) .. ": " .. (res.stderr or "failed"), vim.log.levels.WARN)
+    return
+  end
+  if res.stdout ~= input then
+    local view = vim.fn.winsaveview()
+    local out = vim.split(res.stdout, "\n", { plain = true })
+    if out[#out] == "" then
+      table.remove(out)
+    end
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, out)
+    vim.fn.winrestview(view)
+  end
+end
+
+-- Register a BufWritePre formatter for the given filetypes; fn(buf, file, dir) formats
+local function format_on_save(name, filetypes, fn)
+  vim.api.nvim_create_autocmd("FileType", {
+    pattern = filetypes,
+    callback = function(args)
+      vim.api.nvim_create_autocmd("BufWritePre", {
+        group = vim.api.nvim_create_augroup(name .. "_" .. args.buf, { clear = true }),
+        buffer = args.buf,
+        callback = function()
+          local file = vim.api.nvim_buf_get_name(args.buf)
+          fn(args.buf, file, vim.fs.dirname(file))
+        end,
+      })
+    end,
+  })
+end
+
+-- oxfmt for JS/TS/JSON (prefers the project's local install)
+local function oxfmt_has_config(dir)
+  return vim.fs.find(function(name)
+    return name:match("^%.oxfmtrc%.jsonc?$") ~= nil or name:match("^oxfmt%.config%.") ~= nil
+  end, { upward = true, path = dir, limit = 1 })[1] ~= nil
+end
+format_on_save("oxfmt", {
   "javascript",
   "javascriptreact",
   "typescript",
   "typescriptreact",
   "json",
   "jsonc",
-}
-local function oxfmt_has_config(dir)
-  return vim.fs.find(function(name)
-    return name:match("^%.oxfmtrc%.jsonc?$") ~= nil or name:match("^oxfmt%.config%.") ~= nil
-  end, { upward = true, path = dir, limit = 1 })[1] ~= nil
-end
-vim.api.nvim_create_autocmd("FileType", {
-  pattern = oxfmt_filetypes,
-  callback = function(args)
-    vim.api.nvim_create_autocmd("BufWritePre", {
-      group = vim.api.nvim_create_augroup("oxfmt_" .. args.buf, { clear = true }),
-      buffer = args.buf,
-      callback = function()
-        local file = vim.api.nvim_buf_get_name(args.buf)
-        local dir = vim.fs.dirname(file)
-        local local_bin = vim.fs.find("node_modules/.bin/oxfmt", { upward = true, path = dir })[1]
-        local bin = local_bin or "oxfmt"
-        if vim.fn.executable(bin) == 0 then
-          vim.notify("oxfmt is not installed; file not formatted", vim.log.levels.WARN)
-          return
-        end
-        local input = table.concat(vim.api.nvim_buf_get_lines(args.buf, 0, -1, false), "\n") .. "\n"
-        local cmd = { bin, "--stdin-filepath", file }
-        if not oxfmt_has_config(dir) then
-          vim.list_extend(cmd, { "-c", vim.fn.expand("~/.config/oxfmt/oxfmtrc.json") })
-        end
-        local res = vim.system(cmd, { stdin = input, cwd = dir, text = true }):wait(5000)
-        if res.code ~= 0 then
-          vim.notify("oxfmt: " .. (res.stderr or "failed"), vim.log.levels.WARN)
-          return
-        end
-        if res.stdout ~= input then
-          local view = vim.fn.winsaveview()
-          local out = vim.split(res.stdout, "\n", { plain = true })
-          if out[#out] == "" then
-            table.remove(out)
-          end
-          vim.api.nvim_buf_set_lines(args.buf, 0, -1, false, out)
-          vim.fn.winrestview(view)
-        end
-      end,
-    })
-  end,
-})
+}, function(buf, file, dir)
+  local local_bin = vim.fs.find("node_modules/.bin/oxfmt", { upward = true, path = dir })[1]
+  local bin = local_bin or "oxfmt"
+  if vim.fn.executable(bin) == 0 then
+    vim.notify("oxfmt is not installed; file not formatted", vim.log.levels.WARN)
+    return
+  end
+  local cmd = { bin, "--stdin-filepath", file }
+  if not oxfmt_has_config(dir) then
+    vim.list_extend(cmd, { "-c", vim.fn.expand("~/.config/oxfmt/oxfmtrc.json") })
+  end
+  format_stdin(buf, cmd, dir)
+end)
+
+-- stylua for Lua, only where a stylua.toml declares the style: without one stylua imposes
+-- its defaults (tabs), so other Lua files are left alone
+format_on_save("stylua", { "lua" }, function(buf, file, dir)
+  if not vim.fs.find({ "stylua.toml", ".stylua.toml" }, { upward = true, path = dir })[1] then
+    return
+  end
+  if vim.fn.executable("stylua") == 0 then
+    vim.notify("stylua is not installed; file not formatted", vim.log.levels.WARN)
+    return
+  end
+  format_stdin(buf, { "stylua", "--search-parent-directories", "--stdin-filepath", file, "-" }, dir)
+end)
 
 -- Diagnostics
 vim.diagnostic.config({
