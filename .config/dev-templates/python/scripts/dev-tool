@@ -8,7 +8,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 venv=${UV_PROJECT_ENVIRONMENT:-.venv}
 uv sync --locked --quiet
 [[ -x $venv/bin/$1 ]] || {
-	echo "dev-tool: $1 is not a dev dependency; run: uv add --dev $1" >&2
-	exit 1
+  echo "dev-tool: $1 is not a dev dependency; run: uv add --dev $1" >&2
+  exit 1
 }
 exec uv run --locked --no-sync "$venv/bin/$1" "${@:2}"

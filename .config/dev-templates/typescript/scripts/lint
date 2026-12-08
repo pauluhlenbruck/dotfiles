@@ -5,10 +5,10 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 for config in tsconfig.json .oxlintrc.json; do
-	[[ -f $config ]] || {
-		echo "typescript/lint: $config is missing; copy it from dev-templates/typescript/" >&2
-		exit 1
-	}
+  [[ -f $config ]] || {
+    echo "typescript/lint: $config is missing; copy it from dev-templates/typescript/" >&2
+    exit 1
+  }
 done
 scripts/typescript/deps
 pnpm exec tsc --noEmit

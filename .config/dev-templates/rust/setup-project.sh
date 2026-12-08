@@ -9,8 +9,8 @@ rust=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 # shellcheck source=SCRIPTDIR/../common/setup-lib.sh
 source "$rust/../common/setup-lib.sh"
 [[ -f Cargo.toml ]] || {
-	echo "setup-project: no Cargo.toml here; run cargo new or cargo init first" >&2
-	exit 1
+  echo "setup-project: no Cargo.toml here; run cargo new or cargo init first" >&2
+  exit 1
 }
 
 copy_if_missing "$rust/rust-toolchain.toml" rust-toolchain.toml
@@ -20,15 +20,15 @@ copy_if_missing "$rust/nextest.toml" .config/nextest.toml
 copy_if_missing "$rust/github/workflows/rust.yml" .github/workflows/rust.yml
 
 if grep -qE '^\[(workspace\.)?lints' Cargo.toml; then
-	echo "setup-project: Cargo.toml already has lints, left as is" >&2
+  echo "setup-project: Cargo.toml already has lints, left as is" >&2
 elif grep -qx '\[workspace\]' Cargo.toml; then
-	printf '\n%s\n' "$(sed 's/^\[lints\./[workspace.lints./' "$rust/Cargo-lints.toml")" >>Cargo.toml
-	echo "setup-project: members need [lints] workspace = true (cargo new adds it)" >&2
+  printf '\n%s\n' "$(sed 's/^\[lints\./[workspace.lints./' "$rust/Cargo-lints.toml")" >>Cargo.toml
+  echo "setup-project: members need [lints] workspace = true (cargo new adds it)" >&2
 else
-	printf '\n%s\n' "$(<"$rust/Cargo-lints.toml")" >>Cargo.toml
+  printf '\n%s\n' "$(<"$rust/Cargo-lints.toml")" >>Cargo.toml
 fi
 if grep -qx '\[package\]' Cargo.toml && ! grep -qE '^publish *=' Cargo.toml; then
-	sed -i '/^\[package\]$/a publish = false # delete to publish on crates.io' Cargo.toml
+  sed -i '/^\[package\]$/a publish = false # delete to publish on crates.io' Cargo.toml
 fi
 [[ -f Cargo.lock ]] || cargo generate-lockfile
 

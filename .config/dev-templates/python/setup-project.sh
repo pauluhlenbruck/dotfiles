@@ -10,22 +10,22 @@ python=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 # shellcheck source=SCRIPTDIR/../common/setup-lib.sh
 source "$python/../common/setup-lib.sh"
 [[ -f pyproject.toml ]] || {
-	echo "setup-project: no pyproject.toml here; run uv init first" >&2
-	exit 1
+  echo "setup-project: no pyproject.toml here; run uv init first" >&2
+  exit 1
 }
 
 uv add --dev ruff ty pytest
 
 add_tool_config() { # add_tool_config <template> <table>: append the template under [<table>]
-	if grep -qE "^\[${2//./\\.}(\]|\.)" pyproject.toml; then
-		echo "setup-project: pyproject.toml already has [$2], left as is" >&2
-		return
-	fi
-	{
-		printf '\n# From dev-templates/python/%s\n[%s]\n' "$1" "$2"
-		# Drop the template's header comment; nest its tables: [lint] -> [tool.ruff.lint].
-		awk 'body || (!/^#/ && !/^$/) { body = 1; print }' "$python/$1" | sed "s/^\[/[$2./"
-	} >>pyproject.toml
+  if grep -qE "^\[${2//./\\.}(\]|\.)" pyproject.toml; then
+    echo "setup-project: pyproject.toml already has [$2], left as is" >&2
+    return
+  fi
+  {
+    printf '\n# From dev-templates/python/%s\n[%s]\n' "$1" "$2"
+    # Drop the template's header comment; nest its tables: [lint] -> [tool.ruff.lint].
+    awk 'body || (!/^#/ && !/^$/) { body = 1; print }' "$python/$1" | sed "s/^\[/[$2./"
+  } >>pyproject.toml
 }
 add_tool_config ruff.toml tool.ruff
 add_tool_config ty.toml tool.ty

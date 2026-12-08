@@ -8,7 +8,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 mapfile -t shell_files < <(find scripts -type f | sort)
 shellcheck "${shell_files[@]}"
-shfmt -d "${shell_files[@]}"
+# Google Shell Style Guide formatting: 2-space indent, indented case
+# patterns, binary operators starting the continuation line.
+shfmt -i 2 -ci -bn -d "${shell_files[@]}"
 
 scripts/fmt --check
 scripts/lint

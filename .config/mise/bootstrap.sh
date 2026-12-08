@@ -7,25 +7,25 @@
 set -eu
 
 die() {
-	printf 'bootstrap: %s\n' "$1" >&2
-	exit 1
+  printf 'bootstrap: %s\n' "$1" >&2
+  exit 1
 }
 
 mise_bin="$HOME/.local/bin/mise"
 
 if command -v mise >/dev/null 2>&1; then
-	mise_bin=$(command -v mise)
+  mise_bin=$(command -v mise)
 elif [ ! -x "$mise_bin" ]; then
-	command -v curl >/dev/null 2>&1 || die "curl is required to install mise"
-	installer=$(mktemp) || die "mktemp failed"
-	trap 'rm -f "$installer"' EXIT
-	curl -fsSL https://mise.run -o "$installer" || die "downloading the mise installer failed"
-	sh "$installer" || die "the mise installer failed"
+  command -v curl >/dev/null 2>&1 || die "curl is required to install mise"
+  installer=$(mktemp) || die "mktemp failed"
+  trap 'rm -f "$installer"' EXIT
+  curl -fsSL https://mise.run -o "$installer" || die "downloading the mise installer failed"
+  sh "$installer" || die "the mise installer failed"
 fi
 
 [ -x "$mise_bin" ] || die "mise not found at $mise_bin after install"
-[ -f "$HOME/.config/mise/config.toml" ] ||
-	die "$HOME/.config/mise/config.toml is missing; check out the dotfiles first"
+[ -f "$HOME/.config/mise/config.toml" ] \
+  || die "$HOME/.config/mise/config.toml is missing; check out the dotfiles first"
 
 cd "$HOME" || die "cannot cd to $HOME"
 "$mise_bin" install || die "mise install failed"

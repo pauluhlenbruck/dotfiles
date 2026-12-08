@@ -8,9 +8,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 shopt -s nullglob
 langs=(scripts/*/lint)
 ((${#langs[@]})) || {
-	echo "lint: no scripts/<language>/lint; run dev-templates/<language>/setup-project.sh" >&2
-	exit 1
+  echo "lint: no scripts/<language>/lint; run dev-templates/<language>/setup-project.sh" >&2
+  exit 1
 }
 for script in "${langs[@]}"; do
-	"$script" "$@"
+  "$script" "$@"
 done

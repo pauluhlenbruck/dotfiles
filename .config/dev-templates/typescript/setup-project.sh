@@ -9,8 +9,8 @@ typescript=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 # shellcheck source=SCRIPTDIR/../common/setup-lib.sh
 source "$typescript/../common/setup-lib.sh"
 [[ -f package.json ]] || {
-	echo "setup-project: no package.json here; run pnpm init first" >&2
-	exit 1
+  echo "setup-project: no package.json here; run pnpm init first" >&2
+  exit 1
 }
 
 pnpm add -D typescript@7 oxlint oxlint-tsgolint oxfmt vitest

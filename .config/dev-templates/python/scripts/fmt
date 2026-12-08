@@ -4,10 +4,10 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 case ${1-} in
---check) scripts/python/dev-tool ruff format --check ;;
-"") scripts/python/dev-tool ruff format ;;
-*)
-	echo "usage: scripts/python/fmt [--check]" >&2
-	exit 2
-	;;
+  --check) scripts/python/dev-tool ruff format --check ;;
+  "") scripts/python/dev-tool ruff format ;;
+  *)
+    echo "usage: scripts/python/fmt [--check]" >&2
+    exit 2
+    ;;
 esac
