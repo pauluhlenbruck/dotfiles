@@ -15,12 +15,12 @@
 
 Run the matching check after every change and before committing. Tools come from mise; shells started by agents get them through mise's shims.
 
-- `mise/config.toml`: exact versions only. Then `mise install`, `mise lock -g -p linux-x64,linux-arm64` (run twice: the second run must leave `mise.lock` unchanged), `mise doctor`. Rust, cargo-nextest, cargo-deny, shellcheck or shfmt bumped: `dev-templates/rust/check-pins.sh` (the Rust templates pin the same versions). Commit `config.toml`, `mise.lock` and `mise/locks/` together.
+- `mise/config.toml`: exact versions only. `min_version` is the oldest mise allowed to read it: when `mise lock` runs on a newer mise, or a change relies on a newer feature, raise it to `mise version`. Then `mise install`, `mise lock -g -p linux-x64,linux-arm64` (run twice: the second run must leave `mise.lock` unchanged), `mise doctor`. Rust, cargo-nextest, cargo-deny, shellcheck or shfmt bumped: `dev-templates/rust/check-pins.sh` (the Rust templates pin the same versions). Commit `config.toml`, `mise.lock` and `mise/locks/` together.
 - `nvim/`: `stylua --check nvim/lua nvim/init.lua`, then `nvim --headless +qa` must print nothing. For plugins, LSP or treesitter: `:checkhealth`. Plugin changes also change `nvim-pack-lock.json`; commit it with them.
 - Shell scripts (`mise/bootstrap.sh`, and in `dev-templates/`: `common/scripts/*`, `common/setup-lib.sh`, `*/scripts/*`, `*/claude/hooks/*`, `*/*.sh`): `shellcheck` and `shfmt -d`, both silent.
 - `~/.bashrc`: `bash -n ~/.bashrc`, then a clean shell must find the mise tools: `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc 'command -v uv nvim'`.
 - `dev-templates/`: see `dev-templates/AGENTS.md` ("Testing changes here"): run the language's `setup-project.sh` in a throwaway project, then `scripts/check` there.
-- `dev-templates/*/github/workflows/*.yml`: `actionlint` must report no errors (run via `mise exec`, see `dev-templates/AGENTS.md`).
+- `dev-templates/*/github/workflows/*.yml`: `actionlint <file>` must report no errors.
 
 ## Agent instructions
 

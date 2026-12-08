@@ -4,6 +4,11 @@
 # Exact versions only; bump with `mise upgrade --bump`, then commit this file and
 # ~/.config/mise/mise.lock together.
 
+# Oldest mise that may read this config and mise.lock: older ones could ignore newer keys
+# (e.g. idiomatic_version_file_enable_tools) without a word. Raise it to the running version
+# when regenerating mise.lock or relying on a newer feature.
+min_version = "2026.12.5"
+
 [tools]
 # Runtimes. Python is deliberately absent: uv owns Python versions (per project via
 # requires-python / .python-version; no user-scope default).
@@ -29,6 +34,9 @@ oxfmt = "0.81.0"
 jq = "1.8.2"
 shellcheck = "0.12.0"
 shfmt = "3.15.0"
+
+# CI tooling (dev-templates workflow templates)
+actionlint = "1.7.12"
 
 # Editor and CLI
 neovim = "0.12.7"
