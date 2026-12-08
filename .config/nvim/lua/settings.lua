@@ -1,7 +1,6 @@
 -- General
 vim.opt.mouse = "a"
 vim.opt.clipboard = "unnamedplus"
-vim.opt.updatetime = 50
 vim.opt.winborder = "rounded"
 vim.g.have_nerd_font = true
 
@@ -10,7 +9,6 @@ vim.opt.number = true
 vim.opt.wrap = false
 vim.opt.scrolloff = 10
 vim.opt.signcolumn = "yes"
-vim.opt.colorcolumn = "89"
 
 -- Indentation
 vim.opt.expandtab = true
@@ -43,6 +41,26 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 vim.opt.formatoptions:remove("o")
+
+-- Colour column one past each formatter's line limit; none for other filetypes
+local line_limits = {
+  python = 88, -- ruff line-length (dev-templates/python/ruff.toml)
+  rust = 100, -- rustfmt max_width (dev-templates/rust/rustfmt.toml)
+  javascript = 100, -- oxfmt printWidth (dev-templates/typescript/oxfmtrc.json)
+  javascriptreact = 100,
+  typescript = 100,
+  typescriptreact = 100,
+  json = 100,
+  jsonc = 100,
+  lua = 120, -- stylua column_width (nvim/stylua.toml)
+}
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("colorcolumn", { clear = true }),
+  callback = function(args)
+    local limit = line_limits[args.match]
+    vim.opt_local.colorcolumn = limit and tostring(limit + 1) or ""
+  end,
+})
 
 -- Yanking
 vim.api.nvim_create_autocmd("TextYankPost", {
