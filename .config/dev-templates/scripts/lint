@@ -37,6 +37,7 @@ if [[ -f Cargo.toml ]]; then
 	cargo deny "${deny_flags[@]}" check
 fi
 if [[ -f tsconfig.json ]]; then
+	pnpm install --frozen-lockfile --loglevel error # stale or missing pnpm-lock.yaml fails, like uv sync --locked
 	pnpm exec tsc --noEmit
 	pnpm exec oxlint
 fi

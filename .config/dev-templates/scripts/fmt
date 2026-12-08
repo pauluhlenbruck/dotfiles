@@ -31,5 +31,6 @@ if [[ -f Cargo.toml ]]; then
 	if ((check)); then cargo fmt --all --check; else cargo fmt --all; fi
 fi
 if [[ -f package.json ]]; then
+	pnpm install --frozen-lockfile --loglevel error # stale or missing pnpm-lock.yaml fails, like uv sync --locked
 	if ((check)); then pnpm exec oxfmt --check; else pnpm exec oxfmt; fi
 fi
