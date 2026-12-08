@@ -1,7 +1,8 @@
 # Global tool pins for every machine (Ubuntu server, Ubuntu on WSL, Omarchy).
-# Tracked in the dotfiles. Lives in conf.d/ so Omarchy's own ~/.config/mise/config.toml
-# (untracked) stays untouched. Exact versions only; bump with `mise upgrade --bump`,
-# then commit this file and ~/.config/mise/mise.lock together.
+# Tracked in the dotfiles. Safe on Omarchy too: its defaults live in /usr/share/omarchy and
+# updates leave ~/.config alone (https://omarchy.org/manual/dotfiles/).
+# Exact versions only; bump with `mise upgrade --bump`, then commit this file and
+# ~/.config/mise/mise.lock together.
 
 [tools]
 # Runtimes. Python is deliberately absent: uv owns Python versions (per project via

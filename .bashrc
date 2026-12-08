@@ -123,7 +123,7 @@ export PATH=$GOPATH/bin:$GOROOT/bin:$PATH
 # Generated for envman. Do not edit.
 [ -s "$HOME/.config/envman/load.sh" ] && source "$HOME/.config/envman/load.sh"
 
-# mise: runtimes and CLI tools (pins in ~/.config/mise/conf.d/dotfiles.toml).
+# mise: runtimes and CLI tools (pins in ~/.config/mise/config.toml).
 # Install with ~/.config/mise/bootstrap.sh.
 if command -v mise >/dev/null 2>&1; then
     eval "$(mise activate bash)"

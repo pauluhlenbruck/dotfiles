@@ -1,6 +1,6 @@
 #!/bin/sh
 # Bootstrap a new machine: install mise if missing, then every tool pinned in
-# ~/.config/mise/conf.d/dotfiles.toml at the versions in ~/.config/mise/mise.lock,
+# ~/.config/mise/config.toml at the versions in ~/.config/mise/mise.lock,
 # then the default Python via uv (uv owns Python; pin in ~/.config/uv/.python-version).
 # POSIX sh on purpose: it must run before anything else is installed.
 # Idempotent; safe to re-run. Exits non-zero with a message on any failure.
@@ -24,8 +24,8 @@ elif [ ! -x "$mise_bin" ]; then
 fi
 
 [ -x "$mise_bin" ] || die "mise not found at $mise_bin after install"
-[ -f "$HOME/.config/mise/conf.d/dotfiles.toml" ] ||
-	die "$HOME/.config/mise/conf.d/dotfiles.toml is missing; check out the dotfiles first"
+[ -f "$HOME/.config/mise/config.toml" ] ||
+	die "$HOME/.config/mise/config.toml is missing; check out the dotfiles first"
 
 cd "$HOME" || die "cannot cd to $HOME"
 "$mise_bin" install || die "mise install failed"
