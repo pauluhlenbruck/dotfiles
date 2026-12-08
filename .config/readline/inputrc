@@ -1,0 +1,8 @@
+# Readline settings (bash, python, psql, ...). Used through INPUTRC, set in
+# ~/.bashrc. Keep the distro's key bindings (Home/End, Ctrl-arrows).
+$include /etc/inputrc
+
+# Tab cycles through the candidates, Shift-Tab goes back.
+set show-all-if-ambiguous on
+"\C-i": menu-complete
+"\e[Z": menu-complete-backward

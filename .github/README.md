@@ -9,7 +9,10 @@ systemd units and similar) stay untracked.
 
 | Path | What |
 | --- | --- |
-| `.bashrc` | Shell setup; activates mise, defines the `dotfiles` alias, sources `~/.bashrc.local` if present |
+| `.bash_profile` | Login shells: puts `~/.local/bin` on PATH, then sources `.bashrc` |
+| `.bashrc` | Shell setup; activates mise, history, completion; sources `.config/bash/` and `~/.bashrc.local` if present |
+| `.config/bash/` | Bash snippets sourced by `.bashrc`: `aliases.bash` (incl. `dotfiles` + its git completion), `prompt.bash` |
+| `.config/readline/` | `inputrc` (via `INPUTRC`): Tab cycles completions in bash, python, psql |
 | `.config/mise/` | Tool pins (`config.toml`), lockfile (`mise.lock`, `locks/`), new-machine `bootstrap.sh` |
 | `.config/nvim/` | Neovim config; plugins via `vim.pack`, pinned in `nvim-pack-lock.json` |
 | `.config/tmux/`, `.config/herdr/` | Terminal multiplexer configs |
@@ -43,7 +46,8 @@ dotfiles checkout
 ```
 
 `checkout` refuses to overwrite existing files and lists them (on a fresh Ubuntu, at least
-`.bashrc`). Move each aside, then run `dotfiles checkout` again:
+`.bashrc`; on Omarchy also `.bash_profile`: check it for anything worth keeping). Move
+each aside, then run `dotfiles checkout` again:
 
 ```sh
 mkdir -p ~/.dotfiles-backup && mv ~/.bashrc ~/.dotfiles-backup/
