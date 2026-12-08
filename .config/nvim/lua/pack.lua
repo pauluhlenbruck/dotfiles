@@ -44,6 +44,9 @@ require("kanagawa").setup({
 vim.cmd("colorscheme kanagawa-wave")
 vim.cmd("highlight TelescopeBorder guibg=none")
 
+-- Fuzzy finder: native fzf sorter (built by the PackChanged hook above; needs make and a C compiler)
+require("telescope").load_extension("fzf")
+
 -- Treesitter (main branch: no configs.setup, highlight/indent are opt-in per buffer)
 local ts_languages = {
   "bash", "lua", "vimdoc", "markdown", "markdown_inline", "python",
