@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Stop: tsc --noEmit + oxlint (type-aware per .oxlintrc.json) over the whole project, using
-# the project's local installs. Exit 2 blocks Claude from finishing and feeds the errors back.
+# the project's local installs. Exit 2 blocks Claude from finishing and feeds the errors back
+# once; on the retry, remaining errors go to the user (systemMessage), not to Claude.
 # No tsconfig.json = quiet skip. Missing local tsc, or .oxlintrc.json without a local
 # oxlint, is a loud failure. No .oxlintrc.json = quiet skip of oxlint.
 set -u
@@ -9,7 +10,9 @@ if ! command -v jq >/dev/null; then
 	echo "typescript-typecheck: jq is not installed, so this hook cannot run. Install jq." >&2
 	exit 1
 fi
-[[ $(jq -r '.stop_hook_active // false') == true ]] && exit 0
+# Set when Claude is already continuing because this hook blocked once. Blocking again
+# could loop, so the checks still run but remaining errors go to the user instead.
+retried=$(jq -r '.stop_hook_active // false')
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 [[ -f tsconfig.json ]] || exit 0
 
@@ -35,8 +38,11 @@ if [[ -f .oxlintrc.json ]]; then
 		report+=$'.oxlintrc.json exists but oxlint is not installed locally, so lint did NOT run. Tell the user.\n'
 	fi
 fi
-((fail)) && {
-	printf '%s' "$report" >&2
-	exit 2
-}
-exit 0
+((fail)) || exit 0
+if [[ $retried == true ]]; then
+	jq -n --arg m "typescript-typecheck: errors remain after Claude's retry; not blocking again:"$'\n'"$report" \
+		'{systemMessage: $m}'
+	exit 0
+fi
+printf '%s' "$report" >&2
+exit 2

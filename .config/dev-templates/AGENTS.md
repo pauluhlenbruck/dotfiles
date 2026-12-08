@@ -46,7 +46,7 @@ need mise: cargo-nextest and cargo-deny are pinned in CI, collaborators install 
 - Per edit (`PostToolUse`, `Edit|Write`): `python-format-lint.sh`, `rust-format.sh`, `typescript-format-lint.sh`. Fast, single file.
 - Per turn (`Stop`): `python-typecheck.sh` (ruff + ty), `rust-clippy.sh`, `typescript-typecheck.sh` (tsc + oxlint). Whole project. clippy is Stop-only: no per-file mode, slow, and mid-edit code often doesn't compile.
 - `rust-format.sh` takes the edition from `cargo metadata` (resolves `edition.workspace = true`). `rust-clippy.sh` runs `--workspace --all-targets --keep-going` with `CARGO_BUILD_WARNINGS=deny`, without `--locked` (an agent adding a dependency updates `Cargo.lock`).
-- Exit 2 feeds stderr back to Claude. Stop hooks check `stop_hook_active` first to avoid loops.
+- Exit 2 feeds stderr back to Claude. Stop hooks block once: when `stop_hook_active` is set (Claude is already retrying) they rerun the checks and report what remains to the user as JSON `systemMessage` with exit 0, so they cannot loop and never pass silently.
 - Skip rule: project config absent (no `pyproject.toml`/`Cargo.toml`/`tsconfig.json`/`.oxlintrc.json`) = quiet skip. Config present but binary missing, or `jq` missing = loud failure (exit 2; Stop hooks without `jq` exit 1).
 - Prefer project-local binaries (`.venv/bin`, `node_modules/.bin`) over global ones.
 - Tested by feeding scripts simulated stdin in sample projects, not yet in a live Claude Code session.

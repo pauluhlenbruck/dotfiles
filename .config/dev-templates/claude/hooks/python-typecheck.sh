@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Stop: ruff check + ty check over the whole project. Exit 2 blocks Claude from
-# finishing and feeds the errors back. No pyproject.toml = project doesn't use Python
+# finishing and feeds the errors back once; on the retry, remaining errors go to the user
+# (systemMessage), not to Claude. No pyproject.toml = project doesn't use Python
 # tooling = quiet skip. A missing ruff/ty is a loud failure.
 set -u
 if ! command -v jq >/dev/null; then
@@ -8,7 +9,9 @@ if ! command -v jq >/dev/null; then
 	echo "python-typecheck: jq is not installed, so this hook cannot run. Install jq." >&2
 	exit 1
 fi
-[[ $(jq -r '.stop_hook_active // false') == true ]] && exit 0
+# Set when Claude is already continuing because this hook blocked once. Blocking again
+# could loop, so the checks still run but remaining errors go to the user instead.
+retried=$(jq -r '.stop_hook_active // false')
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 [[ -f pyproject.toml ]] || exit 0
 
@@ -39,7 +42,11 @@ else
 	fail=1
 	report+=$'ty is not installed, so type checking did NOT run. Tell the user.\n'
 fi
-((fail)) && {
-	printf '%s' "$report" >&2; exit 2
-}
-exit 0
+((fail)) || exit 0
+if [[ $retried == true ]]; then
+	jq -n --arg m "python-typecheck: errors remain after Claude's retry; not blocking again:"$'\n'"$report" \
+		'{systemMessage: $m}'
+	exit 0
+fi
+printf '%s' "$report" >&2
+exit 2
