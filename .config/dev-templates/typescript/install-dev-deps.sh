@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Run inside a TypeScript project (after `pnpm init`). Installs the type checker, linter
-# and formatter, and copies the config templates in if the project has none yet.
+# Run inside a TypeScript project (after `pnpm init`). Installs the type checker, linter,
+# formatter and test runner, and copies the config templates in if the project has none yet.
 # oxlint-tsgolint powers oxlint's type-aware rules (options.typeAware in .oxlintrc.json).
 set -euo pipefail
 
@@ -10,7 +10,7 @@ templates=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 	exit 1
 }
 
-pnpm add -D typescript@7 oxlint oxlint-tsgolint oxfmt
+pnpm add -D typescript@7 oxlint oxlint-tsgolint oxfmt vitest
 
 copy_if_missing() { # copy_if_missing <template> <target>
 	if [[ -e $2 ]]; then
