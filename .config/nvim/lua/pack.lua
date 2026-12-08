@@ -27,7 +27,7 @@ vim.pack.add({
   -- Fuzzy finder
   "https://github.com/nvim-lua/plenary.nvim",
   "https://github.com/nvim-telescope/telescope-fzf-native.nvim",
-  { src = "https://github.com/nvim-telescope/telescope.nvim", version = "main" },
+  { src = "https://github.com/nvim-telescope/telescope.nvim", version = "master" },
 
   -- Debugging
   "https://github.com/nvim-neotest/nvim-nio",
