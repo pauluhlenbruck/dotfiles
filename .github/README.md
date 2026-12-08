@@ -38,6 +38,7 @@ Install them before the first nvim start: plugin builds run only on install.
 git clone --bare https://github.com/pauluhlenbruck/dotfiles.git "$HOME/.dotfiles"
 alias dotfiles='/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME'
 dotfiles config status.showUntrackedFiles no
+dotfiles config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'  # bare clones lack it
 dotfiles checkout
 ```
 
