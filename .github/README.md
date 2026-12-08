@@ -74,10 +74,10 @@ Python is not installed here: uv installs each project's pinned Python on first 
 - Add files by explicit path only: `dotfiles add <file>`. Never `dotfiles add .` or `-A`.
   Check a file is portable before adding it.
 - Machine-specific shell setup goes in `~/.bashrc.local` (untracked).
-- Upgrade tools: `mise self-update`, `mise upgrade --bump`, then
-  `mise lock -g -p linux-x64,linux-arm64`; raise `min_version` in `config.toml` to
-  `mise version` if mise itself changed. Commit `config.toml`, `mise.lock` and `locks/`
-  together.
+- mise updates itself weekly (`self_update.auto`; not for package-manager installs).
+- Upgrade tools: `mise upgrade --bump`, then `mise lock -g -p linux-x64,linux-arm64`; raise
+  `min_version` in `config.toml` to `mise version` if mise itself changed. Commit
+  `config.toml`, `mise.lock` and `locks/` together.
 - Upgrade nvim plugins: `:lua vim.pack.update()`, then commit `nvim-pack-lock.json`.
 - Python versions are pinned per project (`requires-python`, `.python-version`), never here.
 

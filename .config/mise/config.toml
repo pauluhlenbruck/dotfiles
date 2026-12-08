@@ -52,3 +52,7 @@ just = "1.59.0"
 # Inside a project, take the Rust version from its rust-toolchain.toml. Without this, mise's
 # RUSTUP_TOOLCHAIN (the global pin above) silently overrides the project's toolchain file.
 idiomatic_version_file_enable_tools = ["rust"]
+# Update mise itself: checks every 7 days before commands that may use the network; skipped
+# in CI, offline, non-interactive shells and package-manager installs (e.g. pacman). After an
+# update, raise min_version above when relocking (see ~/.config/AGENTS.md).
+self_update.auto = true
