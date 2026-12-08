@@ -16,7 +16,7 @@ systemd units and similar) stay untracked.
 | `.config/dev-templates/` | One folder per language (Python, Rust, TypeScript): `setup-project.sh` sets up a new project with configs, `scripts/check`, Claude Code hooks and CI |
 | `.config/ruff/`, `.config/ty/`, `.config/oxfmt/`, `.config/rustfmt/` | Global fallback configs; symlinks into `dev-templates` |
 | `.config/agents/` | Global instructions for coding agents |
-| `.claude/AGENTS.md`, `.claude/CLAUDE.md` | Symlinks to `.config/agents/`; nothing else in `~/.claude` is tracked |
+| `.claude/CLAUDE.md` | Symlink to `.config/agents/CLAUDE.md`, which imports the global agent instructions; nothing else in `~/.claude` is tracked |
 | `.config/AGENTS.md` | Rules for working in this repo |
 
 ## Prerequisites

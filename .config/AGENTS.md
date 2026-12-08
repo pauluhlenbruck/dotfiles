@@ -25,5 +25,6 @@ Run the matching check after every change and before committing. Tools come from
 ## Agent instructions
 
 - Global agent instructions live in `~/.config/agents/` (`AGENTS.md` for portable rules, `CLAUDE.md` which only imports it and `~/.claude/AGENTS.local.md`). Edit them there.
-- `~/.claude/AGENTS.md` and `~/.claude/CLAUDE.md` are tracked relative symlinks to those files, an intentional exception to "configs live in `~/.config`". Never edit through the links and never track anything else in `~/.claude`.
+- `~/.claude/CLAUDE.md` is a tracked relative symlink to `~/.config/agents/CLAUDE.md`, an intentional exception to "configs live in `~/.config`". Never edit through the link and never track anything else in `~/.claude`.
+- Do not add a `~/.claude/AGENTS.md`: Claude Code also reads it as project instructions in every project under `$HOME`, so the global rules would load twice. `CLAUDE.md` imports them already.
 - `~/.claude/AGENTS.local.md` holds facts about one machine. It is deliberately untracked, must stay that way, and is optional: it may not exist on every machine.
