@@ -16,8 +16,7 @@ systemd units and similar) stay untracked.
 | `.config/mise/` | Tool pins (`config.toml`), lockfile (`mise.lock`, `locks/`), new-machine `bootstrap.sh` |
 | `.config/nvim/` | Neovim config; plugins via `vim.pack`, pinned in `nvim-pack-lock.json` |
 | `.config/tmux/`, `.config/herdr/` | Terminal multiplexer configs |
-| `.config/dev-templates/` | One folder per language (Python, Rust, TypeScript): `setup-project.sh` sets up a new project with configs, `scripts/check`, Claude Code hooks and CI |
-| `.config/ruff/`, `.config/ty/`, `.config/oxfmt/`, `.config/rustfmt/` | Global fallback configs; symlinks into `dev-templates` |
+| `.config/dev-templates/` | One folder per language (Python, Rust, TypeScript): `setup-project.sh` sets up a new project with configs, `scripts/check`, Claude Code hooks and CI. Lint and format configs exist only per project: no global fallbacks, and every tool fails loudly without its project config |
 | `.config/agents/` | Global instructions for coding agents |
 | `.config/claude/` | Claude Code user dir (`CLAUDE_CONFIG_DIR`, set in `.bashrc`): `CLAUDE.md` (imports the global agent instructions) and `settings.json`; its `.gitignore` allowlists them and keeps state and credentials out |
 | `.config/AGENTS.md` | Rules for working in this repo |

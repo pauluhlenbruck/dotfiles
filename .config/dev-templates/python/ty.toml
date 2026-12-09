@@ -1,9 +1,7 @@
 # Strictest setup: every ty rule on as an error, then explicit, commented exclusions.
-# Symlinked to ~/.config/ty/ty.toml: ty reads it as user-level config for every project,
-# and a project's own [tool.ty] / ty.toml settings override it per key.
-# Every project needs it in pyproject.toml as [tool.ty] (python/setup-project.sh writes it
-# there): the user-level config exists only on dev machines, so without it CI type-checks
-# with ty's defaults.
+# Template only: python/setup-project.sh writes it into pyproject.toml as [tool.ty]. There is
+# no user-level ~/.config/ty/ty.toml (ty would merge it into every project); the scripts, hooks
+# and nvim refuse to run ty without a project config.
 # List rules and their defaults: `ty explain rule`.
 
 [rules]

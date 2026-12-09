@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
 # Format the TypeScript code and JSON in place; `--check` only reports and fails on
-# unformatted files.
+# unformatted files. The project's .oxfmtrc.json is required: without it oxfmt would use its
+# defaults.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+# Exact names: a glob like .oxfmtrc.json* would also accept a backup such as .oxfmtrc.json.bak.
+[[ -f .oxfmtrc.json || -f .oxfmtrc.jsonc ]] || compgen -G "oxfmt.config.*" >/dev/null || {
+  echo "typescript/fmt: .oxfmtrc.json is missing; copy it from dev-templates/typescript/oxfmtrc.json" >&2
+  exit 1
+}
 
 case ${1-} in
   --check) flags=(--check) ;;

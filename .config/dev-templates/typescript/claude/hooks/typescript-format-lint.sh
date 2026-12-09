@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # PostToolUse (Edit|Write): oxlint --fix then oxfmt on the edited file.
-# oxfmt falls back to ~/.config/oxfmt/oxfmtrc.json without a project config.
-# No .oxlintrc.json = project doesn't use oxlint = quiet skip of that step.
-# .oxlintrc.json present but oxlint not installed locally, no oxfmt, or no jq: exit 2.
+# No package.json in the project root = quiet skip. Exit 2 (loud) for: no .oxlintrc.json
+# (for a lintable file) or no oxfmt config, so neither runs with its defaults; oxlint not
+# installed locally; no oxfmt; no jq.
 set -u
 command -v jq >/dev/null || {
   echo "typescript-format-lint: jq is not installed, so this hook cannot run. Tell the user to install jq." >&2
@@ -17,11 +17,15 @@ esac
 [[ -f $file ]] || exit 0
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 [[ $file == "$PWD"/* ]] || exit 0
+[[ -f package.json ]] || exit 0
 
 status=0
 report=""
-if ((lintable)) && [[ -f .oxlintrc.json ]]; then
-  if [[ -x node_modules/.bin/oxlint ]]; then
+if ((lintable)); then
+  if [[ ! -f .oxlintrc.json ]]; then
+    status=2
+    report="oxlint: no .oxlintrc.json in the project root; $file was NOT linted. Tell the user."
+  elif [[ -x node_modules/.bin/oxlint ]]; then
     out=$(node_modules/.bin/oxlint --fix -f unix "$file" 2>&1) || {
       status=2
       report=$out
@@ -32,7 +36,11 @@ if ((lintable)) && [[ -f .oxlintrc.json ]]; then
   fi
 fi
 
-if [[ -x node_modules/.bin/oxfmt ]]; then
+if [[ ! -f .oxfmtrc.json && ! -f .oxfmtrc.jsonc ]] && ! compgen -G "oxfmt.config.*" >/dev/null; then
+  status=2
+  report+=$'\noxfmt: no .oxfmtrc.json in the project root; '"$file"$' was NOT formatted. Tell the user.'
+  oxfmt=""
+elif [[ -x node_modules/.bin/oxfmt ]]; then
   oxfmt=node_modules/.bin/oxfmt
 elif command -v oxfmt >/dev/null; then
   oxfmt=oxfmt
@@ -42,10 +50,8 @@ else
   oxfmt=""
 fi
 if [[ -n $oxfmt ]]; then
-  args=(--write --no-error-on-unmatched-pattern) # a file in ignorePatterns is not an error
-  compgen -G ".oxfmtrc.json*" >/dev/null || compgen -G "oxfmt.config.*" >/dev/null \
-    || args+=(-c "$HOME/.config/oxfmt/oxfmtrc.json")
-  out=$("$oxfmt" "${args[@]}" "$file" 2>&1) || {
+  # A file in ignorePatterns is not an error.
+  out=$("$oxfmt" --write --no-error-on-unmatched-pattern "$file" 2>&1) || {
     status=2
     report+=$'\noxfmt failed (syntax error?) on '"$file"$':\n'"$out"
   }

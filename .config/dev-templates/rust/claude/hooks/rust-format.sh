@@ -2,7 +2,8 @@
 # PostToolUse (Edit|Write): rustfmt on the edited .rs file. The edition comes from
 # `cargo metadata`, so `edition.workspace = true` resolves; rustfmt.toml is found as usual.
 # No Cargo.toml above the file = not a Cargo project = quiet skip.
-# A missing rustfmt, cargo or jq exits 2 (loud).
+# No rustfmt.toml in the project root, or a missing rustfmt, cargo or jq, exits 2 (loud):
+# rustfmt never runs with its defaults.
 set -u
 command -v jq >/dev/null || {
   echo "rust-format: jq is not installed, so this hook cannot run. Tell the user to install jq." >&2
@@ -23,6 +24,10 @@ while [[ $dir == "$PWD" || $dir == "$PWD"/* ]]; do
   dir=$(dirname "$dir")
 done
 [[ -n $manifest ]] || exit 0
+[[ -f rustfmt.toml || -f .rustfmt.toml ]] || {
+  echo "rust-format: no rustfmt.toml in the project root; $file was NOT formatted. Tell the user." >&2
+  exit 2
+}
 
 for bin in cargo rustfmt; do
   command -v "$bin" >/dev/null || {

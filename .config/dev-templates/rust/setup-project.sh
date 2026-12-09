@@ -14,6 +14,7 @@ source "$rust/../common/setup-lib.sh"
 }
 
 copy_if_missing "$rust/rust-toolchain.toml" rust-toolchain.toml
+copy_if_missing "$rust/rustfmt.toml" rustfmt.toml
 copy_if_missing "$rust/clippy.toml" clippy.toml
 copy_if_missing "$rust/deny.toml" deny.toml
 copy_if_missing "$rust/nextest.toml" .config/nextest.toml

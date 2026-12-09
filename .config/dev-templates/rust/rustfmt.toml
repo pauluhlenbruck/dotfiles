@@ -1,3 +1,5 @@
+# Template: rust/setup-project.sh copies it into the project as rustfmt.toml. No global
+# fallback: the scripts, hooks and nvim refuse to run rustfmt without a project config.
 edition = "2024"
 max_width = 100
 newline_style = "Unix"

@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # Format the Rust code in place; `--check` only reports and fails on unformatted files.
+# The project's rustfmt.toml is required: without it rustfmt would use its defaults.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+[[ -f rustfmt.toml || -f .rustfmt.toml ]] || {
+  echo "rust/fmt: rustfmt.toml is missing; copy it from dev-templates/rust/rustfmt.toml" >&2
+  exit 1
+}
 
 case ${1-} in
   --check) cargo fmt --all --check ;;

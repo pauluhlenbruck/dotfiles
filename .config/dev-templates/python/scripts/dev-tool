@@ -1,9 +1,25 @@
 #!/usr/bin/env bash
 # dev-tool <name> [args]: run a Python dev tool at the version pinned in uv.lock, never a
 # global copy. A stale or missing uv.lock, or a tool missing from the dev dependencies,
-# fails loudly (plain `uv run ruff` would silently fall back to a global ruff).
+# fails loudly (plain `uv run ruff` would silently fall back to a global ruff). ruff and ty
+# also need the project's own config: without it they would lint with their defaults.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+has_config() { # has_config <tool>: its own file, or [tool.<tool>] in pyproject.toml
+  case $1 in
+    ruff) [[ -f ruff.toml || -f .ruff.toml ]] ;;
+    ty) [[ -f ty.toml ]] ;; # ty ignores .ty.toml
+  esac || grep -qE "^\[tool\.$1(\]|\.)" pyproject.toml 2>/dev/null
+}
+case $1 in
+  ruff | ty)
+    has_config "$1" || {
+      echo "dev-tool: no $1 config ([tool.$1] in pyproject.toml or $1.toml); run python/setup-project.sh" >&2
+      exit 1
+    }
+    ;;
+esac
 
 venv=${UV_PROJECT_ENVIRONMENT:-.venv}
 uv sync --locked --quiet

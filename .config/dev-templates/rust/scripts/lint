@@ -1,9 +1,19 @@
 #!/usr/bin/env bash
 # Lint the Rust code: clippy, rustdoc and cargo-deny. Warnings are errors via
 # CARGO_BUILD_WARNINGS=deny, which reports all warnings of all crates, then fails.
+# The project's clippy.toml and [lints] table are required: without them clippy would run
+# with its defaults.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
+[[ -f clippy.toml || -f .clippy.toml ]] || {
+  echo "rust/lint: clippy.toml is missing; copy it from dev-templates/rust/clippy.toml" >&2
+  exit 1
+}
+grep -qE '^\[(workspace\.)?lints' Cargo.toml || {
+  echo "rust/lint: Cargo.toml has no [lints] table; append dev-templates/rust/Cargo-lints.toml" >&2
+  exit 1
+}
 CARGO_BUILD_WARNINGS=deny cargo clippy --workspace --all-targets --keep-going --locked
 CARGO_BUILD_WARNINGS=deny cargo doc --workspace --no-deps --locked # broken doc links
 [[ -f deny.toml ]] || {

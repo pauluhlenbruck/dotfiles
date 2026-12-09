@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Run in the root of a Python project (after `uv init`). Pins ruff, ty and pytest as dev
 # dependencies (uv.lock fixes their versions for the editor, hooks, scripts and CI), writes
-# ruff.toml and ty.toml into pyproject.toml as [tool.ruff] / [tool.ty] (CI and other people
-# have no ~/.config fallback), copies scripts/ and the Claude Code hooks.
+# ruff.toml and ty.toml into pyproject.toml as [tool.ruff] / [tool.ty] (there is no global
+# fallback: the scripts and hooks fail without them), copies scripts/ and the Claude Code hooks.
 # Never overwrites; safe to rerun.
 set -euo pipefail
 

@@ -1,6 +1,6 @@
 // Oxfmt config, migrated from the former Prettier config. Copy into the project as
-// .oxfmtrc.json. Also symlinked to ~/.config/oxfmt/oxfmtrc.json as the fallback that nvim
-// and the hooks pass with -c when a project has no oxfmt config of its own.
+// .oxfmtrc.json (typescript/setup-project.sh does). No global fallback: the scripts, hooks and
+// nvim refuse to run oxfmt without a project config.
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   // Files other tools own: TOML belongs to Rust/Python (oxfmt would restyle Cargo.toml and

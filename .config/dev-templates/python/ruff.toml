@@ -1,7 +1,6 @@
 # Strictest practical setup: every stable rule on, then explicit exclusions.
-# Symlinked to ~/.config/ruff/ruff.toml as a fallback on dev machines only. Every project
-# needs it in pyproject.toml as [tool.ruff] (python/setup-project.sh writes it there), or CI
-# lints with ruff's defaults.
+# Template only: python/setup-project.sh writes it into pyproject.toml as [tool.ruff]. There is
+# no user-level fallback; the scripts, hooks and nvim refuse to run ruff without a project config.
 line-length = 88
 
 [lint]
