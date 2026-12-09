@@ -29,7 +29,7 @@ need mise: cargo-nextest and cargo-deny are pinned in CI, collaborators install 
   language-agnostic and never edited per project.
 - Setup scripts never overwrite a file the project has; they are safe to rerun. Template
   updates therefore do not reach existing projects on rerun.
-- Hooks are project-level only. Never add them to `~/.claude/settings.json`.
+- Hooks are project-level only. Never add them to `~/.config/claude/settings.json`.
 - No CLAUDE.md instructions for formatting/linting; hooks enforce it.
 - Every repo gets an AGENTS.md (commands, conventions, what not to touch) and `scripts/check`.
 - Projects carry their own config: CI and collaborators see only what the repo holds; the

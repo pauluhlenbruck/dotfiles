@@ -20,11 +20,13 @@ Run the matching check after every change and before committing. Tools come from
 - Shell scripts (`mise/bootstrap.sh`, and in `dev-templates/`: `common/scripts/*`, `common/setup-lib.sh`, `*/scripts/*`, `*/claude/hooks/*`, `*/*.sh`): Google Shell Style Guide, like the bash dotfiles below. `shellcheck` and `shfmt -i 2 -ci -bn -d`, both silent.
 - Bash dotfiles (`~/.bashrc`, `~/.bash_profile`, `bash/*.bash`) follow the Google Shell Style Guide (2-space indent, `[[ ]]`, `"${var}"`). `shellcheck` and `shfmt -i 2 -ci -bn -d` on all of them, both silent; `bash -n` on each. Then a clean login shell must find the mise tools: `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc 'command -v uv nvim'`, and a clean interactive one must load the aliases and inputrc: `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'complete -p dotfiles; bind -q menu-complete'`.
 - `dev-templates/`: see `dev-templates/AGENTS.md` ("Testing changes here"): run the language's `setup-project.sh` in a throwaway project, then `scripts/check` there.
+- `claude/`: `jq . claude/settings.json` must parse; `dotfiles ls-files .config/claude` lists only the allowlisted files; clean shells see the variable: `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc 'echo "$CLAUDE_CONFIG_DIR"'` (and the same with `bash -ic`) print `$HOME/.config/claude`.
 - `dev-templates/*/github/workflows/*.yml`: `actionlint <file>` must report no errors.
 
 ## Agent instructions
 
-- Global agent instructions live in `~/.config/agents/` (`AGENTS.md` for portable rules, `CLAUDE.md` which only imports it and `~/.claude/AGENTS.local.md`). Edit them there.
-- `~/.claude/CLAUDE.md` is a tracked relative symlink to `~/.config/agents/CLAUDE.md`, an intentional exception to "configs live in `~/.config`". Never edit through the link and never track anything else in `~/.claude`.
-- Do not add a `~/.claude/AGENTS.md`: Claude Code also reads it as project instructions in every project under `$HOME`, so the global rules would load twice. `CLAUDE.md` imports them already.
-- `~/.claude/AGENTS.local.md` holds facts about one machine. It is deliberately untracked, must stay that way, and is optional: it may not exist on every machine.
+- Portable global agent instructions live in `~/.config/agents/AGENTS.md`, for any agent. Edit them there.
+- Claude Code's user directory is `~/.config/claude`: `.bashrc` exports `CLAUDE_CONFIG_DIR` (https://code.claude.com/docs/en/claude-directory#directory-locations). It holds config and state alike (credentials, history, transcripts, plugins, `.claude.json`). Only `CLAUDE.md` (imports `~/.config/agents/AGENTS.md` and `AGENTS.local.md`), `settings.json` and `.gitignore` are tracked.
+- `~/.config/claude/.gitignore` is an allowlist (`*`, then `!` entries). To track another file there, add a `!` entry first and check that it is portable and holds no secrets. `.claude.json` mixes per-machine state, account details and caches with config: never track it.
+- `~/.claude` is unused, except for `child-logs/`, which Claude Code always writes there. Never track anything in it.
+- `~/.config/claude/AGENTS.local.md` holds facts about one machine. It is deliberately untracked, must stay that way, and is optional: it may not exist on every machine.

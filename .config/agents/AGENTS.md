@@ -1,8 +1,8 @@
 # Global agent instructions
 
 Portable across machines (version controlled in the dotfiles repo; Claude Code loads it
-through `~/.claude/CLAUDE.md`, which imports it). Machine-specific facts belong in
-`~/.claude/AGENTS.local.md`, which is not version controlled.
+through `~/.config/claude/CLAUDE.md`, which imports it). Machine-specific facts belong in
+`~/.config/claude/AGENTS.local.md`, which is not version controlled.
 
 ## Principles
 - Enforce quality with deterministic checks (formatters, linters, type checkers, tests,

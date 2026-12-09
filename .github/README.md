@@ -19,7 +19,7 @@ systemd units and similar) stay untracked.
 | `.config/dev-templates/` | One folder per language (Python, Rust, TypeScript): `setup-project.sh` sets up a new project with configs, `scripts/check`, Claude Code hooks and CI |
 | `.config/ruff/`, `.config/ty/`, `.config/oxfmt/`, `.config/rustfmt/` | Global fallback configs; symlinks into `dev-templates` |
 | `.config/agents/` | Global instructions for coding agents |
-| `.claude/CLAUDE.md` | Symlink to `.config/agents/CLAUDE.md`, which imports the global agent instructions; nothing else in `~/.claude` is tracked |
+| `.config/claude/` | Claude Code user dir (`CLAUDE_CONFIG_DIR`, set in `.bashrc`): `CLAUDE.md` (imports the global agent instructions) and `settings.json`; its `.gitignore` allowlists them and keeps state and credentials out |
 | `.config/AGENTS.md` | Rules for working in this repo |
 
 ## Prerequisites
@@ -69,6 +69,16 @@ Check:
 mise doctor          # no problems reported
 mise ls              # every tool installed, none missing
 nvim                 # first start installs plugins and tree-sitter parsers; :checkhealth
+```
+
+Start Claude Code only from a shell that has read the new `.bashrc` (`echo "$CLAUDE_CONFIG_DIR"`
+prints `~/.config/claude`). On a machine that already used Claude Code, first move its
+state, with no Claude session running (keep the tracked `CLAUDE.md` and `settings.json`
+from checkout, or compare them with the old ones):
+
+```sh
+cp -an ~/.claude/. ~/.config/claude/ && rm -rf ~/.claude
+mv ~/.claude.json ~/.config/claude/.claude.json
 ```
 
 Python is not installed here: uv installs each project's pinned Python on first use.

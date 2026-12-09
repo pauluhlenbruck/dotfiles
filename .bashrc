@@ -7,6 +7,10 @@
 # Readline settings for every program that uses readline (bash, python, psql).
 export INPUTRC="${HOME}/.config/readline/inputrc"
 
+# Claude Code: user config and state live in ~/.config/claude, not ~/.claude.
+# https://code.claude.com/docs/en/claude-directory#directory-locations
+export CLAUDE_CONFIG_DIR="${HOME}/.config/claude"
+
 # mise: runtimes and CLI tools (pins in ~/.config/mise/config.toml; install with
 # ~/.config/mise/bootstrap.sh). Shims go on PATH for every shell that reads this
 # file, including non-interactive ones (scripts, editors, agents), which never

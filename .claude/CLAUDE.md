@@ -1,1 +1,0 @@
-../.config/agents/CLAUDE.md

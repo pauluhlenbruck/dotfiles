@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "defaultMode": "auto"
+  },
+  "autoMemoryEnabled": false,
+  "theme": "dark",
+  "remoteControlAtStartup": false,
+  "model": "opus"
+}

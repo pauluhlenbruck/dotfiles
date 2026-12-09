@@ -1,0 +1,5 @@
+# Claude Code user dir (CLAUDE_CONFIG_DIR): mostly state and secrets. Track only these.
+*
+!.gitignore
+!CLAUDE.md
+!settings.json
