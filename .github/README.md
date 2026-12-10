@@ -1,12 +1,16 @@
 # dotfiles
 
-Portable configs for every machine I use: Ubuntu server, Ubuntu on WSL and Omarchy.
-A bare git repo at `~/.dotfiles` with `$HOME` as its work tree. Only configs that work on
-any Linux or Unix machine are tracked; machine-specific ones (Omarchy, Hyprland, GTK,
-systemd units and similar) stay untracked.
+Portable configs for any Linux or Unix machine; today an Ubuntu server, Ubuntu on WSL and
+Omarchy. A bare git repo at `~/.dotfiles` with `$HOME` as its work tree. Only configs that work
+on any such machine are tracked; machine-specific ones (Omarchy, Hyprland, GTK, systemd units
+and similar) stay untracked.
 
-The setup covers Python, Rust and TypeScript repositories, edited in Neovim, with tmux, herdr
-and the coding agents Claude Code, Codex and opencode.
+The setup covers Python, Rust and TypeScript repositories, edited in Neovim, with terminal
+multiplexers and coding agents (e.g. tmux, Claude Code).
+
+This README says how to use the dotfiles. What they must be is in the
+[spec](spec/README.md), and why in the [decisions log](decisions.md); see
+[Documentation](#documentation).
 
 ## Layers and scopes
 
@@ -19,75 +23,72 @@ Rows are layers, columns are scopes; cells off the diagonal stay empty.
 | Layer ↓ · Scope → | System (not version controlled) | User (`~/.dotfiles`) | Repository (project repo, works without mise) |
 | --- | --- | --- | --- |
 | **OS** (apt, pacman, brew) | mise, git, curl, C toolchain + headers | – | – |
-| **Toolchain** (mise) | – | Node, pnpm, uv, rustup, Neovim, rg, fd, fzf, tmux, herdr, Claude Code, Codex, opencode, editor-only LSPs | – |
-| **Language** (uv, rustup, pnpm) | – | – | `.python-version`, `pyproject.toml` + `uv.lock`, `rust-toolchain.toml`, `Cargo.lock`, `.node-version`, `package.json` + lockfile |
+| **Toolchain** (mise) | – | Base tools of each language, editor and language servers, CLI utilities, check tools, multiplexers, coding agents | – |
+| **Language** (uv, rustup, pnpm) | – | – | Toolchain pins, dependency manifests and lockfiles, lint and format configs |
 
-1. **OS layer, system scope: mise is the only installed tool.** mise is installed with the
-   `mise.run` installer (`mise/bootstrap.sh`) and updates itself (`self_update.auto`, weekly;
-   `mise self-update` forces it). git, curl and a C toolchain with headers are OS
-   prerequisites. This scope is not version controlled. Files true of one machine only live
-   here too, untracked: `~/.bashrc.local`, `~/.config/git/config.local`,
-   `~/.config/claude/AGENTS.local.md`, desktop configs.
-2. **Toolchain layer, user scope: mise is the only managing tool.** Every user-level binary is
-   declared in `~/.config/mise/config.toml` as `latest` (node: `lts`), with no version pins:
-   this config is shared with no collaborator or CI. `mise.lock` records the resolved
-   versions so every machine installs the same ones. Both are version controlled in this
-   repository; upgrade with plain `mise up`.
-3. **Language layer, repository scope: everything is pinned and committed.** Pin files and
-   lockfiles use each ecosystem's native format and work with or without mise. Repositories
-   contain no `mise.toml`, and no `mise.local.toml` is used.
+In plain words:
+
+1. **OS layer, system scope.** The system package manager provides git, curl, make and a C
+   toolchain; besides those, mise is the only thing installed by hand, and it updates itself.
+   Files true of one machine only (`*.local` files, desktop configs) live here, untracked.
+2. **Toolchain layer, user scope.** mise installs every other user-level tool from
+   `~/.config/mise/config.toml`, mostly at `latest`; `mise.lock` keeps every machine on the
+   same versions.
+3. **Language layer, repository scope.** Each project pins its toolchain, dependencies and
+   tool configs in its own files, so it works with or without mise. uv owns Python, rustup
+   owns Rust, pnpm owns `node_modules`.
 
 Scope means where a version is chosen, not where its files are stored: interpreters and
 toolchains live in user-level caches, but a pin file in the repository picks which one runs.
 
 One question settles where a tool is pinned: would CI or a teammate get a different result
-with another version? Yes means the repository's lockfile; no means the user-level mise
-config.
+with another version? Yes means the repository; no means the user-level mise config. The
+rules are in [spec/toolchain.md](spec/toolchain.md) and [spec/templates.md](spec/templates.md).
 
-### Exceptions
+Two cases need a second look:
 
-- **rustup updates itself.** mise installs rustup the first time a repository needs Rust;
-  afterwards rustup updates itself whenever it installs a toolchain. This makes rustup a
-  second owner, while mise remains the only tool used to manage the toolchain.
-- **Tools outside any language ecosystem have no native pin.** just, terraform, protoc and
-  similar tools have no pin file that every tool reads. Repositories pin them, in order of
-  preference, as a language dev dependency, in the committed CI config, or by stating the
-  version in the README; mise provides one version of each for local use. cargo-nextest and
-  cargo-deny are handled the same way: mise provides them, and the Rust CI workflow pins the
-  same versions (`dev-templates/rust/check-pins.sh` keeps them in step).
+- rustup is installed by mise the first time a repository needs Rust, then updates itself,
+  so `mise up` doesn't upgrade it.
+- Tools outside any language ecosystem (just, terraform, protoc, cargo-nextest, ...) have no
+  pin file every tool reads. mise provides one version for local use; a repository pins its
+  own as a dev dependency, in CI, or in its README. For cargo-nextest and cargo-deny,
+  `dev-templates/rust/check-pins.sh` keeps the Rust CI template in step with `mise.lock`.
 
 ### Ownership
 
-| Tool | Layer · scope | Owner | Upgrade with |
+Tools are grouped by category; the examples are not exhaustive. `~/.config/mise/config.toml`
+is the full list of user-level tools.
+
+| Category | Layer · scope | Owner | Upgrade with |
 | --- | --- | --- | --- |
-| git, curl, C toolchain, make, OpenSSL headers | OS · System | apt / pacman | System package manager |
+| Build prerequisites (e.g. git, C toolchain) | OS · System | apt / pacman | System package manager |
 | mise | OS · System | `mise.run` installer | Itself (`self_update.auto`), or `mise self-update` |
-| tmux, herdr | Toolchain · User | mise | `mise up` |
-| Neovim, ripgrep, fd, fzf, bat, tree-sitter | Toolchain · User | mise | `mise up` |
-| Claude Code | Toolchain · User | mise (its own updater off) | `mise up` |
-| Codex, opencode | Toolchain · User | mise | `mise up` |
-| Editor-only language servers (Lua, Bash, YAML, JSON, Markdown, TOML), stylua | Toolchain · User | mise | `mise up` |
-| Node (runtime for tools), pnpm, uv | Toolchain · User | mise | `mise up` |
-| jq, shellcheck, shfmt, actionlint | Toolchain · User | mise | `mise up` |
+| Base tools of each language (e.g. uv, pnpm, Node as a runtime for tools) | Toolchain · User | mise | `mise up` |
+| Editor, its build tools and editor-only language servers (e.g. Neovim, lua-language-server) | Toolchain · User | mise | `mise up` |
+| CLI utilities (e.g. ripgrep, fzf) | Toolchain · User | mise | `mise up` |
+| Check tools for scripts, hooks and CI (e.g. shellcheck, actionlint) | Toolchain · User | mise | `mise up` |
+| CLIs outside a language ecosystem (e.g. just, cargo-nextest) | Toolchain · User | mise, one version for all projects | `mise up` |
+| Terminal multiplexers (e.g. tmux) | Toolchain · User | mise | `mise up` |
+| Coding agents (e.g. Claude Code, with its own updater off) | Toolchain · User | mise | `mise up` |
 | rustup | Toolchain · User | Bootstrapped by mise, then itself | Automatic during toolchain installs, or `rustup self update` |
-| just, cargo-nextest, cargo-deny and other CLIs outside a language ecosystem | Toolchain · User | mise, one version for all projects | `mise up` |
-| Python version | Language · Repository | `.python-version`; uv downloads it on first `uv sync` or `uv run` | Edit the file |
-| Rust toolchain, clippy, rustfmt, rust-analyzer | Language · Repository | `rust-toolchain.toml`; mise installs it through rustup | Edit the file |
-| Node and pnpm versions for development | Language · Repository | `.node-version`, `packageManager`; mise installs them | Edit the file |
-| Python dependencies, incl. ruff, ty, pytest | Language · Repository | `uv.lock` | `uv lock --upgrade` |
-| typescript, oxlint, oxfmt, vitest | Language · Repository | `pnpm-lock.yaml` | `pnpm update` |
+| Language toolchains (e.g. the Python version, the Rust toolchain with its components) | Language · Repository | The language's toolchain pin; uv or mise installs it on first use | Edit the pin |
+| Dependencies, incl. dev tools (e.g. ruff, vitest) | Language · Repository | The lockfile | The package manager's upgrade (e.g. `uv lock --upgrade`) |
 
 ### Repository pins
 
 Each repository pins its toolchain and dependencies in its language's own convention files.
 Interpreters and toolchains are downloaded on demand into user-level caches the first time a
-repository needs them. `dev-templates/<language>/setup-project.sh` writes these.
+repository needs them. `dev-templates/<language>/setup-project.sh` writes the files a new
+project starts with. The kinds of files that a repository commits:
 
-| Language | Toolchain pin | Dependency pin | Dev tools pinned as |
-| --- | --- | --- | --- |
-| Python | `.python-version`, `requires-python` | `pyproject.toml` + `uv.lock` | Dev dependencies: `uv add --dev ruff ty pytest` |
-| Rust | `rust-toolchain.toml` (incl. the rust-analyzer component) | `Cargo.lock` | Toolchain components; cargo-nextest and cargo-deny in CI |
-| TypeScript | `.node-version`; `packageManager` in `package.json` | `pnpm-lock.yaml` | devDependencies: typescript, oxlint, oxfmt, vitest |
+| Category | Examples |
+| --- | --- |
+| Toolchain pin | `.python-version`, `rust-toolchain.toml` (incl. components such as rust-analyzer) |
+| Dependency manifest and lockfile; dev tools are dependencies or toolchain components | `pyproject.toml` + `uv.lock`, `package.json` + `pnpm-lock.yaml` |
+| Lint, format and test configs | `[tool.ruff]` in `pyproject.toml`, `rustfmt.toml` |
+| Tasks | `scripts/check` |
+| Agent instructions and hooks | `AGENTS.md`, `.claude/settings.json` |
+| CI workflows | `.github/workflows/rust.yml` |
 
 Tasks live as executable bash scripts in a `scripts/` directory at the repository root
 (`scripts/check` is the one gate). They call each ecosystem's own tools (`uv run`, `cargo`,
@@ -105,37 +106,10 @@ python.uv_venv_auto = true
 `python.uv_venv_auto` activates a project's `.venv` on `cd` only once the project is trusted
 (`mise trust`); until then mise warns on every prompt there.
 
-### Rules
-
-- **Updates.** `mise up` upgrades everything mise owns, including uv and Claude Code, to the
-  latest release and rewrites `mise.lock`; `config.toml` stays unchanged (no `--bump`).
-  rustup updates itself whenever it installs a toolchain; `rustup self update` forces it.
-  Claude Code's built-in updater is
-  disabled with `DISABLE_AUTOUPDATER=1` in the `env` block of `~/.config/claude/settings.json`.
-- **Language servers.** Servers whose version affects results (ruff, ty, typescript, oxlint,
-  rust-analyzer) come from the repository; editor-only servers come from mise. Neovim runs
-  `.venv/bin/<server>` or `node_modules/.bin/<server>`, never one from PATH, and warns once
-  if it is missing. Outside a uv project, the Python servers run as `uvx ruff server` and
-  `uvx ty server` from cache.
-- **Repository environment variables.** They live in a `.env` that the repository's own
-  tooling loads, for example `uv run --env-file .env`.
-- **Scratch Python scripts.** Inline script metadata (PEP 723) with `uv run` makes each script
-  its own small project.
-- **Narrower scopes add to wider ones.** Machine files load after the user files they extend
-  (`.bashrc.local` after `.bashrc`, `git/config.local` after `git/config`, `AGENTS.local.md`
-  after the global agent rules).
-- **What decides whether code passes belongs to the repository.** CI and collaborators see
-  only what the repo holds, so a check must not depend on anything in `~/.config`. Lint and
-  format configs, tool versions and Claude Code hooks therefore exist only per project.
-- **No silent fallbacks.** There are no user-level lint or format configs, and no tool runs
-  with its built-in defaults or a version from PATH. A project without its config or tool
-  fails loudly: in `scripts/check`, in the Claude Code hooks, and in nvim, which leaves the
-  file alone and warns in one line.
-- **The user scope supplies templates, not configs.** `dev-templates/` is copied into a project
-  once by `setup-project.sh` and never used in place. Copies are never overwritten, so a
-  template change reaches existing projects only when copied over by hand.
-- **Tracked means portable.** Anything specific to one machine stays untracked, in the system
-  scope.
+What this means in practice: a project's checks never depend on `~/.config`; a missing
+project config or tool fails loudly instead of falling back to defaults; nvim runs linters
+and formatters only from the project; and `dev-templates/` is copied into a project once,
+so a template change reaches existing projects only when copied over by hand.
 
 ### Architecture
 
@@ -155,9 +129,9 @@ flowchart TB
     boot["mise/bootstrap.sh"]
     mise["mise<br/>latest in config.toml, resolved in mise.lock"]
     runtimes["Base tools<br/>uv, node, pnpm; rustup on first Rust repo<br/>(no Python or Rust toolchain: repos pin them)"]
-    clis["CLIs for editor, hooks and checks<br/>nvim, editor-only LSPs, stylua, jq, shellcheck,<br/>shfmt, actionlint, cargo-nextest, cargo-deny"]
-    agentbins["Coding agents and multiplexers<br/>claude, codex, opencode, herdr, tmux"]
-    shell[".bashrc, bash/, readline/, git/<br/>nvim, tmux, herdr configs"]
+    clis["CLIs for editor, hooks and checks<br/>editor and editor-only LSPs, CLI utilities,<br/>check tools, CLIs outside a language ecosystem"]
+    agentbins["Coding agents and multiplexers<br/>e.g. claude, tmux"]
+    shell["Shell, git, editor and multiplexer configs"]
     hooks["dotfiles/hooks<br/>mise install after every pull"]
     agents["agents/AGENTS.md<br/>claude/CLAUDE.md, settings.json"]
     templates["dev-templates/<br/>setup-project.sh per language"]
@@ -167,16 +141,16 @@ flowchart TB
     gate["scripts/check, .claude/hooks, CI, AGENTS.md"]
     subgraph py["Python"]
       uv["uv"] --> pyver["Python version<br/>requires-python, .python-version"]
-      uv --> pydev["ruff, ty, pytest<br/>pinned in uv.lock; nvim runs these"]
-      pydev -->|reads| pycfg["[tool.ruff], [tool.ty]<br/>in pyproject.toml"]
+      uv --> pydev["Dev tools, e.g. ruff<br/>pinned in uv.lock; nvim runs these"]
+      pydev -->|reads| pycfg["Tool configs<br/>e.g. [tool.ruff] in pyproject.toml"]
     end
     subgraph rs["Rust"]
-      rustup["rustup"] --> tc["cargo, clippy, rustfmt<br/>pinned in rust-toolchain.toml"]
-      tc -->|reads| rscfg["rustfmt.toml, clippy.toml, [lints],<br/>deny.toml, Cargo.lock"]
+      rustup["rustup"] --> tc["cargo and components, e.g. clippy<br/>pinned in rust-toolchain.toml"]
+      tc -->|reads| rscfg["Tool configs, e.g. rustfmt.toml<br/>Cargo.lock"]
     end
     subgraph ts["TypeScript"]
-      pnpm["pnpm<br/>packageManager, .node-version"] --> nm["typescript, oxlint, oxfmt, vitest<br/>pinned in pnpm-lock.yaml; nvim runs these"]
-      nm -->|reads| tscfg["tsconfig.json, .oxlintrc.json,<br/>.oxfmtrc.json"]
+      pnpm["pnpm<br/>packageManager, .node-version"] --> nm["Dev tools, e.g. typescript, vitest<br/>pinned in pnpm-lock.yaml; nvim runs these"]
+      nm -->|reads| tscfg["Tool configs<br/>e.g. tsconfig.json"]
     end
     gate --> py
     gate --> rs
@@ -207,22 +181,19 @@ changes a result.
 
 ## What's tracked
 
-| Path | What |
-| --- | --- |
-| `.bash_profile` | Login shells: puts `~/.local/bin` on PATH, then sources `.bashrc` |
-| `.bashrc` | Shell setup; activates mise, history, completion; sources `.config/bash/` and `~/.bashrc.local` if present |
-| `.config/bash/` | Bash snippets sourced by `.bashrc`: `aliases.bash` (incl. `dotfiles` + its git completion), `prompt.bash` |
-| `.config/readline/` | `inputrc` (via `INPUTRC`): Tab cycles completions in bash, python, psql |
-| `.config/mise/` | Tool pins (`config.toml`), lockfile (`mise.lock`, `locks/`), new-machine `bootstrap.sh` |
-| `.config/git/` | `config` (includes the untracked `config.local` with identity and credential helpers), global `ignore` |
-| `.config/dotfiles/hooks/` | `post-merge`, `post-rewrite`: `mise install` after every `dotfiles pull` (enabled by the bare repo's `core.hooksPath`) |
-| `.config/nvim/` | Neovim config; plugins via `vim.pack`, pinned in `nvim-pack-lock.json` |
-| `.config/tmux/`, `.config/herdr/` | Terminal multiplexer configs |
-| `.config/dev-templates/` | One folder per language (Python, Rust, TypeScript): `setup-project.sh` sets up a new project with pins, configs, `scripts/check`, Claude Code hooks and CI. Lint and format configs exist only per project: no global fallbacks, and every tool fails loudly without its project config |
-| `.config/agents/` | Global instructions for coding agents |
-| `.config/claude/` | Claude Code user dir (`CLAUDE_CONFIG_DIR`, set in `.bashrc`): `CLAUDE.md` (imports the global agent instructions) and `settings.json`; its `.gitignore` allowlists them and keeps state and credentials out |
-| `.config/AGENTS.md` | Rules for working in this repo |
-| `.github/` | This README |
+Files are grouped by category; the examples are not exhaustive. `dotfiles ls-files` lists
+every tracked file.
+
+| Category | Paths | What |
+| --- | --- | --- |
+| Shell | `.bash_profile`, `.bashrc`, `.config/bash/`, `.config/readline/` | Login and interactive setup, aliases (e.g. `dotfiles`), prompt, readline completion; loads untracked `~/.bashrc.local` last |
+| Toolchain | `.config/mise/` | Tool pins, lockfiles, new-machine bootstrap script |
+| Git | `.config/git/`, `.config/dotfiles/hooks/` | Global git config and ignore (identity in untracked `config.local`); hooks of the bare repo, e.g. `mise install` after every pull |
+| Editor | `.config/nvim/` | Neovim config; plugins via `vim.pack`, pinned in a lockfile |
+| Terminal multiplexers | `.config/tmux/`, `.config/herdr/` | One config folder per multiplexer |
+| Coding agents | `.config/agents/`, `.config/claude/` | Global agent instructions; Claude Code user dir (`CLAUDE_CONFIG_DIR`), whose `.gitignore` allowlists config and the `dotfiles-drift` skill and keeps state and credentials out |
+| Project templates | `.config/dev-templates/` | One folder per language: `setup-project.sh` sets up a new project with pins, configs, tasks, agent hooks and CI. Lint and format configs exist only per project |
+| Repository docs | `.config/AGENTS.md`, `.github/`, `.config/dotfiles/drift-check.sh` | Agent workflow for this repo; this README, the spec, the decisions log; the drift check |
 
 ### Per-machine differences
 
@@ -239,10 +210,9 @@ is needed:
 
 ### Secrets
 
-Never committed in plain text. None are tracked yet; when one is needed, it is committed as a
-SOPS- or age-encrypted value that mise decrypts itself (pin `sops` and `age` then). The age key
-stays outside the repository and is copied to a new machine by hand or from a password
-manager.
+None are tracked yet. When one is needed, commit it as a SOPS- or age-encrypted value that mise
+decrypts itself (add `sops` and `age` to mise then). Copy the age key to a new machine by hand
+or from a password manager; it never goes in the repository.
 
 ## Prerequisites
 
@@ -331,8 +301,16 @@ time) and that toolchain. A new Rust project starts with
   `~/.config/dev-templates/rust/check-pins.sh` (update the Rust CI template if it fails); raise
   `min_version` in `config.toml` to `mise version` if mise itself changed. Commit
   `mise.lock` and `locks/` (and `config.toml` if it changed) together.
+- Hold a tool back (e.g. when a neovim release would need config changes first): give it an
+  exact version in `config.toml`, ending the line with `# pin: <reason>`.
+- After any change: `~/.config/dotfiles/drift-check.sh` checks the spec's mechanical rules.
+  In Claude Code, the `dotfiles-drift` skill adds a rule-by-rule report.
 - Upgrade nvim plugins: `:lua vim.pack.update()`, then commit `nvim-pack-lock.json`.
 - New uv project: `mise trust` it once so mise activates its `.venv`.
+- Repository environment variables go in a `.env` the repository's own tooling loads, e.g.
+  `uv run --env-file .env`.
+- Scratch Python scripts: inline script metadata (PEP 723) with `uv run` makes each one its
+  own small project.
 
 ## Known limitations
 
@@ -348,17 +326,19 @@ time) and that toolchain. A new Rust project starts with
 - `claude doctor` reports Claude Code as a non-native install.
 - On FreeBSD and musl-based distros, some mise tools may lack prebuilt binaries.
 
-## Further docs
+## Documentation
 
-- [`.config/AGENTS.md`](../.config/AGENTS.md): rules for this repo (what may be tracked).
+- [`spec/README.md`](spec/README.md): what the dotfiles must be. Numbered rules per
+  component, with the index of spec files and their scopes.
+- [`decisions.md`](decisions.md): why, for choices that are not obvious.
+- [`.config/AGENTS.md`](../.config/AGENTS.md): how agents work in this repo (git, spec-first
+  changes, drift).
 - [`.config/agents/AGENTS.md`](../.config/agents/AGENTS.md): global rules for coding agents.
 - [`.config/dev-templates/AGENTS.md`](../.config/dev-templates/AGENTS.md): Python, Rust and
   TypeScript tooling, templates and hooks.
 
 ## Open
 
-- CI workflow templates exist for Rust only (`.config/dev-templates/rust/github/workflows/rust.yml`);
-  Python and TypeScript have none yet.
 - Rust bootstrap on a fresh machine (no `~/.rustup`) is untested: does `mise install` in a
   repo with `rust-toolchain.toml` set up rustup cleanly?
 - Claude Code hooks are tested with simulated input only, not yet in a live session.
