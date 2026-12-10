@@ -16,7 +16,7 @@ retried=$(jq -r '.stop_hook_active // false')
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 [[ -f pyproject.toml ]] || exit 0
 
-tool() { # tool <name>: the project's config is required; prefer the project venv
+tool() { # tool <name>: the project's config is required; only the venv's (uv.lock) binary
   case $1 in
     ruff) [[ -f ruff.toml || -f .ruff.toml ]] ;;
     ty) [[ -f ty.toml ]] ;; # ty ignores .ty.toml
@@ -26,9 +26,10 @@ tool() { # tool <name>: the project's config is required; prefer the project ven
   }
   if [[ -x .venv/bin/$1 ]]; then
     echo ".venv/bin/$1"
-  elif command -v "$1" >/dev/null; then
-    echo "$1"
-  else return 1; fi
+  else
+    echo "not in .venv/bin (run uv sync; uv add --dev $1 if missing)"
+    return 1
+  fi
 }
 fail=0
 report=""

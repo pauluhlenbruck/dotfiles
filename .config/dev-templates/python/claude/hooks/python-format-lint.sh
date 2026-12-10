@@ -17,12 +17,11 @@ cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
   exit 2
 }
 
+# Only the version uv.lock pins: never a ruff from PATH.
 if [[ -x .venv/bin/ruff ]]; then
   ruff=(.venv/bin/ruff)
-elif command -v ruff >/dev/null; then
-  ruff=(ruff)
 else
-  echo "python-format-lint: ruff is not installed (looked in .venv/bin and PATH); $file was NOT formatted or linted. Tell the user." >&2
+  echo "python-format-lint: ruff is not in .venv/bin (run uv sync; uv add --dev ruff if missing); $file was NOT formatted or linted. Tell the user." >&2
   exit 2
 fi
 

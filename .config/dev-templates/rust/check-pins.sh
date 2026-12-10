@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Fails if the Rust pins drift apart: the global mise config, the rust-toolchain.toml
-# template and the CI workflow template must name the same versions. Run after bumping any.
+# Fails if the tool pins drift apart: the global mise config and the CI workflow template
+# must name the same cargo-nextest, cargo-deny, shellcheck and shfmt versions. Run after
+# bumping any. The Rust toolchain itself is pinned only in rust-toolchain.toml.
 set -euo pipefail
 here=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 mise_cfg=${MISE_GLOBAL_CONFIG_FILE:-$HOME/.config/mise/config.toml}
@@ -8,7 +9,7 @@ workflow=$here/github/workflows/rust.yml
 fail=0
 
 mise_pin() { # mise_pin <tool>: the exact version pinned in the global mise config
-  sed -nE "s/^$1 = (\{ version = )?\"([^\"]+)\".*/\2/p" "$mise_cfg"
+  sed -nE "s/^$1 = \"([^\"]+)\".*/\1/p" "$mise_cfg"
 }
 same() { # same <what> <mise version> <template version(s)>
   if [[ -z $2 || $2 != "$3" ]]; then
@@ -17,8 +18,6 @@ same() { # same <what> <mise version> <template version(s)>
   fi
 }
 
-same "rust in rust-toolchain.toml" "$(mise_pin rust)" \
-  "$(sed -nE 's/^channel = "([^"]+)".*/\1/p' "$here/rust-toolchain.toml")"
 for tool in cargo-nextest cargo-deny shellcheck shfmt; do
   same "$tool in rust.yml" "$(mise_pin "$tool")" \
     "$(grep -oE "$tool@[0-9][^,\" ]*" "$workflow" | sed "s/^$tool@//" | sort -u)"

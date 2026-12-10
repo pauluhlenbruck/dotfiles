@@ -41,12 +41,10 @@ if [[ ! -f .oxfmtrc.json && ! -f .oxfmtrc.jsonc ]] && ! compgen -G "oxfmt.config
   report+=$'\noxfmt: no .oxfmtrc.json in the project root; '"$file"$' was NOT formatted. Tell the user.'
   oxfmt=""
 elif [[ -x node_modules/.bin/oxfmt ]]; then
-  oxfmt=node_modules/.bin/oxfmt
-elif command -v oxfmt >/dev/null; then
-  oxfmt=oxfmt
+  oxfmt=node_modules/.bin/oxfmt # only the lockfile's version, never one from PATH
 else
   status=2
-  report+=$'\noxfmt is not installed; '"$file"$' was NOT formatted. Tell the user.'
+  report+=$'\noxfmt is not installed locally (run pnpm install); '"$file"$' was NOT formatted. Tell the user.'
   oxfmt=""
 fi
 if [[ -n $oxfmt ]]; then

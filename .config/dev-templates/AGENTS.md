@@ -3,17 +3,20 @@
 Per-language project templates for Python, Rust and TypeScript tooling. No global fallbacks.
 Stack: Python (uv, Ruff, ty, pytest), Rust (rustup toolchain, cargo, clippy,
 rustfmt, cargo-nextest, cargo-deny), TypeScript (Node, pnpm,
-TypeScript 7, Oxlint, Oxfmt, Vitest). No plain JS. Runtimes and global CLIs come from mise:
-pins in `~/.config/mise/config.toml`, new machines via `~/.config/mise/bootstrap.sh`.
-Python versions are the exception: uv owns them, never mise. Projects pin via `requires-python`
-and `.python-version`, and uv installs that Python on first use. There is no user-scope default.
-Rust: mise pins the global toolchain; each project pins its own in `rust-toolchain.toml`, which
-rustup reads with or without mise. mise's `idiomatic_version_file_enable_tools = ["rust"]` makes
-mise follow that file; without it mise's `RUSTUP_TOOLCHAIN` silently overrides it. Projects never
-need mise: cargo-nextest and cargo-deny are pinned in CI, collaborators install them any way.
+TypeScript 7, Oxlint, Oxfmt, Vitest). No plain JS. User-scope CLIs come from mise: pins in
+`~/.config/mise/config.toml`, new machines via `~/.config/mise/bootstrap.sh`. Anything whose
+version changes a result is pinned in the project, never in mise: Python via `requires-python`
+and `.python-version` (uv installs it on first use), Rust via `rust-toolchain.toml`, Node via
+`.node-version` and `packageManager`, and ruff, ty, typescript, oxlint and oxfmt via the lockfile.
+mise's `idiomatic_version_file_enable_tools = ["node", "pnpm", "rust"]` makes mise follow those
+files. There is no global Rust toolchain: `cargo` exists only inside a project whose
+`rust-toolchain.toml` mise has installed (through rustup, which reads the file with or without
+mise). Projects never need mise: cargo-nextest and cargo-deny are pinned in CI, collaborators
+install them any way.
 
 ## Usage
-- New project: create it (`uv init`, `cargo new`, `pnpm init`), then run
+- New project: create it (`uv init`, `mise exec rust@stable -- cargo new <name>`, `pnpm init`),
+  then run
   `~/.config/dev-templates/<language>/setup-project.sh` in its root. That is the whole setup:
   dev dependencies, configs, `scripts/`, Claude Code hooks and settings, CI where a workflow
   exists. Nothing is copied, uncommented or deleted by hand.
@@ -73,7 +76,7 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 - `rust/rust-toolchain.toml`: exact channel + clippy, rustfmt, rust-analyzer (editors start it through rustup's proxy, i.e. the project toolchain's copy). MSRV goes in `Cargo.toml` `rust-version`.
 - `rust/nextest.toml`: copied as `.config/nextest.toml`. `ci` profile (no fail-fast, JUnit), selected in CI by `NEXTEST_PROFILE=ci`.
 - `rust/github/workflows/rust.yml`: copied as `.github/workflows/rust.yml`. Runs `scripts/check`; MSRV job (libraries only); weekly advisories job. Actions pinned by commit SHA, tools by exact version. Check with `actionlint <file>` (pinned in mise).
-- `rust/check-pins.sh`: fails if the Rust pins drift apart: mise's `rust`, `cargo-nextest`, `cargo-deny`, `shellcheck`, `shfmt` against `rust-toolchain.toml` and `rust/github/workflows/rust.yml`. Run after bumping any of them.
+- `rust/check-pins.sh`: fails if mise's `cargo-nextest`, `cargo-deny`, `shellcheck`, `shfmt` drift from `rust/github/workflows/rust.yml`. Run after bumping any of them. The toolchain is pinned only in `rust-toolchain.toml`.
 - `typescript/setup-project.sh`: run after `pnpm init`; `pnpm add -D typescript@7 oxlint oxlint-tsgolint oxfmt vitest`, copies the three configs, sorts `package.json` with oxfmt (pnpm writes keys in an order `oxfmt --check` rejects).
 - `typescript/scripts/deps`: `pnpm install --frozen-lockfile`, run before every `pnpm exec`: a stale or missing `pnpm-lock.yaml` fails loudly, like `uv sync --locked`. `lint` requires `tsconfig.json` and `.oxlintrc.json`.
 - `typescript/oxlintrc.json`: copied as `.oxlintrc.json`. All categories but `nursery`/`restriction`, picked `restriction` rules, type-aware via `oxlint-tsgolint`. Never enable all of `restriction`: it contradicts itself. Required.
@@ -87,7 +90,7 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 - `rust-format.sh` takes the edition from `cargo metadata` (resolves `edition.workspace = true`). `rust-clippy.sh` runs `--workspace --all-targets --keep-going` with `CARGO_BUILD_WARNINGS=deny`, without `--locked` (an agent adding a dependency updates `Cargo.lock`).
 - Exit 2 feeds stderr back to Claude. Stop hooks block once: when `stop_hook_active` is set (Claude is already retrying) they rerun the checks and report what remains to the user as JSON `systemMessage` with exit 0, so they cannot loop and never pass silently.
 - Skip rule: language marker absent from the project root (no `pyproject.toml`/`Cargo.toml`/`package.json`) = quiet skip, so mixed repos work. Marker present but a tool's config missing (`[tool.ruff]`, `[tool.ty]`, `rustfmt.toml`, `clippy.toml`, `[lints]`, `tsconfig.json`, `.oxlintrc.json`, `.oxfmtrc.json`), binary missing, or `jq` missing = loud failure (exit 2; Stop hooks without `jq` exit 1). Never fall back to a global config or the tool's defaults.
-- Prefer project-local binaries (`.venv/bin`, `node_modules/.bin`) over global ones.
+- Only project-local binaries (`.venv/bin`, `node_modules/.bin`): the lockfile's version, never one from PATH. Missing = loud failure.
 - Tested by feeding scripts simulated stdin in sample projects, not yet in a live Claude Code session.
 
 ## Rust checks and CI
@@ -109,4 +112,4 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 - Deny warnings with `CARGO_BUILD_WARNINGS=deny` + `--keep-going`, not `-- -D warnings`: the latter stops at the first failing crate of a workspace and hides the rest.
 - CLIs: `print_stdout`/`print_stderr` stay on. Write with `writeln!(io::stdout().lock(), ...)?` and return `io::Result`: not linted, and a closed pipe is an error instead of a `println!` panic.
 - cargo's `unused_dependencies` misses a test-only crate under `[dependencies]` when `--all-targets` builds the tests, and optional dependencies unless their feature is on.
-- Format-on-save in nvim: ruff and rust-analyzer via LSP, oxfmt CLI for JS/TS/JSON, stylua CLI for Lua (lua_ls's own formatter is disabled because it differs from stylua). Every linter/formatter LSP (ruff, ty, rust-analyzer, tsc, oxlint) attaches only under its project config (`root_dir` in `nvim/lua/lsp.lua`), and so do oxfmt and stylua; a file without one gets a single warning line naming the missing configs. TS language server is TS 7's `tsc --lsp --stdio` (formatting disabled), plus `oxlint --lsp` for diagnostics.
+- Format-on-save in nvim: ruff and rust-analyzer via LSP, oxfmt CLI for JS/TS/JSON, stylua CLI for Lua (lua_ls's own formatter is disabled because it differs from stylua). Every linter/formatter LSP (ruff, ty, rust-analyzer, tsc, oxlint) attaches only under its project config (`root_dir` in `nvim/lua/lsp.lua`), and so do oxfmt and stylua; a file without one gets a single warning line naming the missing configs. TS language server is TS 7's `tsc --lsp --stdio` (formatting disabled), plus `oxlint --lsp` for diagnostics. ruff, ty, tsc, oxlint and oxfmt run only from the project (`.venv/bin`, `node_modules/.bin`), never from PATH; a missing one is one warning and no attach. Outside a uv project (no `pyproject.toml`/`uv.lock`), ruff and ty run via `uvx`. Editor-only servers from mise (bashls, yamlls, jsonls, marksman, taplo) never format, and bashls runs neither shellcheck nor shfmt.

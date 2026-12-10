@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run in the root of a TypeScript project (after `pnpm init`). Installs the type checker,
+# Run in the root of a TypeScript project (after `pnpm init`). Pins Node (.node-version) and
+# pnpm (packageManager) if missing, installs the type checker,
 # linter, formatter and test runner, copies the configs, scripts/ and the Claude Code hooks,
 # and sorts package.json the way oxfmt checks it. Never overwrites; safe to rerun.
 # oxlint-tsgolint powers oxlint's type-aware rules (options.typeAware in .oxlintrc.json).
@@ -12,6 +13,15 @@ source "$typescript/../common/setup-lib.sh"
   echo "setup-project: no package.json here; run pnpm init first" >&2
   exit 1
 }
+
+# Pin the runtime and package manager in the repo, where mise, CI and collaborators read them.
+# pnpm init writes packageManager (its latest pnpm); a hand-written package.json may lack it.
+if [[ ! -e .node-version ]]; then
+  node --version | sed 's/^v//' >.node-version
+fi
+if [[ -z $(pnpm pkg get packageManager | tr -d '{}"[:space:]') ]]; then
+  pnpm pkg set "packageManager=pnpm@$(pnpm --version)"
+fi
 
 pnpm add -D typescript@7 oxlint oxlint-tsgolint oxfmt vitest
 
