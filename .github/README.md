@@ -14,7 +14,13 @@ Tools are installed, owned and version controlled in three layers: OS, Toolchain
 Language. Each layer maps to exactly one scope and one owner, and each scope has one place
 where it is version controlled.
 
-![Each layer maps to exactly one scope: OS at system scope, Toolchain at user scope, Language at repository scope](layers.svg)
+Rows are layers, columns are scopes; cells off the diagonal stay empty.
+
+| Layer ↓ · Scope → | System (not version controlled) | User (`~/.dotfiles`) | Repository (project repo, works without mise) |
+| --- | --- | --- | --- |
+| **OS** (apt, pacman, brew) | mise, git, curl, C toolchain + headers | – | – |
+| **Toolchain** (mise) | – | Node, pnpm, uv, rustup, Neovim, rg, fd, fzf, tmux, herdr, Claude Code, Codex, opencode, editor-only LSPs | – |
+| **Language** (uv, rustup, pnpm) | – | – | `.python-version`, `pyproject.toml` + `uv.lock`, `rust-toolchain.toml`, `Cargo.lock`, `.node-version`, `package.json` + lockfile |
 
 1. **OS layer, system scope: mise is the only installed tool.** mise is installed with the
    `mise.run` installer (`mise/bootstrap.sh`) and updates itself (`self_update.auto`, weekly;
@@ -213,7 +219,7 @@ changes a result.
 | `.config/agents/` | Global instructions for coding agents |
 | `.config/claude/` | Claude Code user dir (`CLAUDE_CONFIG_DIR`, set in `.bashrc`): `CLAUDE.md` (imports the global agent instructions) and `settings.json`; its `.gitignore` allowlists them and keeps state and credentials out |
 | `.config/AGENTS.md` | Rules for working in this repo |
-| `.github/` | This README and `layers.svg` |
+| `.github/` | This README |
 
 ### Per-machine differences
 
