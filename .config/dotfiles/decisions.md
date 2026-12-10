@@ -97,3 +97,12 @@ holds the step-by-step procedure (checks, slow checks, staging, commit).
 Why: `AGENTS.md` loads in every session in `~/.config`, while the procedure is needed only when
 a change is made; a skill loads its body only when used.
 Affects: AGENT-007
+
+## D-014 · 2026-12-11 · Diagrams are D2 sources rendered to SVG, outside the README
+The layer × scope table, the ownership map and the architecture diagram live in
+`~/.config/dotfiles/diagrams/` as D2 sources with their rendered SVGs; the README links to them.
+Why: they help a person grasp the design at a glance, but they are neither usage (the README's
+job) nor checkable rules (the spec's). Text sources diff and review like code, and re-rendering
+in `check` catches a stale SVG. D2 is a single binary from mise; mermaid-cli would need a
+headless browser.
+Affects: REPO-007, REPO-014, REPO-015

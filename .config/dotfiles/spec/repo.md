@@ -27,8 +27,9 @@ Prefix: `REPO`
   files that only import them, and skill `SKILL.md` files. (→ D-011)
   Check: `! $DOTFILES_GIT ls-files '*.md' | grep -vE '^\.github/README\.md$|^\.config/dotfiles/|(^|/)(AGENTS|CLAUDE|SKILL)\.md$'`
 - **REPO-007** Rules live in `~/.config/dotfiles/spec/`, reasons in
-  `~/.config/dotfiles/decisions.md`, usage in `~/.github/README.md`. The README describes in
-  plain words and does not restate spec rules. (→ D-007, D-011)
+  `~/.config/dotfiles/decisions.md`, usage in `~/.github/README.md`, a visual overview in
+  `~/.config/dotfiles/diagrams/`. The README describes in plain words and does not restate spec
+  rules. Where a diagram and the spec disagree, the spec holds. (→ D-007, D-011, D-014)
 - **REPO-008** Every tracked file falls in exactly one spec Scope; every Scope glob matches at
   least one tracked file.
 - **REPO-009** Rule IDs are unique across the spec, use their file's Prefix, and every
@@ -50,4 +51,9 @@ Prefix: `REPO`
   to run.
 - **REPO-014** The hooks are POSIX sh; `check` is bash. All scripts under
   `~/.config/dotfiles/` follow the Google Shell Style Guide.
-  Check: `shellcheck .config/dotfiles/hooks/* .config/dotfiles/check && shfmt -i 2 -ci -bn -d .config/dotfiles/hooks/* .config/dotfiles/check`
+  Check: `f=".config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/diagrams/render"; shellcheck $f && shfmt -i 2 -ci -bn -d $f`
+- **REPO-015** `~/.config/dotfiles/diagrams/` holds D2 sources (`*.d2`) and, for each, the SVG
+  of the same name. `diagrams/render` renders every source with `d2`; `render --check` exits 1
+  when an SVG is missing, extra or differs from its source's rendering, and 2 when `d2` is
+  missing. (→ D-014)
+  Check: `.config/dotfiles/diagrams/render --check`

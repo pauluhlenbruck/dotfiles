@@ -51,6 +51,7 @@ bat = "latest"
 fzf = "latest"
 just = "latest"
 glow = "latest" # renders Markdown in the terminal
+d2 = "latest" # renders ~/.config/dotfiles/diagrams
 
 # Editor-only language servers (their version changes no result; nvim never formats with them)
 "npm:bash-language-server" = "latest"

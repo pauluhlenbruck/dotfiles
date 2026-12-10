@@ -1,0 +1,74 @@
+# Ownership: who installs and upgrades each kind of tool. Source of ownership.svg; re-render
+# with ./render. A visual overview only: the spec (~/.config/dotfiles/spec/) holds where they
+# disagree. Examples are not exhaustive; ~/.config/mise/config.toml lists every user-level tool.
+vars: {
+  d2-config: {
+    theme-id: 0
+    layout-engine: elk
+    pad: 40
+  }
+}
+direction: down
+
+classes: {
+  owner: {
+    shape: hexagon
+    style: {fill: "#FFFFFF"; stroke-width: 2; bold: true; font-size: 15}
+  }
+  sys_t: {style: {fill: "#ECEFF1"; stroke: "#78909C"; border-radius: 6; bold: false; font-size: 14}}
+  usr_t: {style: {fill: "#E3F2FD"; stroke: "#1E88E5"; border-radius: 6; bold: false; font-size: 14}}
+  rep_t: {style: {fill: "#E8F5E9"; stroke: "#43A047"; border-radius: 6; bold: false; font-size: 14}}
+  sys: {style: {fill: "#F7F9FA"; stroke: "#78909C"; stroke-width: 2; border-radius: 12; font-size: 17; font-color: "#546E7A"}}
+  usr: {style: {fill: "#F5F9FE"; stroke: "#1E88E5"; stroke-width: 2; border-radius: 12; font-size: 17; font-color: "#1565C0"}}
+  rep: {style: {fill: "#F5FAF5"; stroke: "#43A047"; stroke-width: 2; border-radius: 12; font-size: 17; font-color: "#2E7D32"}}
+  owns: {style: {stroke: "#424242"}}
+  boot: {style: {stroke: "#9E9E9E"; stroke-dash: 4; font-color: "#757575"}}
+}
+
+title: |md
+  # Who owns what
+
+  Hexagons are owners: each installs and upgrades what its arrows point to.
+| {near: top-center}
+
+system: "System scope · OS layer · not version controlled" {
+  class: sys
+  pm: "apt · pacman · brew" {class: owner; style.stroke: "#78909C"}
+  prereq: "Build prerequisites\ngit, curl, make, C toolchain + headers" {class: sys_t}
+  installer: "mise.run installer" {class: owner; style.stroke: "#78909C"}
+  pm -> prereq {class: owns}
+}
+
+user: "User scope · Toolchain layer · ~/.dotfiles" {
+  class: usr
+  mise: "mise\nupdates itself" {class: owner; style.stroke: "#1E88E5"}
+  uv: "uv" {class: owner; style.stroke: "#1E88E5"}
+  pnpm: "pnpm" {class: owner; style.stroke: "#1E88E5"}
+  rustup: "rustup\nupdates itself" {class: owner; style.stroke: "#1E88E5"}
+  editor: "Editor and editor-only language servers\nneovim, lua-language-server, marksman" {class: usr_t}
+  cli: "CLI utilities and check tools\nripgrep, fzf, d2 · shellcheck, actionlint" {class: usr_t}
+  outside: "CLIs outside a language ecosystem\njust, cargo-nextest: one version for all projects" {class: usr_t}
+  agents: "Multiplexers and coding agents\ntmux, herdr · Claude Code, own updater off" {class: usr_t}
+
+  mise -> uv {class: owns}
+  mise -> pnpm {class: owns}
+  mise -> editor {class: owns}
+  mise -> cli {class: owns}
+  mise -> outside {class: owns}
+  mise -> agents {class: owns}
+  mise -> rustup: "installs on the first Rust repo" {class: boot}
+}
+
+repo: "Repository scope · Language layer · the project's own repo" {
+  class: rep
+  python: "Python version\n.python-version, requires-python" {class: rep_t}
+  rust: "Rust toolchain + components\nrust-toolchain.toml" {class: rep_t}
+  pydeps: "Python dependencies, incl. ruff, ty\nuv.lock" {class: rep_t}
+  nodedeps: "node_modules, incl. typescript, vitest\npnpm-lock.yaml" {class: rep_t}
+}
+
+system.installer -> user.mise: "installs once" {class: boot}
+user.uv -> repo.python {class: owns}
+user.uv -> repo.pydeps {class: owns}
+user.rustup -> repo.rust {class: owns}
+user.pnpm -> repo.nodedeps {class: owns}

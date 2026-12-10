@@ -1,0 +1,92 @@
+# Layers × scopes: the diagonal table. Source of layers.svg; re-render with ./render.
+# A visual overview only: the spec (~/.config/dotfiles/spec/) holds where they disagree.
+vars: {
+  d2-config: {
+    theme-id: 0
+    pad: 40
+  }
+}
+
+classes: {
+  rowhead: {
+    width: 190
+    style: {fill: "#FFFFFF"; stroke: "#FFFFFF"; font-size: 16}
+  }
+  colhead: {
+    style: {fill: "#FFFFFF"; stroke: "#FFFFFF"; font-size: 16}
+  }
+  empty: {
+    label: "–"
+    style: {fill: "#FAFAFA"; stroke: "#E0E0E0"; font-color: "#BDBDBD"; stroke-dash: 3; border-radius: 8}
+  }
+  system: {shape: rectangle; style: {fill: "#ECEFF1"; stroke: "#78909C"; stroke-width: 2; border-radius: 8}}
+  user: {shape: rectangle; style: {fill: "#E3F2FD"; stroke: "#1E88E5"; stroke-width: 2; border-radius: 8}}
+  repo: {shape: rectangle; style: {fill: "#E8F5E9"; stroke: "#43A047"; stroke-width: 2; border-radius: 8}}
+}
+
+title: |md
+  # Layers × scopes
+
+  Each layer has one scope, one owner and one place where it is version controlled.
+| {near: top-center}
+
+table: {
+  label: ""
+  style: {fill: "#FFFFFF"; stroke: "#FFFFFF"}
+  grid-rows: 4
+  grid-columns: 4
+  grid-gap: 14
+
+  corner: "layer ↓   scope →" {class: rowhead; style: {italic: true; font-color: "#9E9E9E"}}
+  h_system: "System\nnot version controlled" {class: colhead; style.font-color: "#546E7A"}
+  h_user: "User\n~/.dotfiles" {class: colhead; style.font-color: "#1565C0"}
+  h_repo: "Repository\nthe project's own repo" {class: colhead; style.font-color: "#2E7D32"}
+
+  os: "OS\napt · pacman · brew" {class: rowhead}
+  os_system: |md
+    **Installed by hand**
+    - git, curl, make, C toolchain
+    - mise, which then updates itself
+
+    **True of one machine only**
+    - `*.local` files, desktop configs
+  | {class: system}
+  os_user: {class: empty}
+  os_repo: {class: empty}
+
+  toolchain: "Toolchain\nmise" {class: rowhead}
+  tc_system: {class: empty}
+  tc_user: |md
+    **Every other user-level tool**
+    - base tools: uv, pnpm, node
+    - editor and language servers
+    - CLI utilities and check tools
+    - multiplexers and coding agents
+
+    **Versions**
+    - `config.toml` asks for latest
+    - `mise.lock` keeps machines in step
+  | {class: user}
+  tc_repo: {class: empty}
+
+  language: "Language\nuv · rustup · pnpm" {class: rowhead}
+  lang_system: {class: empty}
+  lang_user: {class: empty}
+  lang_repo: |md
+    **Everything that changes a result**
+    - toolchain pins: `.python-version`,
+      `rust-toolchain.toml`, `.node-version`
+    - lockfiles: `uv.lock`, `Cargo.lock`,
+      `pnpm-lock.yaml`
+    - lint, format and test configs
+
+    **Works without mise or `~/.config`**
+    - what CI and collaborators see
+  | {class: repo}
+}
+
+note: |md
+  **Where is a tool pinned?** Would CI or a teammate get a different result with another version? Yes: in the repository. No: in mise.
+
+  Scope is where a version is chosen, not where its files live: toolchains sit in user-level caches, a pin in the repository picks one.
+| {near: bottom-center; style.font-color: "#616161"}

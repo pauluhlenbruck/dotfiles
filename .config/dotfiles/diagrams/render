@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Renders the diagrams of the dotfiles (REPO-015): every *.d2 in this folder to the *.svg of
+# the same name, with d2 from mise.
+# Usage: render [--check]
+#   --check  render to a temporary folder and compare instead of writing: exits 1 when an SVG
+#            is missing, extra or differs from its source's rendering
+# Exits 1 when d2 fails on a source, 2 on a usage error or when d2 is missing.
+set -euo pipefail
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly DIR
+readonly USAGE='usage: render [--check]'
+
+die() {
+  printf 'render: %s\n' "$1" >&2
+  exit 2
+}
+
+check=0
+case "$#:${1:-}" in
+  0:) ;;
+  1:--check) check=1 ;;
+  *) die "${USAGE}" ;;
+esac
+
+command -v d2 >/dev/null || die "d2 is missing: run mise install (~/.config/mise/config.toml)"
+
+shopt -s nullglob
+sources=("${DIR}"/*.d2)
+((${#sources[@]} > 0)) || die "no .d2 files in ${DIR}"
+
+out="${DIR}"
+if ((check)); then
+  out="$(mktemp -d)"
+  trap 'rm -rf "${out}"' EXIT
+fi
+
+for src in "${sources[@]}"; do
+  name="$(basename "${src}" .d2)"
+  # Theme, layout and padding are set in each source (vars.d2-config). --omit-version keeps
+  # a d2 upgrade that changes no layout from marking every SVG stale.
+  if ! log="$(d2 --omit-version "${src}" "${out}/${name}.svg" 2>&1)"; then
+    printf '%s\n' "${log}" >&2
+    printf 'render: d2 failed on %s.d2\n' "${name}" >&2
+    exit 1
+  fi
+done
+
+((check)) || exit 0
+
+failures=0
+for src in "${sources[@]}"; do
+  name="$(basename "${src}" .d2)"
+  if [[ ! -f "${DIR}/${name}.svg" ]]; then
+    printf 'render: %s.svg is missing; run %s/render\n' "${name}" "${DIR}"
+    failures=$((failures + 1))
+  elif ! cmp -s "${out}/${name}.svg" "${DIR}/${name}.svg"; then
+    printf 'render: %s.svg is stale; run %s/render\n' "${name}" "${DIR}"
+    failures=$((failures + 1))
+  fi
+done
+for svg in "${DIR}"/*.svg; do
+  name="$(basename "${svg}" .svg)"
+  if [[ ! -f "${DIR}/${name}.d2" ]]; then
+    printf 'render: %s.svg has no %s.d2\n' "${name}" "${name}"
+    failures=$((failures + 1))
+  fi
+done
+((failures == 0)) || exit 1

@@ -16,6 +16,7 @@
 - `~/.config/dotfiles/spec/`: what should be. Numbered rules (`PREFIX-NNN`), no rationale; `spec/README.md` has the format and the index of scopes.
 - `~/.config/dotfiles/decisions.md`: why. Read it only when a rule links `(→ D-NNN)` or when asked why.
 - `~/.github/README.md`: how to use. User-facing only; never copy spec rules into it.
+- `~/.config/dotfiles/diagrams/`: how it fits together, for people. D2 sources (`*.d2`) with their rendered SVGs; edit a source, then run `diagrams/render` (REPO-015). Where a diagram and the spec disagree, the spec holds.
 
 ### Rules for changes
 - The spec leads: a change in intended behavior updates the spec rule first, then the code.
