@@ -133,7 +133,7 @@ flowchart TB
     agentbins["Coding agents and multiplexers<br/>e.g. claude, tmux"]
     shell["Shell, git, editor and multiplexer configs"]
     hooks["dotfiles/hooks<br/>mise install after every pull"]
-    agents["agents/AGENTS.md<br/>claude/CLAUDE.md, settings.json"]
+    agents["agents/AGENTS.md, agents/skills/<br/>claude/CLAUDE.md, settings.json, skill symlinks"]
     templates["dev-templates/<br/>setup-project.sh per language"]
   end
 
@@ -191,7 +191,7 @@ every tracked file.
 | Git | `.config/git/`, `.config/dotfiles/hooks/` | Global git config and ignore (identity in untracked `config.local`); hooks of the bare repo, e.g. `mise install` after every pull |
 | Editor | `.config/nvim/` | Neovim config; plugins via `vim.pack`, pinned in a lockfile |
 | Terminal multiplexers | `.config/tmux/`, `.config/herdr/` | One config folder per multiplexer |
-| Coding agents | `.config/agents/`, `.config/claude/` | Global agent instructions; Claude Code user dir (`CLAUDE_CONFIG_DIR`), whose `.gitignore` allowlists config and the `dotfiles-drift` skill and keeps state and credentials out |
+| Coding agents | `.config/agents/`, `.config/claude/` | Global agent instructions and skills (e.g. `dotfiles-drift`); Claude Code user dir (`CLAUDE_CONFIG_DIR`), which links each skill from `skills/` and whose `.gitignore` allowlists config and those links and keeps state and credentials out |
 | Project templates | `.config/dev-templates/` | One folder per language: `setup-project.sh` sets up a new project with pins, configs, tasks, agent hooks and CI. Lint and format configs exist only per project |
 | Repository docs | `.config/AGENTS.md`, `.github/`, `.config/dotfiles/drift-check.sh` | Agent workflow for this repo; this README, the spec, the decisions log; the drift check |
 
@@ -334,6 +334,9 @@ time) and that toolchain. A new Rust project starts with
 - [`.config/AGENTS.md`](../.config/AGENTS.md): how agents work in this repo (git, spec-first
   changes, drift).
 - [`.config/agents/AGENTS.md`](../.config/agents/AGENTS.md): global rules for coding agents.
+- [`.config/agents/skills/`](../.config/agents/skills/): skills for coding agents, e.g.
+  `dotfiles-drift`. A new skill also needs its symlink in `~/.config/claude/skills/` and a line
+  in that folder's `.gitignore`.
 - [`.config/dev-templates/AGENTS.md`](../.config/dev-templates/AGENTS.md): Python, Rust and
   TypeScript tooling, templates and hooks.
 

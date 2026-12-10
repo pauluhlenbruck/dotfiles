@@ -5,5 +5,5 @@
 !settings.json
 !skills/
 skills/*
-!skills/dotfiles-drift/
-!skills/dotfiles-drift/SKILL.md
+# Symlinks to ~/.config/agents/skills (AGENT-006): no trailing slash, git sees them as files.
+!skills/dotfiles-drift

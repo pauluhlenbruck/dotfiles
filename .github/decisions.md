@@ -63,3 +63,12 @@ but no Python.
 Why: one tool then governs a project's Python version, environment and dependencies from files
 in the repository, and works without mise.
 Affects: MISE-006, TMPL-012
+
+## D-010 · 2026-12-10 · Skills live with the agent instructions
+Skills sit in `~/.config/agents/skills/`, next to `AGENTS.md`; Claude Code reaches each one
+through a relative symlink in `~/.config/claude/skills/`.
+Why: skills use the agent-neutral `SKILL.md` format, so they belong with the portable agent
+material, not in Claude's state dir. Unlike `AGENTS.md`, a skill cannot be imported, so a
+symlink is the only link; one per skill, because `~/.config/claude/skills/` also holds Claude's
+own synced skills, which must not land in the tracked tree.
+Affects: AGENT-003, AGENT-006, REPO-001

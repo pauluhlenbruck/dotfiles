@@ -4,7 +4,8 @@ Scope: `.github/**`, `.config/AGENTS.md`, `.config/dotfiles/**`
 Prefix: `REPO`
 
 - **REPO-001** The repository is bare, at `~/.dotfiles`; its worktree is `$HOME`. Every file is
-  tracked at its real path; there is no install or symlink step.
+  tracked at its real path; there is no install or symlink step. Symlinks are tracked as
+  symlinks. (→ D-010)
   Check: `test "$(/usr/bin/git --git-dir="$HOME/.dotfiles" config --get core.bare)" = true`
 - **REPO-002** Only files listed by `ls-files` are managed. Untracked files are hidden from
   `status` (`status.showUntrackedFiles=no`).
