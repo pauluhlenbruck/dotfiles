@@ -13,8 +13,8 @@
 
 ### Sources of truth
 - Code (the tracked files): what is.
-- `~/.github/spec/`: what should be. Numbered rules (`PREFIX-NNN`), no rationale; `spec/README.md` has the format and the index of scopes.
-- `~/.github/decisions.md`: why. Read it only when a rule links `(→ D-NNN)` or when asked why.
+- `~/.config/dotfiles/spec/`: what should be. Numbered rules (`PREFIX-NNN`), no rationale; `spec/README.md` has the format and the index of scopes.
+- `~/.config/dotfiles/decisions.md`: why. Read it only when a rule links `(→ D-NNN)` or when asked why.
 - `~/.github/README.md`: how to use. User-facing only; never copy spec rules into it.
 
 ### Rules for changes

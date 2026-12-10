@@ -1,11 +1,11 @@
 ---
 name: dotfiles-drift
-description: Compare the dotfiles spec (~/.github/spec/) with the tracked files and report drift as one table. Use when asked to check the dotfiles for drift, audit them against the spec, or before committing a larger dotfiles change. Reports only; never edits.
+description: Compare the dotfiles spec (~/.config/dotfiles/spec/) with the tracked files and report drift as one table. Use when asked to check the dotfiles for drift, audit them against the spec, or before committing a larger dotfiles change. Reports only; never edits.
 ---
 
 # Dotfiles drift check
 
-Compare what should be (`~/.github/spec/*.md`) with what is (the tracked files) and report.
+Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracked files) and report.
 **Never edit any file.** The user decides what to act on.
 
 ## Steps
@@ -13,7 +13,7 @@ Compare what should be (`~/.github/spec/*.md`) with what is (the tracked files) 
 1. **Mechanical checks.** Run `~/.config/dotfiles/drift-check.sh`. It lists tracked files,
    checks every file is in exactly one Scope, rule IDs and `(→ D-NNN)` links, and runs every
    `Check:` line. Keep its output: each `FAIL` becomes a row in the report.
-2. **Read the spec.** `~/.github/spec/README.md` (format, index), then every spec file.
+2. **Read the spec.** `~/.config/dotfiles/spec/README.md` (format, index), then every spec file.
 3. **Rules.** For each rule, find the code that satisfies or contradicts it in the files of
    its Scope (`dotfiles ls-files`; in a non-interactive shell use
    `/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME ls-files`). A passing `Check:`
@@ -30,7 +30,7 @@ Compare what should be (`~/.github/spec/*.md`) with what is (the tracked files) 
 4. **Uncovered behavior.** Within each Scope, list contract-level behavior no rule
    describes: entry points, load order, side effects, paths other files depend on, what is
    never tracked. Not every line of code.
-5. **Decisions.** Read `~/.github/decisions.md` only for rules that link one, or if a
+5. **Decisions.** Read `~/.config/dotfiles/decisions.md` only for rules that link one, or if a
    proposed action depends on why a rule exists.
 
 ## Report

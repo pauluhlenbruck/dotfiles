@@ -2,7 +2,8 @@
 
 What the dotfiles must be. The tracked files are what is; these rules are what should be;
 `~/.config/dotfiles/drift-check.sh` and the `dotfiles-drift` agent skill compare the two.
-Reasons live in [`../decisions.md`](../decisions.md); usage lives in [`../README.md`](../README.md).
+Reasons live in [`../decisions.md`](../decisions.md); usage lives in
+[`~/.github/README.md`](../../../.github/README.md).
 
 ## Index
 

@@ -22,13 +22,13 @@ Prefix: `REPO`
   Check: `! $DOTFILES_GIT ls-files | grep -E '\.local(\.[a-z]+)?$'`
 - **REPO-005** No secret is tracked in plain text. A tracked secret is SOPS- or age-encrypted and
   decrypted by mise; the age key is never tracked.
-- **REPO-006** Repository documentation lives only under `~/.github/`. Other tracked Markdown
-  is agent input: `AGENTS.md` files, `CLAUDE.md` files that only import them, and skill
-  `SKILL.md` files.
-  Check: `! $DOTFILES_GIT ls-files '*.md' | grep -vE '^\.github/|(^|/)(AGENTS|CLAUDE|SKILL)\.md$'`
-- **REPO-007** Rules live in `~/.github/spec/`, reasons in `~/.github/decisions.md`, usage in
-  `~/.github/README.md`. The README describes in plain words and does not restate spec rules.
-  (→ D-007)
+- **REPO-006** Repository documentation is `~/.github/README.md` and the Markdown under
+  `~/.config/dotfiles/`. Other tracked Markdown is agent input: `AGENTS.md` files, `CLAUDE.md`
+  files that only import them, and skill `SKILL.md` files. (→ D-011)
+  Check: `! $DOTFILES_GIT ls-files '*.md' | grep -vE '^\.github/README\.md$|^\.config/dotfiles/|(^|/)(AGENTS|CLAUDE|SKILL)\.md$'`
+- **REPO-007** Rules live in `~/.config/dotfiles/spec/`, reasons in
+  `~/.config/dotfiles/decisions.md`, usage in `~/.github/README.md`. The README describes in
+  plain words and does not restate spec rules. (→ D-007, D-011)
 - **REPO-008** Every tracked file falls in exactly one spec Scope; every Scope glob matches at
   least one tracked file.
 - **REPO-009** Rule IDs are unique across the spec, use their file's Prefix, and every

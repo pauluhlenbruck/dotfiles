@@ -6,7 +6,7 @@
 # (https://omarchy.org/manual/dotfiles/).
 # Unpinned by default: every tool tracks "latest" (node: "lts"); nobody else shares this
 # config. A tool whose upgrade can break a tracked config (e.g. neovim) may get an exact
-# version, with a trailing "# pin: <reason>" comment (~/.github/decisions.md, D-002). The
+# version, with a trailing "# pin: <reason>" comment (~/.config/dotfiles/decisions.md, D-002). The
 # versions actually installed are recorded in ~/.config/mise/mise.lock, which keeps machines
 # in step. Upgrade with plain `mise up` (no --bump), then commit mise.lock and
 # ~/.config/mise/locks/ together.

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Deterministic part of the dotfiles drift check (spec: ~/.github/spec/, REPO-010).
+# Deterministic part of the dotfiles drift check (spec: ~/.config/dotfiles/spec/, REPO-010).
 # Checks that every tracked file falls in exactly one spec Scope and every Scope glob matches
 # a tracked file (REPO-008), that rule IDs are unique and use their file's Prefix, and that
-# every (→ D-NNN) exists in ~/.github/decisions.md (REPO-009). Then runs every `Check:` line
+# every (→ D-NNN) exists in ~/.config/dotfiles/decisions.md (REPO-009). Then runs every `Check:` line
 # from $HOME with bash -c. Prints one line per finding; exits 1 if anything fails.
 # Usage: drift-check.sh [--no-checks]   (--no-checks: skip running the Check: lines)
 # The rule-by-rule review (Missing, Violated, Vague, Uncovered) is the dotfiles-drift skill's.
 set -euo pipefail
 
-readonly SPEC_DIR="${HOME}/.github/spec"
-readonly DECISIONS="${HOME}/.github/decisions.md"
+readonly SPEC_DIR="${HOME}/.config/dotfiles/spec"
+readonly DECISIONS="${HOME}/.config/dotfiles/decisions.md"
 export DOTFILES_GIT="/usr/bin/git --git-dir=${HOME}/.dotfiles --work-tree=${HOME}"
 
 failures=0

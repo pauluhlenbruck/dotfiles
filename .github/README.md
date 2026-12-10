@@ -9,7 +9,8 @@ The setup covers Python, Rust and TypeScript repositories, edited in Neovim, wit
 multiplexers and coding agents (e.g. tmux, Claude Code).
 
 This README says how to use the dotfiles. What they must be is in the
-[spec](spec/README.md), and why in the [decisions log](decisions.md); see
+[spec](../.config/dotfiles/spec/README.md), and why in the
+[decisions log](../.config/dotfiles/decisions.md); see
 [Documentation](#documentation).
 
 ## Layers and scopes
@@ -43,7 +44,8 @@ toolchains live in user-level caches, but a pin file in the repository picks whi
 
 One question settles where a tool is pinned: would CI or a teammate get a different result
 with another version? Yes means the repository; no means the user-level mise config. The
-rules are in [spec/toolchain.md](spec/toolchain.md) and [spec/templates.md](spec/templates.md).
+rules are in [spec/toolchain.md](../.config/dotfiles/spec/toolchain.md) and
+[spec/templates.md](../.config/dotfiles/spec/templates.md).
 
 Two cases need a second look:
 
@@ -193,7 +195,7 @@ every tracked file.
 | Terminal multiplexers | `.config/tmux/`, `.config/herdr/` | One config folder per multiplexer |
 | Coding agents | `.config/agents/`, `.config/claude/` | Global agent instructions and skills (e.g. `dotfiles-drift`); Claude Code user dir (`CLAUDE_CONFIG_DIR`), which links each skill from `skills/` and whose `.gitignore` allowlists config and those links and keeps state and credentials out |
 | Project templates | `.config/dev-templates/` | One folder per language: `setup-project.sh` sets up a new project with pins, configs, tasks, agent hooks and CI. Lint and format configs exist only per project |
-| Repository docs | `.config/AGENTS.md`, `.github/`, `.config/dotfiles/drift-check.sh` | Agent workflow for this repo; this README, the spec, the decisions log; the drift check |
+| Repository docs | `.config/AGENTS.md`, `.github/README.md`, `.config/dotfiles/` | Agent workflow for this repo; this README; the spec, the decisions log and the drift check |
 
 ### Per-machine differences
 
@@ -328,9 +330,10 @@ time) and that toolchain. A new Rust project starts with
 
 ## Documentation
 
-- [`spec/README.md`](spec/README.md): what the dotfiles must be. Numbered rules per
-  component, with the index of spec files and their scopes.
-- [`decisions.md`](decisions.md): why, for choices that are not obvious.
+- [`.config/dotfiles/spec/README.md`](../.config/dotfiles/spec/README.md): what the dotfiles
+  must be. Numbered rules per component, with the index of spec files and their scopes.
+- [`.config/dotfiles/decisions.md`](../.config/dotfiles/decisions.md): why, for choices that
+  are not obvious.
 - [`.config/AGENTS.md`](../.config/AGENTS.md): how agents work in this repo (git, spec-first
   changes, drift).
 - [`.config/agents/AGENTS.md`](../.config/agents/AGENTS.md): global rules for coding agents.

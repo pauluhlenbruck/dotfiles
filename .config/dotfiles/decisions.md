@@ -72,3 +72,11 @@ material, not in Claude's state dir. Unlike `AGENTS.md`, a skill cannot be impor
 symlink is the only link; one per skill, because `~/.config/claude/skills/` also holds Claude's
 own synced skills, which must not land in the tracked tree.
 Affects: AGENT-003, AGENT-006, REPO-001
+
+## D-011 · 2026-12-10 · The repo's own material lives in ~/.config/dotfiles
+The spec, this log, the drift check and the hooks share `~/.config/dotfiles/`; `~/.github/`
+keeps only the README.
+Why: everything that describes or checks the repo sits in one visible folder under `~/.config`,
+next to the script that reads it. The README stays in `~/.github/` because GitHub shows it as
+the repository's front page from there without a README in `$HOME`.
+Affects: REPO-006, REPO-007
