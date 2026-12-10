@@ -89,13 +89,74 @@ local configs = {
   },
 }
 
--- LSP root_dir: attach only where the config exists, rooted at its directory
+-- Nearest executable `rel` (e.g. "node_modules/.bin/tsc") at or above dir, or nil
+local function project_bin(dir, rel)
+  local found = vim.fs.find(rel, { upward = true, path = dir, type = "file" })[1]
+  if found and vim.fn.executable(found) == 1 then
+    return found
+  end
+end
+
+-- Servers whose version changes a result run at the version the project's lockfile pins, never
+-- one from PATH. Each returns the command for a root dir, or nil and why not.
+local function python_server(tool)
+  return function(root)
+    local bin = project_bin(root, ".venv/bin/" .. tool)
+    if bin then
+      return { bin, "server" }
+    end
+    if vim.fs.root(root, { "pyproject.toml", "uv.lock" }) then
+      return nil, tool .. " is not in the project's .venv (run uv sync; uv add --dev " .. tool .. ")"
+    end
+    return { "uvx", tool, "server" } -- outside a uv project: uv's cached copy
+  end
+end
+
+local function node_server(tool, args)
+  return function(root)
+    local bin = project_bin(root, "node_modules/.bin/" .. tool)
+    if bin then
+      return vim.list_extend({ bin }, args)
+    end
+    return nil, tool .. " is not in the project's node_modules (run pnpm install)"
+  end
+end
+
+local server_cmds = {
+  ruff = python_server("ruff"),
+  ty = python_server("ty"),
+  tsc = node_server("tsc", { "--lsp", "--stdio" }),
+  oxlint = node_server("oxlint", { "--lsp" }),
+}
+
+-- LSP cmd for a project server: resolved per root dir (see config_root, which checked it)
+local function project_cmd(name)
+  return function(dispatchers, config)
+    local cmd = assert(server_cmds[name](config.root_dir))
+    return vim.lsp.rpc.start(cmd, dispatchers, { cwd = config.root_dir })
+  end
+end
+
+-- LSP root_dir: attach only where the config exists, rooted at its directory, and, for a
+-- project server, only where its binary does (else one warning per root)
+local warned_roots = {}
 local function config_root(name)
   return function(buf, on_dir)
     local dir = configs[name].find(vim.api.nvim_buf_get_name(buf))
-    if dir then
-      on_dir(dir)
+    if not dir then
+      return
     end
+    if server_cmds[name] then
+      local cmd, why = server_cmds[name](dir)
+      if not cmd then
+        if not warned_roots[name .. dir] then
+          warned_roots[name .. dir] = true
+          vim.notify(why .. ". Not attached.", vim.log.levels.WARN)
+        end
+        return
+      end
+    end
+    on_dir(dir)
   end
 end
 
@@ -150,13 +211,13 @@ vim.lsp.config("lua_ls", {
 })
 
 vim.lsp.config("ty", {
-  cmd = { "ty", "server" },
+  cmd = project_cmd("ty"),
   filetypes = { "python" },
   root_dir = config_root("ty"),
 })
 
 vim.lsp.config("ruff", {
-  cmd = { "ruff", "server" },
+  cmd = project_cmd("ruff"),
   filetypes = { "python" },
   root_dir = config_root("ruff"),
 })
@@ -174,20 +235,64 @@ vim.lsp.config("rust_analyzer", {
 
 -- TypeScript 7's native compiler is its own language server
 vim.lsp.config("tsc", {
-  cmd = { "tsc", "--lsp", "--stdio" },
+  cmd = project_cmd("tsc"),
   filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact" },
   root_dir = config_root("tsc"),
 })
 
 vim.lsp.config("oxlint", {
-  cmd = { "oxlint", "--lsp" },
+  cmd = project_cmd("oxlint"),
   filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact" },
   root_dir = config_root("oxlint"),
 })
 
--- CLI formatters run on save instead (see below): oxfmt for JS/TS, stylua for Lua.
--- lua_ls's built-in formatter differs from stylua, which `stylua --check` enforces.
-local cli_formatted = { tsc = true, oxlint = true, lua_ls = true }
+-- Editor-only servers (from mise; their version changes no result). Diagnostics and navigation
+-- only: they never format, and bashls runs neither shellcheck nor shfmt with its defaults.
+vim.lsp.config("bashls", {
+  cmd = { "bash-language-server", "start" },
+  filetypes = { "sh", "bash" },
+  root_markers = { ".git" },
+  settings = { bashIde = { shellcheckPath = "", shfmt = { path = "" } } },
+})
+
+vim.lsp.config("yamlls", {
+  cmd = { "yaml-language-server", "--stdio" },
+  filetypes = { "yaml" },
+  root_markers = { ".git" },
+  settings = { yaml = { format = { enable = false } } },
+})
+
+vim.lsp.config("jsonls", {
+  cmd = { "vscode-json-language-server", "--stdio" },
+  filetypes = { "json", "jsonc" },
+  root_markers = { ".git" },
+})
+
+vim.lsp.config("marksman", {
+  cmd = { "marksman", "server" },
+  filetypes = { "markdown" },
+  root_markers = { ".marksman.toml", ".git" },
+})
+
+vim.lsp.config("taplo", {
+  cmd = { "taplo", "lsp", "stdio" },
+  filetypes = { "toml" },
+  root_markers = { ".taplo.toml", "taplo.toml", ".git" },
+})
+
+-- Servers that never format. CLI formatters run on save instead (see below): oxfmt for JS/TS,
+-- stylua for Lua. lua_ls's built-in formatter differs from stylua, which `stylua --check`
+-- enforces. Editor-only servers have no project config, so they must not format either.
+local cli_formatted = {
+  tsc = true,
+  oxlint = true,
+  lua_ls = true,
+  bashls = true,
+  yamlls = true,
+  jsonls = true,
+  marksman = true,
+  taplo = true,
+}
 
 vim.api.nvim_create_autocmd("LspAttach", {
   group = vim.api.nvim_create_augroup("lsp_attach_grp", {}),
@@ -266,7 +371,7 @@ local function format_on_save(name, filetypes, fn)
   })
 end
 
--- oxfmt for JS/TS/JSON, only under a project oxfmt config (prefers the project's local install)
+-- oxfmt for JS/TS/JSON, only under a project oxfmt config, and only the project's own install
 format_on_save("oxfmt", {
   "javascript",
   "javascriptreact",
@@ -278,10 +383,9 @@ format_on_save("oxfmt", {
   if not configs.oxfmt.find(file) then
     return -- the FileType warning already said so
   end
-  local local_bin = vim.fs.find("node_modules/.bin/oxfmt", { upward = true, path = dir })[1]
-  local bin = local_bin or "oxfmt"
-  if vim.fn.executable(bin) == 0 then
-    vim.notify("oxfmt is not installed; file not formatted", vim.log.levels.WARN)
+  local bin = project_bin(dir, "node_modules/.bin/oxfmt")
+  if not bin then
+    vim.notify("oxfmt is not in the project's node_modules (run pnpm install); file not formatted", vim.log.levels.WARN)
     return
   end
   format_stdin(buf, { bin, "--stdin-filepath", file }, dir)
@@ -320,4 +424,9 @@ vim.lsp.enable({
   "rust_analyzer",
   "tsc",
   "oxlint",
+  "bashls",
+  "yamlls",
+  "jsonls",
+  "marksman",
+  "taplo",
 })
