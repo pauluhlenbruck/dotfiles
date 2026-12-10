@@ -1,0 +1,45 @@
+# Spec: Project templates
+
+Scope: `.config/dev-templates/**`
+Prefix: `TMPL`
+
+- **TMPL-001** `dev-templates/` has one folder per language (python, rust, typescript) and
+  `common/`. Each language folder holds an executable `setup-project.sh`, `scripts/`,
+  `claude/settings.json` and `claude/hooks/`.
+  Check: `cd .config/dev-templates && for l in python rust typescript; do test -x $l/setup-project.sh && test -d $l/scripts && test -d $l/claude/hooks && jq -e . $l/claude/settings.json >/dev/null || exit 1; done`
+- **TMPL-002** `setup-project.sh` runs in a project's root, copies templates in and never
+  overwrites a file the project has. A second run changes nothing.
+- **TMPL-003** Templates are copied once and never used in place: nothing in a project reads
+  `~/.config/dev-templates/`.
+- **TMPL-004** A project set up from the templates passes its `scripts/check` with nothing from
+  `~/.config` and without mise. Everything whose version changes a result (toolchain, lint and
+  format tools, their configs) is pinned and committed in the project. (→ D-003)
+- **TMPL-005** No user-level lint or format config exists: `~/.config/ruff`, `~/.config/ty`,
+  `~/.config/oxfmt` and `~/.config/rustfmt` are absent. (→ D-003)
+  Check: `for d in ruff ty oxfmt rustfmt; do test ! -e ".config/$d" || exit 1; done`
+- **TMPL-006** Scripts and Claude Code hooks fail loudly when a project config or tool is
+  missing, and never fall back to a global config, built-in defaults or a binary from `PATH`.
+  A hook skips quietly only when its language's marker file is absent. (→ D-004)
+- **TMPL-007** Claude Code hooks exit 2 with the problem on stderr. Stop hooks block once; on
+  the retry they report what remains as a `systemMessage` and exit 0.
+- **TMPL-008** `scripts/check` is the one gate for people, agents and CI.
+- **TMPL-009** Each language has a CI workflow template that runs `scripts/check`, with actions
+  pinned by commit SHA and tools by exact version.
+  Check: `cd .config/dev-templates && for l in python rust typescript; do ls $l/github/workflows/*.yml >/dev/null 2>&1 || { echo "no workflow: $l"; exit 1; }; done`
+- **TMPL-010** Workflow templates pass actionlint.
+  Check: `actionlint .config/dev-templates/*/github/workflows/*.yml`
+- **TMPL-011** Shell scripts follow the Google Shell Style Guide.
+  Check: `cd .config/dev-templates && f="common/scripts/* common/setup-lib.sh */scripts/* */claude/hooks/* */*.sh"; shellcheck $f && shfmt -i 2 -ci -bn -d $f`
+- **TMPL-012** uv is the only tool that installs and runs Python for a project: the version
+  comes from `.python-version` and `requires-python`, the virtualenv and dev tools from
+  `uv.lock`. (→ D-009)
+- **TMPL-013** A Rust project pins an exact toolchain channel, with clippy, rustfmt and
+  rust-analyzer as components, in `rust-toolchain.toml`; rustup installs it on first use.
+  (→ D-008)
+  Check: `f=.config/dev-templates/rust/rust-toolchain.toml; grep -qE '^channel = "[0-9]+\.[0-9]+\.[0-9]+"$' $f && grep -qx 'components = \["clippy", "rustfmt", "rust-analyzer"\]' $f`
+- **TMPL-014** A repository pins each tool outside a language ecosystem (just, terraform,
+  protoc, cargo-nextest, ...) itself, in this order of preference: as a language dev dependency,
+  in its committed CI config, or by stating the version in its README. (→ D-003)
+- **TMPL-015** Projects contain no `mise.toml` and use no `mise.local.toml`; the templates
+  create neither.
+  Check: `! grep -rlE 'mise(\.local)?\.toml' .config/dev-templates --include=setup-project.sh --include=setup-lib.sh`

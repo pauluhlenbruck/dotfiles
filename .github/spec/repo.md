@@ -1,0 +1,50 @@
+# Spec: Repo
+
+Scope: `.github/**`, `.config/AGENTS.md`, `.config/dotfiles/**`
+Prefix: `REPO`
+
+- **REPO-001** The repository is bare, at `~/.dotfiles`; its worktree is `$HOME`. Every file is
+  tracked at its real path; there is no install or symlink step.
+  Check: `test "$(/usr/bin/git --git-dir="$HOME/.dotfiles" config --get core.bare)" = true`
+- **REPO-002** Only files listed by `ls-files` are managed. Untracked files are hidden from
+  `status` (`status.showUntrackedFiles=no`).
+  Check: `test "$($DOTFILES_GIT config --get status.showUntrackedFiles)" = no`
+- **REPO-003** Every tracked file works on any Linux or Unix machine. Files true of one machine
+  only (desktop and OS configs such as Omarchy, Hyprland, GTK, systemd units) are not tracked.
+  (→ D-001)
+  Check: `! $DOTFILES_GIT ls-files | grep -E '^\.config/(hypr|omarchy|gtk-[0-9.]+|systemd|uwsm|walker|waybar)/'`
+- **REPO-004** Machine-specific values live in untracked `*.local` files that load after the
+  tracked file they extend: `~/.bashrc.local`, `~/.config/git/config.local`,
+  `~/.config/claude/AGENTS.local.md`. Tracked files are identical on every machine; other
+  differences go through each tool's own conditionals (git `includeIf`, `uname` checks in
+  `.bashrc`, SSH `Include`, mise `MISE_ENV` profiles and `os` filters). (→ D-001)
+  Check: `! $DOTFILES_GIT ls-files | grep -E '\.local(\.[a-z]+)?$'`
+- **REPO-005** No secret is tracked in plain text. A tracked secret is SOPS- or age-encrypted and
+  decrypted by mise; the age key is never tracked.
+- **REPO-006** Repository documentation lives only under `~/.github/`. Other tracked Markdown
+  is agent input: `AGENTS.md` files, `CLAUDE.md` files that only import them, and skill
+  `SKILL.md` files.
+  Check: `! $DOTFILES_GIT ls-files '*.md' | grep -vE '^\.github/|(^|/)(AGENTS|CLAUDE|SKILL)\.md$'`
+- **REPO-007** Rules live in `~/.github/spec/`, reasons in `~/.github/decisions.md`, usage in
+  `~/.github/README.md`. The README describes in plain words and does not restate spec rules.
+  (→ D-007)
+- **REPO-008** Every tracked file falls in exactly one spec Scope; every Scope glob matches at
+  least one tracked file.
+- **REPO-009** Rule IDs are unique across the spec, use their file's Prefix, and every
+  `(→ D-NNN)` names an entry in `decisions.md`.
+- **REPO-010** `~/.config/dotfiles/drift-check.sh` checks REPO-008 and REPO-009, runs every
+  `Check:` line, prints one line per finding and exits non-zero if any fails. It fails loudly
+  when the spec folder or a tool it needs is missing.
+  Check: `test -x .config/dotfiles/drift-check.sh`
+- **REPO-011** The README's tracked-files table names every directory directly under
+  `~/.config` that holds a tracked file.
+  Check: `for d in $($DOTFILES_GIT ls-files .config | awk -F/ 'NF>2{print $2}' | sort -u); do grep -q "\.config/$d/" .github/README.md || { echo "missing: $d"; exit 1; }; done`
+- **REPO-012** The bare repo's own config sets `core.hooksPath` to `~/.config/dotfiles/hooks`;
+  `~/.config/git/config` does not set it, so project repos keep their own hooks.
+  Check: `test "$($DOTFILES_GIT config --local --get core.hooksPath)" = '~/.config/dotfiles/hooks' && ! git config --file .config/git/config --get core.hooksPath`
+- **REPO-013** After every pull (merge or rebase, not amend) the hooks run `mise install` in
+  `$HOME`. A missing mise or a failed install exits non-zero with a message naming the command
+  to run.
+- **REPO-014** The hooks are POSIX sh; `drift-check.sh` is bash. All scripts under
+  `~/.config/dotfiles/` follow the Google Shell Style Guide.
+  Check: `shellcheck .config/dotfiles/hooks/* .config/dotfiles/*.sh && shfmt -i 2 -ci -bn -d .config/dotfiles/hooks/* .config/dotfiles/*.sh`

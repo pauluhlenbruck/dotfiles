@@ -1,0 +1,65 @@
+# Decisions
+
+Why the dotfiles are as they are. One entry per decision, newest at the bottom, IDs `D-NNN` never
+reused; heading with ID, date and title, the decision, `Why:`, `Affects:` (spec rule IDs). A
+reversed decision gets a new entry saying `Supersedes D-NNN`; the old one gains
+`Superseded by D-NNN`. D-001 to D-007 record reasons already stated in the README, the agent
+instructions and commit messages before this log existed.
+
+## D-001 · 2026-12-10 · One tracked tree for every machine
+Tracked configs are portable; anything true of one machine stays untracked in `*.local` files.
+Why: the same checkout must work on any Unix machine, not only today's (an Ubuntu server,
+Ubuntu on WSL and Omarchy).
+Affects: REPO-003, REPO-004, GIT-001
+
+## D-002 · 2026-12-10 · User-level tools track latest, mise.lock keeps machines in step
+`config.toml` asks for `latest` by default; `mise.lock` records the resolved versions; upgrades
+are plain `mise up`. A tool whose upgrade can break a tracked config (e.g. neovim) may be pinned
+to an exact version, with the reason on its line; none is pinned today.
+Why: this config is shared with no collaborator or CI, so most tools need no held-back version
+and the lockfile alone keeps machines identical; a pin is for when an upgrade would need the
+config adjusted first.
+Affects: MISE-005, MISE-007
+
+## D-003 · 2026-12-10 · What decides whether code passes belongs to the repository
+Toolchains, lint and format tools, their configs and Claude Code hooks live only in each project.
+Why: CI and collaborators see only what the repository holds, so a check must not depend on
+anything in `~/.config`.
+Affects: MISE-006, AGENT-004, TMPL-004, TMPL-005, TMPL-014
+
+## D-004 · 2026-12-10 · No silent fallbacks
+A missing project config or tool fails loudly; nothing runs with built-in defaults or from `PATH`.
+Why: a check that quietly runs under other settings passes code CI would reject, so agent-made
+changes could no longer be trusted.
+Affects: NVIM-003, TMPL-006
+
+## D-005 · 2026-12-10 · Claude Code's user directory is ~/.config/claude
+`CLAUDE_CONFIG_DIR` points there; `~/.claude` is unused and the old `~/.claude/AGENTS.md` symlink
+is gone.
+Why: config sits with the other tracked configs; the symlink loaded the global rules twice.
+Affects: AGENT-002
+
+## D-006 · 2026-12-10 · mise is Claude Code's only updater
+Claude Code's built-in updater is off (`DISABLE_AUTOUPDATER=1`).
+Why: one owner per tool: `mise up` and `mise.lock` decide every user-level version.
+Affects: AGENT-004
+
+## D-007 · 2026-12-10 · Spec, decisions and README are separate
+Rules go in `spec/`, reasons here, usage in the README.
+Why: agents compare the spec (what should be) with the code (what is) and report drift; rules
+mixed with rationale and usage cannot be checked one by one.
+Affects: REPO-007
+
+## D-008 · 2026-12-10 · rustup owns the Rust toolchain
+Each project's `rust-toolchain.toml` picks the toolchain; rustup installs it. mise installs rustup
+the first time it is needed and then leaves it alone: rustup updates itself.
+Why: rustup reads `rust-toolchain.toml` with or without mise, so CI and collaborators get the
+same toolchain from the repository alone.
+Affects: MISE-006, MISE-010, TMPL-013
+
+## D-009 · 2026-12-10 · uv is the only Python owner
+uv installs the Python a project pins and manages its virtualenv and dev tools; mise provides uv
+but no Python.
+Why: one tool then governs a project's Python version, environment and dependencies from files
+in the repository, and works without mise.
+Affects: MISE-006, TMPL-012

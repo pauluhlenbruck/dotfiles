@@ -1,0 +1,38 @@
+# Spec: Toolchain
+
+Scope: `.config/mise/**`
+Prefix: `MISE`
+
+- **MISE-001** On the system scope, mise is the only tool installed outside a package manager.
+  git, curl, make and a C toolchain with headers come from the OS package manager.
+- **MISE-002** `~/.config/mise/bootstrap.sh` installs mise with the `mise.run` installer when
+  missing, then runs `mise install` and `mise doctor`. It is POSIX sh, idempotent, and exits
+  non-zero with a message on any failure.
+  Check: `shellcheck .config/mise/bootstrap.sh && shfmt -i 2 -ci -bn -d .config/mise/bootstrap.sh`
+- **MISE-003** mise updates itself.
+  Check: `grep -qx 'self_update.auto = true' .config/mise/config.toml`
+- **MISE-004** Every user-level binary (base tools of each language, editor and its language
+  servers, CLI utilities, check tools, multiplexers, coding agents) is declared in
+  `config.toml`. None is installed with apt, `npm -g`, `pip`, `cargo install` or
+  `uv tool install`.
+- **MISE-005** Every tool in `config.toml` is `"latest"` (node: `"lts"`). A tool whose upgrade
+  can break a tracked config MAY have an exact version instead; its line then ends with a
+  `# pin: <reason>` comment. (→ D-002)
+  Check: `! sed -n '/^\[tools\]/,/^\[/p' .config/mise/config.toml | grep -vE '^\s*(#|\[|$)' | grep -vE '= "latest"|^node = "lts"|# pin: .+'`
+- **MISE-006** `config.toml` declares no Python and no Rust toolchain; repositories pin them.
+  (→ D-003, D-008, D-009)
+  Check: `! sed -n '/^\[tools\]/,/^\[/p' .config/mise/config.toml | grep -qE '^"?(python|rust)"? ='`
+- **MISE-007** `mise.lock` records resolved versions for `linux-x64` and `linux-arm64`, and a
+  second `mise lock -g -p linux-x64,linux-arm64` leaves it unchanged. `config.toml`,
+  `mise.lock` and `locks/` change together.
+  Check: `grep -q 'platforms\.linux-x64' .config/mise/mise.lock && grep -q 'platforms\.linux-arm64' .config/mise/mise.lock`
+- **MISE-009** mise follows a repository's `.node-version`, `packageManager` and
+  `rust-toolchain.toml`, and activates a uv project's `.venv` once the project is trusted.
+  Check: `grep -qx 'idiomatic_version_file_enable_tools = \["node", "pnpm", "rust"\]' .config/mise/config.toml && grep -qx 'python.uv_venv_auto = true' .config/mise/config.toml`
+- **MISE-010** rustup is installed by mise the first time a repository with `rust-toolchain.toml`
+  needs it, and from then on updates itself. (→ D-008)
+- **MISE-011** The cargo-nextest, cargo-deny, shellcheck and shfmt versions in `mise.lock` equal
+  those pinned in the Rust CI workflow template.
+  Check: `.config/dev-templates/rust/check-pins.sh >/dev/null`
+- **MISE-012** `mise doctor` reports no problems.
+  Check: `mise doctor >/dev/null 2>&1`

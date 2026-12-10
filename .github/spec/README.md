@@ -1,0 +1,38 @@
+# Spec
+
+What the dotfiles must be. The tracked files are what is; these rules are what should be;
+`~/.config/dotfiles/drift-check.sh` and the `dotfiles-drift` Claude skill compare the two.
+Reasons live in [`../decisions.md`](../decisions.md); usage lives in [`../README.md`](../README.md).
+
+## Index
+
+Every tracked file falls in exactly one Scope.
+
+| File | Prefix | Scope |
+| --- | --- | --- |
+| [repo.md](repo.md) | `REPO` | `.github/**`, `.config/AGENTS.md`, `.config/dotfiles/**` |
+| [shell.md](shell.md) | `SHELL` | `.bash_profile`, `.bashrc`, `.config/bash/**`, `.config/readline/**` |
+| [git.md](git.md) | `GIT` | `.config/git/**` |
+| [toolchain.md](toolchain.md) | `MISE` | `.config/mise/**` |
+| [editor.md](editor.md) | `NVIM` | `.config/nvim/**` |
+| [multiplexers.md](multiplexers.md) | `MUX` | `.config/tmux/**`, `.config/herdr/**` |
+| [agents.md](agents.md) | `AGENT` | `.config/agents/**`, `.config/claude/**` |
+| [templates.md](templates.md) | `TMPL` | `.config/dev-templates/**` |
+
+## Format
+
+- Header: `# Spec: <component>`, then `Scope:` (backticked globs, relative to `$HOME`) and
+  `Prefix:` (backticked). A glob is matched like bash `[[ path == glob ]]`, so `*` also
+  crosses `/`.
+- Rules: `- **PREFIX-NNN** <statement>`. One testable statement each, present tense. A plain
+  statement means MUST; MUST NOT and MAY are written out.
+- IDs are never renumbered or reused. A rule that no longer applies is deleted; git history
+  keeps it.
+- Contracts and invariants (paths, entry points, load order, idempotency, platforms, what is
+  never tracked), not a restatement of a line of code.
+- No rationale, alternatives, history, open questions or TODOs. A reason worth keeping goes to
+  `decisions.md`; the rule ends with `(→ D-NNN)`.
+- A rule may describe something not built yet; the drift check reports it as Missing.
+- Optional, indented under a rule: `Check: <command>` in backticks. Runs with `bash -c` from
+  `$HOME` and exits 0 when the rule holds. `$DOTFILES_GIT` is the bare repo's git command
+  (`/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME`).
