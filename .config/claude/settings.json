@@ -5,5 +5,8 @@
   "autoMemoryEnabled": false,
   "theme": "dark",
   "remoteControlAtStartup": false,
-  "model": "opus"
+  "model": "opus",
+  "env": {
+    "DISABLE_AUTOUPDATER": "1"
+  }
 }
