@@ -31,8 +31,8 @@ Prefix: `MISE`
   Check: `grep -qx 'idiomatic_version_file_enable_tools = \["node", "pnpm", "rust"\]' .config/mise/config.toml && grep -qx 'python.uv_venv_auto = true' .config/mise/config.toml`
 - **MISE-010** rustup is installed by mise the first time a repository with `rust-toolchain.toml`
   needs it, and from then on updates itself. (→ D-008)
-- **MISE-011** The cargo-nextest, cargo-deny, shellcheck and shfmt versions in `mise.lock` equal
-  those pinned in the Rust CI workflow template.
-  Check: `.config/dev-templates/rust/check-pins.sh >/dev/null`
+- **MISE-011** The cargo-nextest, cargo-deny, shellcheck, shfmt and uv versions in `mise.lock`
+  equal those pinned in the CI workflow templates.
+  Check: `.config/dev-templates/common/check-pins.sh >/dev/null`
 - **MISE-012** `mise doctor` reports no problems.
   Check: `mise doctor >/dev/null 2>&1`

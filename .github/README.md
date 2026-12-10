@@ -54,7 +54,7 @@ Two cases need a second look:
 - Tools outside any language ecosystem (just, terraform, protoc, cargo-nextest, ...) have no
   pin file every tool reads. mise provides one version for local use; a repository pins its
   own as a dev dependency, in CI, or in its README. For cargo-nextest and cargo-deny,
-  `dev-templates/rust/check-pins.sh` keeps the Rust CI template in step with `mise.lock`.
+  `dev-templates/common/check-pins.sh` keeps the CI workflow templates in step with `mise.lock`.
 
 ### Ownership
 
@@ -90,7 +90,7 @@ project starts with. The kinds of files that a repository commits:
 | Lint, format and test configs | `[tool.ruff]` in `pyproject.toml`, `rustfmt.toml` |
 | Tasks | `scripts/check` |
 | Agent instructions and hooks | `AGENTS.md`, `.claude/settings.json` |
-| CI workflows | `.github/workflows/rust.yml` |
+| CI workflows | `.github/workflows/{python,rust,typescript}.yml` |
 
 Tasks live as executable bash scripts in a `scripts/` directory at the repository root
 (`scripts/check` is the one gate). They call each ecosystem's own tools (`uv run`, `cargo`,
@@ -300,7 +300,7 @@ time) and that toolchain. A new Rust project starts with
   Check a file is portable before adding it.
 - `dotfiles pull` runs `mise install` through the hooks.
 - Upgrade tools: `mise up`, then `mise lock -g -p linux-x64,linux-arm64` and
-  `~/.config/dev-templates/rust/check-pins.sh` (update the Rust CI template if it fails); raise
+  `~/.config/dev-templates/common/check-pins.sh` (update the CI workflow templates if it fails); raise
   `min_version` in `config.toml` to `mise version` if mise itself changed. Commit
   `mise.lock` and `locks/` (and `config.toml` if it changed) together.
 - Hold a tool back (e.g. when a neovim release would need config changes first): give it an

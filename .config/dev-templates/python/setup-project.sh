@@ -2,7 +2,8 @@
 # Run in the root of a Python project (after `uv init`). Pins ruff, ty and pytest as dev
 # dependencies (uv.lock fixes their versions for the editor, hooks, scripts and CI), writes
 # ruff.toml and ty.toml into pyproject.toml as [tool.ruff] / [tool.ty] (there is no global
-# fallback: the scripts and hooks fail without them), copies scripts/ and the Claude Code hooks.
+# fallback: the scripts and hooks fail without them), copies the CI workflow, scripts/ and the
+# Claude Code hooks.
 # Never overwrites; safe to rerun.
 set -euo pipefail
 
@@ -29,6 +30,8 @@ add_tool_config() { # add_tool_config <template> <table>: append the template un
 }
 add_tool_config ruff.toml tool.ruff
 add_tool_config ty.toml tool.ty
+
+copy_if_missing "$python/github/workflows/python.yml" .github/workflows/python.yml
 
 install_scripts python
 install_claude python

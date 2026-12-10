@@ -18,8 +18,8 @@ install them any way.
 - New project: create it (`uv init`, `mise exec rust@stable -- cargo new <name>`, `pnpm init`),
   then run
   `~/.config/dev-templates/<language>/setup-project.sh` in its root. That is the whole setup:
-  dev dependencies, configs, `scripts/`, Claude Code hooks and settings, CI where a workflow
-  exists. Nothing is copied, uncommented or deleted by hand.
+  dev dependencies, configs, `scripts/`, Claude Code hooks and settings, the CI
+  workflow. Nothing is copied, uncommented or deleted by hand.
 - Mixed repo (e.g. Rust + TypeScript): run each language's `setup-project.sh`. Each adds its
   `scripts/<language>/` and its hooks next to the others.
 - Then `scripts/check` is the one gate for people, agents and CI.
@@ -75,8 +75,8 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 - `rust/deny.toml`: cargo-deny policy: advisories (unmaintained, yanked), permissive licence allow list, wildcard and source bans. Unknown keys are errors, so keep it to keys the installed version knows.
 - `rust/rust-toolchain.toml`: exact channel + clippy, rustfmt, rust-analyzer (editors start it through rustup's proxy, i.e. the project toolchain's copy). MSRV goes in `Cargo.toml` `rust-version`.
 - `rust/nextest.toml`: copied as `.config/nextest.toml`. `ci` profile (no fail-fast, JUnit), selected in CI by `NEXTEST_PROFILE=ci`.
-- `rust/github/workflows/rust.yml`: copied as `.github/workflows/rust.yml`. Runs `scripts/check`; MSRV job (libraries only); weekly advisories job. Actions pinned by commit SHA, tools by exact version. Check with `actionlint <file>` (from mise).
-- `rust/check-pins.sh`: fails if mise's `cargo-nextest`, `cargo-deny`, `shellcheck`, `shfmt` in `~/.config/mise/mise.lock` drift from `rust/github/workflows/rust.yml`. Run after every `mise up`. The toolchain is pinned only in `rust-toolchain.toml`.
+- `<language>/github/workflows/<language>.yml`: copied as `.github/workflows/<language>.yml`. Each runs `scripts/check` in a `check` job whose steps are the same in every template: shellcheck and shfmt always, then uv, pnpm + Node, the Rust toolchain + cargo tools each only when `pyproject.toml`, `package.json`, `Cargo.toml` exists, so any one workflow passes in a mixed repo (which may delete the duplicates). Toolchains come from the project (`.python-version`, `.node-version`, `packageManager`, `rust-toolchain.toml`). `rust.yml` adds an MSRV job (libraries only) and a weekly advisories job. Actions pinned by commit SHA, tools by exact version. Check with `actionlint <file>` (from mise).
+- `common/check-pins.sh`: fails if a tool version in a workflow template (install-action `tool@version`, setup-uv's `version`) differs from `~/.config/mise/mise.lock`, or an action is pinned to different commits across templates. Run after every `mise up`; keep the `check` job identical in all templates when changing it.
 - `typescript/setup-project.sh`: run after `pnpm init`; `pnpm add -D typescript@7 oxlint oxlint-tsgolint oxfmt vitest`, copies the three configs, sorts `package.json` with oxfmt (pnpm writes keys in an order `oxfmt --check` rejects).
 - `typescript/scripts/deps`: `pnpm install --frozen-lockfile`, run before every `pnpm exec`: a stale or missing `pnpm-lock.yaml` fails loudly, like `uv sync --locked`. `lint` requires `tsconfig.json` and `.oxlintrc.json`.
 - `typescript/oxlintrc.json`: copied as `.oxlintrc.json`. All categories but `nursery`/`restriction`, picked `restriction` rules, type-aware via `oxlint-tsgolint`. Never enable all of `restriction`: it contradicts itself. Required.
@@ -101,7 +101,7 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 - Not in the stack: cargo-audit (cargo-deny covers advisories), cargo-udeps (nightly), cargo-machete and cargo-shear (cargo's built-in `unused_dependencies` caught more in tests), bacon (no prebuilt binaries; hooks cover the loop), miri (nightly; `unsafe_code` is forbidden by default).
 
 ## Testing changes here
-- `shellcheck` and `shfmt -i 2 -ci -bn -d` (Google Shell Style Guide) on `common/scripts/*`, `common/setup-lib.sh` and every language's `scripts/*`, `setup-project.sh`, `claude/hooks/*` (and `rust/check-pins.sh`): both silent.
+- `shellcheck` and `shfmt -i 2 -ci -bn -d` (Google Shell Style Guide) on `common/scripts/*`, `common/setup-lib.sh` and every language's `scripts/*`, `setup-project.sh`, `claude/hooks/*` (and `common/check-pins.sh`): both silent.
 - Run the changed language's `setup-project.sh` in a throwaway project (e.g. under `/tmp`), then `scripts/check` there must pass; rerun the setup to confirm it changes nothing. After changing `common/`, also test a mixed repo (two setups, one pre-existing `.claude/settings.json`).
 
 ## Gotchas

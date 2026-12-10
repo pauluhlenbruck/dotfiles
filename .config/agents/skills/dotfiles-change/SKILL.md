@@ -31,7 +31,7 @@ reported). These are the steps. In a non-interactive shell, `dotfiles` is
      `mise lock -g -p linux-x64,linux-arm64` twice; the second run leaves `mise.lock`
      unchanged (MISE-007). Raise `min_version` to `mise version` when `mise lock` ran on a
      newer mise or the change relies on a newer feature. Run
-     `~/.config/dev-templates/rust/check-pins.sh`. Upgrade with plain `mise up`, never
+     `~/.config/dev-templates/common/check-pins.sh`. Upgrade with plain `mise up`, never
      `--bump`.
    - `dev-templates/` changed: follow "Testing changes here" in
      `~/.config/dev-templates/AGENTS.md` (setup in a throwaway project, then `scripts/check`
