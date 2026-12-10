@@ -26,11 +26,9 @@
 - Update the README when user-facing usage changes, including its tracked-files table (REPO-011).
 
 ### Checks
-- After every change and before committing, run `~/.config/dotfiles/drift-check.sh`. It checks scope coverage, rule IDs and decision links, and runs every `Check:` line in the spec (formatters, linters, clean-shell tests). Every failure must be fixed or reported to the user. Tools come from mise; shells started by agents get them through mise's shims.
-- Two checks are too slow or stateful for the script; run them when they apply:
-  - `mise/config.toml` or `mise.lock` changed: `mise install`, then `mise lock -g -p linux-x64,linux-arm64` twice (the second run must leave `mise.lock` unchanged; MISE-007). Raise `min_version` to `mise version` when `mise lock` ran on a newer mise or a change relies on a newer feature. Upgrade with plain `mise up`, never `--bump`.
-  - `dev-templates/` changed: see `dev-templates/AGENTS.md` ("Testing changes here"): run the language's `setup-project.sh` in a throwaway project, then `scripts/check` there (TMPL-002, TMPL-004).
-- `nvim/` plugin, LSP or treesitter changes: also `:checkhealth`.
+- Before changing, staging or committing tracked dotfiles, use the `dotfiles-change` skill: it has the steps (spec first, checks, slow checks, staging, commit).
+- After every change and before committing, run `~/.config/dotfiles/check` (`check <spec>` re-runs one spec file's `Check:` lines). It checks scope coverage, rule IDs and decision links, and runs every `Check:` line in the spec (formatters, linters, clean-shell tests). Every failure must be fixed or reported to the user. Tools come from mise; shells started by agents get them through mise's shims.
+- Some checks are too slow or stateful for the script (mise lock, dev-templates, `:checkhealth`); the `dotfiles-change` skill says when each applies.
 
 ### Drift
 - When code and spec disagree, report it; do not silently fix either side.

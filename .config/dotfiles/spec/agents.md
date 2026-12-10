@@ -12,16 +12,22 @@ Prefix: `AGENT`
   (→ D-005)
   Check: `test ! -e .claude || test -z "$(ls -A .claude | grep -vx child-logs)"`
 - **AGENT-003** `~/.config/claude/.gitignore` is an allowlist. Exactly `.gitignore`,
-  `CLAUDE.md`, `settings.json` and the skill symlink `skills/dotfiles-drift` are tracked there;
+  `CLAUDE.md`, `settings.json` and the skill symlinks `skills/dotfiles-change` and
+  `skills/dotfiles-drift` are tracked there;
   `.claude.json`, credentials and other state never are. (→ D-010)
-  Check: `test "$($DOTFILES_GIT ls-files .config/claude | tr '\n' ' ')" = ".config/claude/.gitignore .config/claude/CLAUDE.md .config/claude/settings.json .config/claude/skills/dotfiles-drift "`
+  Check: `test "$($DOTFILES_GIT ls-files .config/claude | tr '\n' ' ')" = ".config/claude/.gitignore .config/claude/CLAUDE.md .config/claude/settings.json .config/claude/skills/dotfiles-change .config/claude/skills/dotfiles-drift "`
 - **AGENT-004** `~/.config/claude/settings.json` is valid JSON, turns Claude Code's own updater
   off, and defines no hooks: hooks exist only per project. (→ D-006, D-003)
   Check: `jq -e '.env.DISABLE_AUTOUPDATER == "1" and (has("hooks") | not)' .config/claude/settings.json >/dev/null`
-- **AGENT-005** The `dotfiles-drift` skill runs `~/.config/dotfiles/drift-check.sh`, then
-  reports each rule as OK, Missing, Violated or Vague with evidence, and lists uncovered
-  behavior per Scope. It reports and never edits.
+- **AGENT-005** The `dotfiles-drift` skill runs `~/.config/dotfiles/check`, then reports each
+  rule as OK, Missing, Violated or Vague with evidence, and lists behavior no rule describes as
+  Uncovered, per Scope. It reports and never edits. (→ D-012)
 - **AGENT-006** Skills live in `~/.config/agents/skills/<name>/`. For each one,
   `~/.config/claude/skills/<name>` is a tracked relative symlink to
   `../../agents/skills/<name>`. (→ D-010)
   Check: `for d in .config/agents/skills/*/; do n=$(basename "$d"); test "$(readlink ".config/claude/skills/$n")" = "../../agents/skills/$n" && $DOTFILES_GIT ls-files --error-unmatch ".config/claude/skills/$n" >/dev/null || exit 1; done`
+- **AGENT-007** The `dotfiles-change` skill holds the steps for changing the dotfiles: spec
+  first, staging by explicit path, `~/.config/dotfiles/check`, the slow checks that apply
+  (mise lock, dev-templates, nvim health) and a commit message naming the rule IDs.
+  `~/.config/AGENTS.md` keeps the rules and points to the skill for the steps. (→ D-013)
+  Check: `grep -q 'dotfiles-change' .config/AGENTS.md && test -f .config/agents/skills/dotfiles-change/SKILL.md`

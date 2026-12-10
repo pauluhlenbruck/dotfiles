@@ -193,9 +193,9 @@ every tracked file.
 | Git | `.config/git/`, `.config/dotfiles/hooks/` | Global git config and ignore (identity in untracked `config.local`); hooks of the bare repo, e.g. `mise install` after every pull |
 | Editor | `.config/nvim/` | Neovim config; plugins via `vim.pack`, pinned in a lockfile |
 | Terminal multiplexers | `.config/tmux/`, `.config/herdr/` | One config folder per multiplexer |
-| Coding agents | `.config/agents/`, `.config/claude/` | Global agent instructions and skills (e.g. `dotfiles-drift`); Claude Code user dir (`CLAUDE_CONFIG_DIR`), which links each skill from `skills/` and whose `.gitignore` allowlists config and those links and keeps state and credentials out |
+| Coding agents | `.config/agents/`, `.config/claude/` | Global agent instructions and skills (`dotfiles-change`, `dotfiles-drift`); Claude Code user dir (`CLAUDE_CONFIG_DIR`), which links each skill from `skills/` and whose `.gitignore` allowlists config and those links and keeps state and credentials out |
 | Project templates | `.config/dev-templates/` | One folder per language: `setup-project.sh` sets up a new project with pins, configs, tasks, agent hooks and CI. Lint and format configs exist only per project |
-| Repository docs | `.config/AGENTS.md`, `.github/README.md`, `.config/dotfiles/` | Agent workflow for this repo; this README; the spec, the decisions log and the drift check |
+| Repository docs | `.config/AGENTS.md`, `.github/README.md`, `.config/dotfiles/` | Agent workflow for this repo; this README; the spec, the decisions log and the `check` script |
 
 ### Per-machine differences
 
@@ -305,8 +305,10 @@ time) and that toolchain. A new Rust project starts with
   `mise.lock` and `locks/` (and `config.toml` if it changed) together.
 - Hold a tool back (e.g. when a neovim release would need config changes first): give it an
   exact version in `config.toml`, ending the line with `# pin: <reason>`.
-- After any change: `~/.config/dotfiles/drift-check.sh` checks the spec's mechanical rules.
-  In Claude Code, the `dotfiles-drift` skill adds a rule-by-rule report.
+- After any change: `~/.config/dotfiles/check` checks the spec's mechanical rules;
+  `~/.config/dotfiles/check agents` runs only one spec file's checks. In Claude Code, the
+  `dotfiles-change` skill walks through a change up to the commit, and the `dotfiles-drift`
+  skill adds a rule-by-rule report.
 - Upgrade nvim plugins: `:lua vim.pack.update()`, then commit `nvim-pack-lock.json`.
 - New uv project: `mise trust` it once so mise activates its `.venv`.
 - Repository environment variables go in a `.env` the repository's own tooling loads, e.g.
@@ -337,8 +339,8 @@ time) and that toolchain. A new Rust project starts with
 - [`.config/AGENTS.md`](../.config/AGENTS.md): how agents work in this repo (git, spec-first
   changes, drift).
 - [`.config/agents/AGENTS.md`](../.config/agents/AGENTS.md): global rules for coding agents.
-- [`.config/agents/skills/`](../.config/agents/skills/): skills for coding agents, e.g.
-  `dotfiles-drift`. A new skill also needs its symlink in `~/.config/claude/skills/` and a line
+- [`.config/agents/skills/`](../.config/agents/skills/): skills for coding agents
+  (`dotfiles-change`, `dotfiles-drift`). A new skill also needs its symlink in `~/.config/claude/skills/` and a line
   in that folder's `.gitignore`.
 - [`.config/dev-templates/AGENTS.md`](../.config/dev-templates/AGENTS.md): Python, Rust and
   TypeScript tooling, templates and hooks.

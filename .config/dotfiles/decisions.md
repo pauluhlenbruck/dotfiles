@@ -80,3 +80,20 @@ Why: everything that describes or checks the repo sits in one visible folder und
 next to the script that reads it. The README stays in `~/.github/` because GitHub shows it as
 the repository's front page from there without a README in `$HOME`.
 Affects: REPO-006, REPO-007
+
+## D-012 · 2026-12-10 · `check` is the gate, drift is the review
+The script is `~/.config/dotfiles/check` (was `drift-check.sh`) and takes an optional spec
+name; "drift" names only the `dotfiles-drift` skill.
+Why: the script is the fast gate run before every commit and the skill is the slow rule-by-rule
+review; one word for both suggested they were the same. `check` matches the `scripts/check` gate
+of projects made from dev-templates. A spec name re-checks one Scope after a fix without running
+every `Check:` line. The script stays in `~/.config/dotfiles/`, not in the skill: people and
+`~/.config/AGENTS.md` run it directly.
+Affects: REPO-010, REPO-014, AGENT-005
+
+## D-013 · 2026-12-10 · Change steps live in a skill, rules in AGENTS.md
+`~/.config/AGENTS.md` keeps the rules for changing the dotfiles; the `dotfiles-change` skill
+holds the step-by-step procedure (checks, slow checks, staging, commit).
+Why: `AGENTS.md` loads in every session in `~/.config`, while the procedure is needed only when
+a change is made; a skill loads its body only when used.
+Affects: AGENT-007

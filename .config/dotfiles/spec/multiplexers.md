@@ -9,6 +9,6 @@ Prefix: `MUX`
   keys through to programs.
 - **MUX-004** A new tmux window opens in the current pane's directory.
 - **MUX-005** `tmux.conf` loads without errors.
-  Check: `tmux -L drift-check -f .config/tmux/tmux.conf start-server \; kill-server`
+  Check: `out=$(tmux -L check -f /dev/null start-server \; source-file .config/tmux/tmux.conf \; kill-server 2>&1) && test -z "$out"`
 - **MUX-006** herdr uses tmux's default bindings (prefix `C-b`) wherever tmux has an equivalent,
   and new panes and tabs open in the current directory.

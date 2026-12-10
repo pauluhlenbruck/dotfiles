@@ -33,10 +33,12 @@ Prefix: `REPO`
   least one tracked file.
 - **REPO-009** Rule IDs are unique across the spec, use their file's Prefix, and every
   `(→ D-NNN)` names an entry in `decisions.md`.
-- **REPO-010** `~/.config/dotfiles/drift-check.sh` checks REPO-008 and REPO-009, runs every
-  `Check:` line, prints one line per finding and exits non-zero if any fails. It fails loudly
-  when the spec folder or a tool it needs is missing.
-  Check: `test -x .config/dotfiles/drift-check.sh`
+- **REPO-010** `~/.config/dotfiles/check` checks REPO-008 and REPO-009, runs every `Check:`
+  line, prints one line per finding and exits 1 if any fails. Given a spec file name
+  (`agents` or `agents.md`), it runs only that file's `Check:` lines; REPO-008 and REPO-009
+  are always checked. It exits 2 on an unknown spec name, or when the spec folder or a tool it
+  needs is missing. (→ D-012)
+  Check: `test -x .config/dotfiles/check && { .config/dotfiles/check --no-checks no-such-spec >/dev/null 2>&1; test $? = 2; }`
 - **REPO-011** The README's tracked-files table names every directory directly under
   `~/.config` that holds a tracked file.
   Check: `for d in $($DOTFILES_GIT ls-files .config | awk -F/ 'NF>2{print $2}' | sort -u); do grep -q "\.config/$d/" .github/README.md || { echo "missing: $d"; exit 1; }; done`
@@ -46,6 +48,6 @@ Prefix: `REPO`
 - **REPO-013** After every pull (merge or rebase, not amend) the hooks run `mise install` in
   `$HOME`. A missing mise or a failed install exits non-zero with a message naming the command
   to run.
-- **REPO-014** The hooks are POSIX sh; `drift-check.sh` is bash. All scripts under
+- **REPO-014** The hooks are POSIX sh; `check` is bash. All scripts under
   `~/.config/dotfiles/` follow the Google Shell Style Guide.
-  Check: `shellcheck .config/dotfiles/hooks/* .config/dotfiles/*.sh && shfmt -i 2 -ci -bn -d .config/dotfiles/hooks/* .config/dotfiles/*.sh`
+  Check: `shellcheck .config/dotfiles/hooks/* .config/dotfiles/check && shfmt -i 2 -ci -bn -d .config/dotfiles/hooks/* .config/dotfiles/check`

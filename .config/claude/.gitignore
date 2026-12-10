@@ -6,4 +6,5 @@
 !skills/
 skills/*
 # Symlinks to ~/.config/agents/skills (AGENT-006): no trailing slash, git sees them as files.
+!skills/dotfiles-change
 !skills/dotfiles-drift

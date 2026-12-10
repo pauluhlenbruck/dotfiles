@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Deterministic part of the dotfiles drift check (spec: ~/.config/dotfiles/spec/, REPO-010).
+# Mechanical gate of the dotfiles (spec: ~/.config/dotfiles/spec/, REPO-010).
 # Checks that every tracked file falls in exactly one spec Scope and every Scope glob matches
 # a tracked file (REPO-008), that rule IDs are unique and use their file's Prefix, and that
-# every (→ D-NNN) exists in ~/.config/dotfiles/decisions.md (REPO-009). Then runs every `Check:` line
-# from $HOME with bash -c. Prints one line per finding; exits 1 if anything fails.
-# Usage: drift-check.sh [--no-checks]   (--no-checks: skip running the Check: lines)
-# The rule-by-rule review (Missing, Violated, Vague, Uncovered) is the dotfiles-drift skill's.
+# every (→ D-NNN) exists in ~/.config/dotfiles/decisions.md (REPO-009). Then runs the `Check:`
+# lines from $HOME with bash -c: every spec file's, or only those of the spec file named.
+# Prints one line per finding; exits 1 if anything fails, 2 on a usage or setup error.
+# Usage: check [--no-checks] [<spec>]
+#   --no-checks  skip running the Check: lines
+#   <spec>       a spec file name, e.g. agents or agents.md: run only its Check: lines
+# The rule-by-rule review (OK, Missing, Violated, Vague, Uncovered) is the dotfiles-drift skill's.
 set -euo pipefail
 
 readonly SPEC_DIR="${HOME}/.config/dotfiles/spec"
@@ -14,8 +17,10 @@ export DOTFILES_GIT="/usr/bin/git --git-dir=${HOME}/.dotfiles --work-tree=${HOME
 
 failures=0
 
+readonly USAGE='usage: check [--no-checks] [<spec>]'
+
 die() {
-  printf 'drift-check: %s\n' "$1" >&2
+  printf 'check: %s\n' "$1" >&2
   exit 2
 }
 
@@ -32,11 +37,18 @@ header_items() {
 }
 
 run_checks=1
-case "${1:-}" in
-  '') ;;
-  --no-checks) run_checks=0 ;;
-  *) die "unknown argument: $1 (usage: drift-check.sh [--no-checks])" ;;
-esac
+only=""
+while (($# > 0)); do
+  case "$1" in
+    --no-checks) run_checks=0 ;;
+    -*) die "unknown option: $1 (${USAGE})" ;;
+    *)
+      [[ -z "${only}" ]] || die "more than one spec given (${USAGE})"
+      only="${1%.md}.md"
+      ;;
+  esac
+  shift
+done
 
 [[ -d "${SPEC_DIR}" ]] || die "${SPEC_DIR} is missing"
 [[ -f "${DECISIONS}" ]] || die "${DECISIONS} is missing"
@@ -49,6 +61,13 @@ for f in "${SPEC_DIR}"/*.md; do
   [[ "$(basename "${f}")" == README.md ]] || spec_files+=("${f}")
 done
 ((${#spec_files[@]} > 0)) || die "no spec files in ${SPEC_DIR}"
+if [[ -n "${only}" ]] && [[ "${only}" == README.md || ! -f "${SPEC_DIR}/${only}" ]]; then
+  names=()
+  for f in "${spec_files[@]}"; do
+    names+=("$(basename "${f}" .md)")
+  done
+  die "no spec file ${only} (one of: ${names[*]})"
+fi
 
 mapfile -t tracked < <(${DOTFILES_GIT} ls-files)
 ((${#tracked[@]} > 0)) || die "ls-files listed nothing"
@@ -99,6 +118,7 @@ done
 # Check: lines.
 if ((run_checks)); then
   for spec in "${spec_files[@]}"; do
+    [[ -z "${only}" || "$(basename "${spec}")" == "${only}" ]] || continue
     rule=""
     while IFS= read -r line; do
       if [[ "${line}" =~ ^-\ \*\*([A-Z]+-[0-9]{3})\*\* ]]; then
@@ -117,7 +137,7 @@ if ((run_checks)); then
 fi
 
 if ((failures > 0)); then
-  printf 'drift-check: %d failure(s)\n' "${failures}"
+  printf 'check: %d failure(s)\n' "${failures}"
   exit 1
 fi
-printf 'drift-check: all clear\n'
+printf 'check: all clear\n'
