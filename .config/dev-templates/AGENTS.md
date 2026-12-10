@@ -3,8 +3,8 @@
 Per-language project templates for Python, Rust and TypeScript tooling. No global fallbacks.
 Stack: Python (uv, Ruff, ty, pytest), Rust (rustup toolchain, cargo, clippy,
 rustfmt, cargo-nextest, cargo-deny), TypeScript (Node, pnpm,
-TypeScript 7, Oxlint, Oxfmt, Vitest). No plain JS. User-scope CLIs come from mise: pins in
-`~/.config/mise/config.toml`, new machines via `~/.config/mise/bootstrap.sh`. Anything whose
+TypeScript 7, Oxlint, Oxfmt, Vitest). No plain JS. User-scope CLIs come from mise: `latest` in
+`~/.config/mise/config.toml` (resolved in `mise.lock`), new machines via `~/.config/mise/bootstrap.sh`. Anything whose
 version changes a result is pinned in the project, never in mise: Python via `requires-python`
 and `.python-version` (uv installs it on first use), Rust via `rust-toolchain.toml`, Node via
 `.node-version` and `packageManager`, and ruff, ty, typescript, oxlint and oxfmt via the lockfile.
@@ -75,8 +75,8 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 - `rust/deny.toml`: cargo-deny policy: advisories (unmaintained, yanked), permissive licence allow list, wildcard and source bans. Unknown keys are errors, so keep it to keys the installed version knows.
 - `rust/rust-toolchain.toml`: exact channel + clippy, rustfmt, rust-analyzer (editors start it through rustup's proxy, i.e. the project toolchain's copy). MSRV goes in `Cargo.toml` `rust-version`.
 - `rust/nextest.toml`: copied as `.config/nextest.toml`. `ci` profile (no fail-fast, JUnit), selected in CI by `NEXTEST_PROFILE=ci`.
-- `rust/github/workflows/rust.yml`: copied as `.github/workflows/rust.yml`. Runs `scripts/check`; MSRV job (libraries only); weekly advisories job. Actions pinned by commit SHA, tools by exact version. Check with `actionlint <file>` (pinned in mise).
-- `rust/check-pins.sh`: fails if mise's `cargo-nextest`, `cargo-deny`, `shellcheck`, `shfmt` drift from `rust/github/workflows/rust.yml`. Run after bumping any of them. The toolchain is pinned only in `rust-toolchain.toml`.
+- `rust/github/workflows/rust.yml`: copied as `.github/workflows/rust.yml`. Runs `scripts/check`; MSRV job (libraries only); weekly advisories job. Actions pinned by commit SHA, tools by exact version. Check with `actionlint <file>` (from mise).
+- `rust/check-pins.sh`: fails if mise's `cargo-nextest`, `cargo-deny`, `shellcheck`, `shfmt` in `~/.config/mise/mise.lock` drift from `rust/github/workflows/rust.yml`. Run after every `mise up`. The toolchain is pinned only in `rust-toolchain.toml`.
 - `typescript/setup-project.sh`: run after `pnpm init`; `pnpm add -D typescript@7 oxlint oxlint-tsgolint oxfmt vitest`, copies the three configs, sorts `package.json` with oxfmt (pnpm writes keys in an order `oxfmt --check` rejects).
 - `typescript/scripts/deps`: `pnpm install --frozen-lockfile`, run before every `pnpm exec`: a stale or missing `pnpm-lock.yaml` fails loudly, like `uv sync --locked`. `lint` requires `tsconfig.json` and `.oxlintrc.json`.
 - `typescript/oxlintrc.json`: copied as `.oxlintrc.json`. All categories but `nursery`/`restriction`, picked `restriction` rules, type-aware via `oxlint-tsgolint`. Never enable all of `restriction`: it contradicts itself. Required.
@@ -95,9 +95,9 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 
 ## Rust checks and CI
 - `scripts/rust/fmt`: `cargo fmt --all`. `scripts/rust/lint`: clippy (as the Stop hook, plus `--locked`), `cargo doc` with warnings denied (broken doc links), `cargo deny check` (a missing `deny.toml` fails). `scripts/rust/test`: `cargo nextest run` (no tests = failure, exit 4), then `cargo test --doc` when a library target exists (nextest can't run doctests).
-- Tools: cargo-nextest and cargo-deny, pinned globally in mise as prebuilt binaries. The scripts check presence, not version; CI is the gate.
+- Tools: cargo-nextest and cargo-deny, installed globally by mise (`latest`) as prebuilt binaries. The scripts check presence, not version; CI is the gate.
 - Offline: `CARGO_NET_OFFLINE=true scripts/check` (cargo's own switch) also runs cargo-deny `--offline` against its cached advisory database; with no cache it fails loudly.
-- CI (`rust/github/workflows/rust.yml`): toolchain from `rust-toolchain.toml` (`rustup toolchain install`); tools via `taiki-e/install-action` at the versions mise pins; `Swatinem/rust-cache`; a weekly `cargo deny check advisories` (new advisories land without code changes); libraries keep the MSRV job, applications delete it. Optional: cargo-llvm-cov for coverage.
+- CI (`rust/github/workflows/rust.yml`): toolchain from `rust-toolchain.toml` (`rustup toolchain install`); tools via `taiki-e/install-action` at the versions `mise.lock` records; `Swatinem/rust-cache`; a weekly `cargo deny check advisories` (new advisories land without code changes); libraries keep the MSRV job, applications delete it. Optional: cargo-llvm-cov for coverage.
 - Not in the stack: cargo-audit (cargo-deny covers advisories), cargo-udeps (nightly), cargo-machete and cargo-shear (cargo's built-in `unused_dependencies` caught more in tests), bacon (no prebuilt binaries; hooks cover the loop), miri (nightly; `unsafe_code` is forbidden by default).
 
 ## Testing changes here

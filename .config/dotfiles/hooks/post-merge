@@ -1,6 +1,6 @@
 #!/bin/sh
 # Dotfiles hook (core.hooksPath of the bare repo ~/.dotfiles only): after a pull, install
-# whatever ~/.config/mise/config.toml now pins. Fails loudly; a failed hook does not undo the
+# whatever ~/.config/mise/mise.lock now records. Fails loudly; a failed hook does not undo the
 # merge, so the message says what to run.
 set -eu
 

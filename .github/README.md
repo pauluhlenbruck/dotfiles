@@ -29,8 +29,10 @@ Rows are layers, columns are scopes; cells off the diagonal stay empty.
    here too, untracked: `~/.bashrc.local`, `~/.config/git/config.local`,
    `~/.config/claude/AGENTS.local.md`, desktop configs.
 2. **Toolchain layer, user scope: mise is the only managing tool.** Every user-level binary is
-   declared in `~/.config/mise/config.toml`, version controlled in this repository, and
-   upgraded with `mise up --bump`.
+   declared in `~/.config/mise/config.toml` as `latest` (node: `lts`), with no version pins:
+   this config is shared with no collaborator or CI. `mise.lock` records the resolved
+   versions so every machine installs the same ones. Both are version controlled in this
+   repository; upgrade with plain `mise up`.
 3. **Language layer, repository scope: everything is pinned and committed.** Pin files and
    lockfiles use each ecosystem's native format and work with or without mise. Repositories
    contain no `mise.toml`, and no `mise.local.toml` is used.
@@ -60,15 +62,15 @@ config.
 | --- | --- | --- | --- |
 | git, curl, C toolchain, make, OpenSSL headers | OS · System | apt / pacman | System package manager |
 | mise | OS · System | `mise.run` installer | Itself (`self_update.auto`), or `mise self-update` |
-| tmux, herdr | Toolchain · User | mise | `mise up --bump` |
-| Neovim, ripgrep, fd, fzf, bat, tree-sitter | Toolchain · User | mise | `mise up --bump` |
-| Claude Code | Toolchain · User | mise (its own updater off) | `mise up --bump` |
-| Codex, opencode | Toolchain · User | mise | `mise up --bump` |
-| Editor-only language servers (Lua, Bash, YAML, JSON, Markdown, TOML), stylua | Toolchain · User | mise | `mise up --bump` |
-| Node (runtime for tools), pnpm, uv | Toolchain · User | mise | `mise up --bump` |
-| jq, shellcheck, shfmt, actionlint | Toolchain · User | mise | `mise up --bump` |
+| tmux, herdr | Toolchain · User | mise | `mise up` |
+| Neovim, ripgrep, fd, fzf, bat, tree-sitter | Toolchain · User | mise | `mise up` |
+| Claude Code | Toolchain · User | mise (its own updater off) | `mise up` |
+| Codex, opencode | Toolchain · User | mise | `mise up` |
+| Editor-only language servers (Lua, Bash, YAML, JSON, Markdown, TOML), stylua | Toolchain · User | mise | `mise up` |
+| Node (runtime for tools), pnpm, uv | Toolchain · User | mise | `mise up` |
+| jq, shellcheck, shfmt, actionlint | Toolchain · User | mise | `mise up` |
 | rustup | Toolchain · User | Bootstrapped by mise, then itself | Automatic during toolchain installs, or `rustup self update` |
-| just, cargo-nextest, cargo-deny and other CLIs outside a language ecosystem | Toolchain · User | mise, one version for all projects | `mise up --bump` |
+| just, cargo-nextest, cargo-deny and other CLIs outside a language ecosystem | Toolchain · User | mise, one version for all projects | `mise up` |
 | Python version | Language · Repository | `.python-version`; uv downloads it on first `uv sync` or `uv run` | Edit the file |
 | Rust toolchain, clippy, rustfmt, rust-analyzer | Language · Repository | `rust-toolchain.toml`; mise installs it through rustup | Edit the file |
 | Node and pnpm versions for development | Language · Repository | `.node-version`, `packageManager`; mise installs them | Edit the file |
@@ -105,9 +107,10 @@ python.uv_venv_auto = true
 
 ### Rules
 
-- **Updates.** `mise up --bump` upgrades everything mise owns, including uv and Claude Code
-  (pins are exact, so plain `mise up` changes nothing). rustup updates itself whenever it
-  installs a toolchain; `rustup self update` forces it. Claude Code's built-in updater is
+- **Updates.** `mise up` upgrades everything mise owns, including uv and Claude Code, to the
+  latest release and rewrites `mise.lock`; `config.toml` stays unchanged (no `--bump`).
+  rustup updates itself whenever it installs a toolchain; `rustup self update` forces it.
+  Claude Code's built-in updater is
   disabled with `DISABLE_AUTOUPDATER=1` in the `env` block of `~/.config/claude/settings.json`.
 - **Language servers.** Servers whose version affects results (ruff, ty, typescript, oxlint,
   rust-analyzer) come from the repository; editor-only servers come from mise. Neovim runs
@@ -150,7 +153,7 @@ flowchart TB
 
   subgraph user["User: ~/.dotfiles, the same on every machine"]
     boot["mise/bootstrap.sh"]
-    mise["mise<br/>exact pins in config.toml + mise.lock"]
+    mise["mise<br/>latest in config.toml, resolved in mise.lock"]
     runtimes["Base tools<br/>uv, node, pnpm; rustup on first Rust repo<br/>(no Python or Rust toolchain: repos pin them)"]
     clis["CLIs for editor, hooks and checks<br/>nvim, editor-only LSPs, stylua, jq, shellcheck,<br/>shfmt, actionlint, cargo-nextest, cargo-deny"]
     agentbins["Coding agents and multiplexers<br/>claude, codex, opencode, herdr, tmux"]
@@ -286,7 +289,7 @@ git config --file ~/.config/git/config.local user.name "..."
 git config --file ~/.config/git/config.local user.email "..."
 ```
 
-Then install mise and every pinned tool, and start a new shell:
+Then install mise and every tool at its locked version, and start a new shell:
 
 ```sh
 sh ~/.config/mise/bootstrap.sh
@@ -324,9 +327,10 @@ time) and that toolchain. A new Rust project starts with
 - Add files by explicit path only: `dotfiles add <file>`. Never `dotfiles add .` or `-A`.
   Check a file is portable before adding it.
 - `dotfiles pull` runs `mise install` through the hooks.
-- Upgrade tools: `mise up --bump`, then `mise lock -g -p linux-x64,linux-arm64`; raise
+- Upgrade tools: `mise up`, then `mise lock -g -p linux-x64,linux-arm64` and
+  `~/.config/dev-templates/rust/check-pins.sh` (update the Rust CI template if it fails); raise
   `min_version` in `config.toml` to `mise version` if mise itself changed. Commit
-  `config.toml`, `mise.lock` and `locks/` together.
+  `mise.lock` and `locks/` (and `config.toml` if it changed) together.
 - Upgrade nvim plugins: `:lua vim.pack.update()`, then commit `nvim-pack-lock.json`.
 - New uv project: `mise trust` it once so mise activates its `.venv`.
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Bootstrap a new machine: install mise if missing, then every tool pinned in
+# Bootstrap a new machine: install mise if missing, then every tool listed in
 # ~/.config/mise/config.toml at the versions in ~/.config/mise/mise.lock.
 # No Python here: uv installs each project's pinned Python on first use.
 # POSIX sh on purpose: it must run before anything else is installed.

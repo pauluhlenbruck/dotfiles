@@ -1,6 +1,6 @@
 # Copy to .github/workflows/rust.yml (rust/setup-project.sh does). CI runs scripts/check,
 # the same command agents and people run. This file is the project's only pin for the
-# cargo tools; keep the versions in step with ~/.config/mise/config.toml
+# cargo tools; keep the versions in step with ~/.config/mise/mise.lock
 # (dev-templates/rust/check-pins.sh compares them). Actions are pinned by commit SHA,
 # the comment names the release.
 name: rust

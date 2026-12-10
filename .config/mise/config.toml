@@ -1,10 +1,12 @@
-# Global tool pins for every machine (Ubuntu server, Ubuntu on WSL, Omarchy).
+# Global user-level tools for every machine (Ubuntu server, Ubuntu on WSL, Omarchy).
 # User scope only: tools whose version changes a result (Rust toolchain, ruff, ty, typescript,
 # oxlint, oxfmt) are pinned in each repository, never here. Tracked in the dotfiles. Safe on
 # Omarchy too: its defaults live in /usr/share/omarchy and updates leave ~/.config alone
 # (https://omarchy.org/manual/dotfiles/).
-# Exact versions only; bump with `mise up --bump`, then commit this file and
-# ~/.config/mise/mise.lock together.
+# Unpinned: every tool tracks "latest" (node: "lts"); nobody else shares this config. The
+# versions actually installed are recorded in ~/.config/mise/mise.lock, which keeps machines
+# in step. Upgrade with plain `mise up` (no --bump: this file never changes), then commit
+# mise.lock and ~/.config/mise/locks/ together.
 
 # Oldest mise that may read this config and mise.lock: older ones could ignore newer keys
 # (e.g. idiomatic_version_file_enable_tools) without a word. Raise it to the running version
@@ -15,50 +17,51 @@ min_version = "2026.12.5"
 # Runtimes. Python and Rust are deliberately absent: uv installs the Python a repository's
 # .python-version asks for, and mise installs (through rustup) the toolchain its
 # rust-toolchain.toml asks for. A repository's .node-version overrides this node.
-node = "26.14.0" # current LTS; runtime for the npm tools below
-pnpm = "12.26.0"
+node = "lts" # runtime for the npm tools below
+pnpm = "latest"
 
 # Python tooling. ruff and ty come from each repository's uv.lock; outside one, nvim runs them
 # with uvx.
-uv = "0.13.13"
+uv = "latest"
 
 # Rust tooling (prebuilt binaries; projects pin their versions in CI, never with mise)
-cargo-nextest = "0.9.152"
-cargo-deny = "0.22.3"
+cargo-nextest = "latest"
+cargo-deny = "latest"
 
 # Shell tooling (scripts/check, Claude Code hooks)
-jq = "1.8.2"
-shellcheck = "0.12.0"
-shfmt = "3.15.0"
+jq = "latest"
+shellcheck = "latest"
+shfmt = "latest"
 
 # CI tooling (dev-templates workflow templates)
-actionlint = "1.7.12"
+actionlint = "latest"
 
 # Editor and CLI
-neovim = "0.12.7"
-tmux = "3.8" # prebuilt; distro packages lag (Ubuntu 24.04 ships 3.4)
-tree-sitter = "0.27.2" # CLI; nvim-treesitter (main) builds parsers with it
-lua-language-server = "3.19.2"
-stylua = "2.6.0"
-ripgrep = "16.0.0"
-fd = "10.5.2"
-bat = "0.27.0"
-fzf = "0.75.0"
-just = "1.59.0"
+neovim = "latest"
+tmux = "latest" # prebuilt; distro packages lag (Ubuntu 24.04 ships 3.4)
+tree-sitter = "latest" # CLI; nvim-treesitter (main) builds parsers with it
+lua-language-server = "latest"
+stylua = "latest"
+ripgrep = "latest"
+fd = "latest"
+bat = "latest"
+fzf = "latest"
+just = "latest"
 
 # Editor-only language servers (their version changes no result; nvim never formats with them)
-"npm:bash-language-server" = "5.8.1"
-"npm:yaml-language-server" = "2.0.0"
-"npm:vscode-langservers-extracted" = "4.10.0" # jsonls
-marksman = "2026-02-08"
-taplo = "0.10.0"
+"npm:bash-language-server" = "latest"
+"npm:yaml-language-server" = "latest"
+"npm:vscode-langservers-extracted" = "latest" # jsonls
+marksman = "latest"
+taplo = "latest"
 
 # Coding agents and multiplexer. Claude Code's own updater is off (DISABLE_AUTOUPDATER in
 # ~/.config/claude/settings.json): mise is its only updater.
-claude = "2.1.340"
-codex = "0.175.0"
-opencode = "2.5.0"
-herdr = "0.9.5"
+claude = "latest"
+codex = "latest"
+opencode = "latest"
+herdr = "latest"
+glow = "latest"
 
 # A Rust toolchain exists only where rust-toolchain.toml asks for one
 [settings]

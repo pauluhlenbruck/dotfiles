@@ -15,9 +15,9 @@ through `~/.config/claude/CLAUDE.md`, which imports it). Machine-specific facts 
 - Verify tool names, flags and versions against what is installed. Do not rely on memory.
 
 ## Tools and configs
-- CLI tools and runtimes come from mise, pinned in `~/.config/mise/config.toml`. Never
-  install them with apt, `npm -g`, `pip`, `cargo install` or `uv tool install`; propose a
-  pin instead. Python versions are the exception: uv owns them, pinned per project.
+- CLI tools and runtimes come from mise, declared as `latest` in `~/.config/mise/config.toml`
+  (resolved versions in `mise.lock`). Never install them with apt, `npm -g`, `pip`,
+  `cargo install` or `uv tool install`; propose an entry there instead. Python versions are the exception: uv owns them, pinned per project.
 - Configs live in `~/.config`, tracked in a bare dotfiles repo. Read `~/.config/AGENTS.md`
   before changing anything there.
 

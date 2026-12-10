@@ -5,7 +5,7 @@ lockfile_version = 5
 [[tools.actionlint]]
 version = "1.7.12"
 backend = "aqua:rhysd/actionlint"
-specifiers = ["1.7.12"]
+specifiers = ["latest"]
 
 [tools.actionlint."platforms.linux-arm64"]
 checksum = "sha256:325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6"
@@ -22,7 +22,7 @@ provenance = "github-attestations"
 [[tools.bat]]
 version = "0.27.0"
 backend = "aqua:sharkdp/bat"
-specifiers = ["0.27.0"]
+specifiers = ["latest"]
 
 [tools.bat."platforms.linux-arm64"]
 checksum = "sha256:42227d776ba1ee48f7f66d666264e36fbfcb826104bea565b740a6240727635e"
@@ -39,7 +39,7 @@ url_api = "https://api.github.com/repos/sharkdp/bat/releases/assets/803662118"
 [[tools.cargo-deny]]
 version = "0.22.3"
 backend = "aqua:EmbarkStudios/cargo-deny"
-specifiers = ["0.22.3"]
+specifiers = ["latest"]
 
 [tools.cargo-deny."platforms.linux-arm64"]
 checksum = "sha256:7058ed596d0c395c793f8b9da2a5f9c1701bcf80988bead0e3774b30fc15b68d"
@@ -55,7 +55,7 @@ url_api = "https://api.github.com/repos/EmbarkStudios/cargo-deny/releases/assets
 [[tools.cargo-nextest]]
 version = "0.9.152"
 backend = "aqua:nextest-rs/nextest/cargo-nextest"
-specifiers = ["0.9.152"]
+specifiers = ["latest"]
 
 [tools.cargo-nextest."platforms.linux-arm64"]
 checksum = "sha256:ca1f81a5b86533eb45ab97e0064aa88e925e53aab9a698ca6331a7cad1f85f07"
@@ -71,7 +71,7 @@ url_api = "https://api.github.com/repos/nextest-rs/nextest/releases/assets/74539
 [[tools.claude]]
 version = "2.1.340"
 backend = "aqua:anthropics/claude-code"
-specifiers = ["2.1.340"]
+specifiers = ["latest"]
 
 [tools.claude."platforms.linux-arm64"]
 checksum = "sha256:87d2cbe7ece05e26f073f87d0cd3ff19457cc9b5b11ef244fb50933f57b46fce"
@@ -87,7 +87,7 @@ url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/8
 [[tools.codex]]
 version = "0.175.0"
 backend = "aqua:openai/codex"
-specifiers = ["0.175.0"]
+specifiers = ["latest"]
 
 [tools.codex."platforms.linux-arm64"]
 checksum = "sha256:6eae104bf6fe9db0ab2549bd24153433e3cd85072a8f9a608de4071d49992c98"
@@ -103,7 +103,7 @@ url_api = "https://api.github.com/repos/openai/codex/releases/assets/853223576"
 [[tools.fd]]
 version = "10.5.2"
 backend = "aqua:sharkdp/fd"
-specifiers = ["10.5.2"]
+specifiers = ["latest"]
 
 [tools.fd."platforms.linux-arm64"]
 checksum = "sha256:4b144f38bd7352cd4c95020b58e8e575476e60edcdf1dc5e0733e3d01efba6dd"
@@ -120,7 +120,7 @@ provenance = "github-attestations"
 [[tools.fzf]]
 version = "0.75.0"
 backend = "aqua:junegunn/fzf"
-specifiers = ["0.75.0"]
+specifiers = ["latest"]
 
 [tools.fzf."platforms.linux-arm64"]
 checksum = "sha256:bd0717badb6a5620387e014bb94209aac4d9eab6ab77b5348eabb0833aeb4d59"
@@ -133,10 +133,27 @@ checksum = "sha256:0d6640f83582d991cf429754baad64b07e3a4e439a6019670f4b91da13141
 url = "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-linux_amd64.tar.gz"
 url_api = "https://api.github.com/repos/junegunn/fzf/releases/assets/720590794"
 
+[[tools.glow]]
+version = "3.1.0"
+backend = "aqua:charmbracelet/glow"
+specifiers = ["latest"]
+
+[tools.glow."platforms.linux-arm64"]
+checksum = "sha256:909b02376eafd60480e19b2549aded0ee7e5533c438aa0bdabafcb144bc16991"
+url = "https://github.com/charmbracelet/glow/releases/download/v3.1.0/glow_3.1.0_Linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/charmbracelet/glow/releases/assets/816452078"
+provenance = "cosign"
+
+[tools.glow."platforms.linux-x64"]
+checksum = "sha256:cd7d25a9dda31e658b543b22628838f84fb4752d531ddbef882c3ef8133096d7"
+url = "https://github.com/charmbracelet/glow/releases/download/v3.1.0/glow_3.1.0_Linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/charmbracelet/glow/releases/assets/816452206"
+provenance = "cosign"
+
 [[tools.herdr]]
 version = "0.9.5"
 backend = "aqua:herdrdev/herdr"
-specifiers = ["0.9.5"]
+specifiers = ["latest"]
 
 [tools.herdr."platforms.linux-arm64"]
 checksum = "sha256:17d7536f2da50859523680ef279dffcac8e4a235f4e46fe8da6c2ec44141897c"
@@ -152,7 +169,7 @@ url_api = "https://api.github.com/repos/herdrdev/herdr/releases/assets/640898235
 [[tools.jq]]
 version = "1.8.2"
 backend = "aqua:jqlang/jq"
-specifiers = ["1.8.2"]
+specifiers = ["latest"]
 
 [tools.jq."platforms.linux-arm64"]
 checksum = "sha256:8b85c817833814ddca00a144c33705546355afccf0cf39b188f3cdb48b852309"
@@ -169,7 +186,7 @@ provenance = "github-attestations"
 [[tools.just]]
 version = "1.59.0"
 backend = "aqua:casey/just"
-specifiers = ["1.59.0"]
+specifiers = ["latest"]
 
 [tools.just."platforms.linux-arm64"]
 checksum = "sha256:23871b1702bfd550fb5f901778fd4290ecf2ee034a45a889fbe96d89b188086d"
@@ -186,7 +203,7 @@ url_api = "https://api.github.com/repos/casey/just/releases/assets/642949555"
 [[tools.lua-language-server]]
 version = "3.19.2"
 backend = "aqua:LuaLS/lua-language-server"
-specifiers = ["3.19.2"]
+specifiers = ["latest"]
 
 [tools.lua-language-server."platforms.linux-arm64"]
 checksum = "sha256:17b8e401a874440adeb649e5024c364f2bb9d15156c74a40e56d1ae9a1b2e4f2"
@@ -203,7 +220,7 @@ url_api = "https://api.github.com/repos/LuaLS/lua-language-server/releases/asset
 [[tools.marksman]]
 version = "2026-02-08"
 backend = "aqua:artempyanykh/marksman"
-specifiers = ["2026-02-08"]
+specifiers = ["latest"]
 
 [tools.marksman."platforms.linux-arm64"]
 checksum = "sha256:db8e124527f7f8048e3e6c91821b9c52ef173d92c01e47d221bf1337afd962fb"
@@ -217,36 +234,36 @@ url = "https://github.com/artempyanykh/marksman/releases/download/2026-02-08/mar
 url_api = "https://api.github.com/repos/artempyanykh/marksman/releases/assets/352747902"
 
 [[tools.neovim]]
-version = "0.12.7"
+version = "0.13.0"
 backend = "vfox:jdx/vfox-neovim"
-specifiers = ["0.12.7"]
+specifiers = ["latest"]
 
 [tools.neovim."platforms.linux-arm64"]
-checksum = "sha256:30a7b798b35426f6d3197c6b780f6f3860125c14f8cc12d10df1d43e60aee4eb"
-url = "https://github.com/neovim/neovim/releases/download/v0.12.7/nvim-linux-arm64.tar.gz"
+checksum = "sha256:2b7008f7f7dbf794b5d9e9a21422d629b4e46df98954b67eca1e0700c21f98b8"
+url = "https://github.com/neovim/neovim/releases/download/v0.13.0/nvim-linux-arm64.tar.gz"
 
 [tools.neovim."platforms.linux-x64"]
-checksum = "sha256:bb488a65a18b75c4bf35f128ac91b962eab845ba0e89685f33609b70f6090a12"
-url = "https://github.com/neovim/neovim/releases/download/v0.12.7/nvim-linux-x86_64.tar.gz"
+checksum = "sha256:c5729f72f4e1928b5a986237f6b9e0751471724734389c3d6110dab857a805a0"
+url = "https://github.com/neovim/neovim/releases/download/v0.13.0/nvim-linux-x86_64.tar.gz"
 
 [[tools.node]]
-version = "26.14.0"
+version = "26.15.0"
 backend = "core:node"
-specifiers = ["26.14.0"]
+specifiers = ["lts"]
 
 [tools.node."platforms.linux-arm64"]
-checksum = "sha256:206121672327663b8b41d73a3a72bd412f4e5d336aad55cbdb3abe4af06787c7"
-url = "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-arm64.tar.gz"
+checksum = "sha256:7fee839b2ac4e5f1ed4cf56c2e484b317e9ca8e06b7829fa10ba465a98251e67"
+url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-arm64.tar.gz"
 
 [tools.node."platforms.linux-x64"]
-checksum = "sha256:a7fa9204c3f21869de0e3e6658ad8fbd119ade99de373d5791c3b72a7f34341c"
-url = "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64.tar.gz"
+checksum = "sha256:a531f5c08156828506cb0db029ef0ed4c4411482a2961763bcb1408ff2dbc0c0"
+url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64.tar.gz"
 
 [[tools."npm:bash-language-server"]]
 version = "5.8.1"
 aube = { path = "locks/npm-bash-language-server/5.8.1", digest = "sha256:79e310623d38b31bd49f48f8b45e9d05a898c64032320bb82499af441dc2b944" }
 backend = "npm:bash-language-server"
-specifiers = ["5.8.1"]
+specifiers = ["latest"]
 
 [tools."npm:bash-language-server".provenance]
 repository = "github.com/bash-lsp/bash-language-server"
@@ -255,13 +272,13 @@ repository = "github.com/bash-lsp/bash-language-server"
 version = "4.10.0"
 aube = { path = "locks/npm-vscode-langservers-extracted/4.10.0", digest = "sha256:00d52201971e5f794da0cf47e0ab03b0eb42b146358be04df62de05bb0bdc2bf" }
 backend = "npm:vscode-langservers-extracted"
-specifiers = ["4.10.0"]
+specifiers = ["latest"]
 
 [[tools."npm:yaml-language-server"]]
 version = "2.0.0"
 aube = { path = "locks/npm-yaml-language-server/2.0.0", digest = "sha256:003c783b0c57922caacc12989ba1816524b2e37750ccde295461facc42e8646a" }
 backend = "npm:yaml-language-server"
-specifiers = ["2.0.0"]
+specifiers = ["latest"]
 
 [tools."npm:yaml-language-server".provenance]
 repository = "github.com/redhat-developer/yaml-language-server"
@@ -269,7 +286,7 @@ repository = "github.com/redhat-developer/yaml-language-server"
 [[tools.opencode]]
 version = "2.5.0"
 backend = "github:anomalyco/opencode"
-specifiers = ["2.5.0"]
+specifiers = ["latest"]
 
 [tools.opencode.options]
 version_prefix = "v"
@@ -287,26 +304,26 @@ url_api = "https://api.github.com/repos/anomalyco/opencode/releases/assets/85385
 provenance = "github-attestations"
 
 [[tools.pnpm]]
-version = "12.26.0"
+version = "12.28.0"
 backend = "aqua:pnpm/pnpm"
-specifiers = ["12.26.0"]
+specifiers = ["latest"]
 
 [tools.pnpm."platforms.linux-arm64"]
-checksum = "sha256:321767eb7939c3d09577fed77d1c0c1b0802b690000f301382ea0b9297e01c2e"
-url = "https://github.com/pnpm/pnpm/releases/download/v12.26.0/pnpm-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/819897786"
+checksum = "sha256:ba1f5acb84b931e38fc5271251f8e0664081e2fa2ca4de36dd64063e155d4491"
+url = "https://github.com/pnpm/pnpm/releases/download/v12.28.0/pnpm-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/847341900"
 provenance = "github-attestations"
 
 [tools.pnpm."platforms.linux-x64"]
-checksum = "sha256:1b27412c9d86763b5722a6e563c34f894e9ddcfa8f613d8778a476633b4e4402"
-url = "https://github.com/pnpm/pnpm/releases/download/v12.26.0/pnpm-linux-x64.tar.gz"
-url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/819897768"
+checksum = "sha256:1ff4db79e0b3d029189e7c1ae8e23e7de1ea0136f180e7e87fcbb283af1e0ee4"
+url = "https://github.com/pnpm/pnpm/releases/download/v12.28.0/pnpm-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/847341906"
 provenance = "github-attestations"
 
 [[tools.ripgrep]]
 version = "16.0.0"
 backend = "aqua:BurntSushi/ripgrep"
-specifiers = ["16.0.0"]
+specifiers = ["latest"]
 
 [tools.ripgrep."platforms.linux-arm64"]
 checksum = "sha256:0b0bddcfaf42be1f3c56bf929d70defd1a2d96f2577aecbd7029a3734ddb4740"
@@ -323,7 +340,7 @@ provenance = "github-attestations"
 [[tools.shellcheck]]
 version = "0.12.0"
 backend = "aqua:koalaman/shellcheck"
-specifiers = ["0.12.0"]
+specifiers = ["latest"]
 
 [tools.shellcheck."platforms.linux-arm64"]
 checksum = "sha256:ce1d8583a588c1065afc6808ee2d80746d463228323281e625300b3c5df35491"
@@ -340,7 +357,7 @@ url_api = "https://api.github.com/repos/koalaman/shellcheck/releases/assets/8255
 [[tools.shfmt]]
 version = "3.15.0"
 backend = "aqua:mvdan/sh"
-specifiers = ["3.15.0"]
+specifiers = ["latest"]
 
 [tools.shfmt."platforms.linux-arm64"]
 checksum = "sha256:80d76b688845a088c186a33842ab92678de473535e8c4a52a8777d0c69bd435a"
@@ -357,7 +374,7 @@ url_api = "https://api.github.com/repos/mvdan/sh/releases/assets/817762022"
 [[tools.stylua]]
 version = "2.6.0"
 backend = "aqua:JohnnyMorganz/StyLua"
-specifiers = ["2.6.0"]
+specifiers = ["latest"]
 
 [tools.stylua."platforms.linux-arm64"]
 checksum = "sha256:8e67539e5fdf7a81cd03cf592b0df18d3bb96ee17a5ea5d9bf67b86387b903b0"
@@ -374,7 +391,7 @@ url_api = "https://api.github.com/repos/JohnnyMorganz/StyLua/releases/assets/628
 [[tools.taplo]]
 version = "0.10.0"
 backend = "aqua:tamasfe/taplo"
-specifiers = ["0.10.0"]
+specifiers = ["latest"]
 
 [tools.taplo."platforms.linux-arm64"]
 checksum = "sha256:033681d01eec8376c3fd38fa3703c79316f5e14bb013d859943b60a07bccdcc3"
@@ -389,7 +406,7 @@ url_api = "https://api.github.com/repos/tamasfe/taplo/releases/assets/257322600"
 [[tools.tmux]]
 version = "3.8"
 backend = "aqua:tmux/tmux-builds"
-specifiers = ["3.8"]
+specifiers = ["latest"]
 
 [tools.tmux."platforms.linux-arm64"]
 checksum = "sha256:f399311b1159705e69839eaf4f6f68c8b8540dc3a8538b87c30dedb9c3c7fc23"
@@ -405,7 +422,7 @@ url_api = "https://api.github.com/repos/tmux/tmux-builds/releases/assets/7216889
 [[tools.tree-sitter]]
 version = "0.27.2"
 backend = "aqua:tree-sitter/tree-sitter"
-specifiers = ["0.27.2"]
+specifiers = ["latest"]
 
 [tools.tree-sitter."platforms.linux-arm64"]
 checksum = "sha256:34fcc5c4fa7bdd2058a2a45a03b6eb9a49b03a93b6d52ec750f99b1516d98d33"
@@ -422,7 +439,7 @@ provenance = "github-attestations"
 [[tools.uv]]
 version = "0.13.13"
 backend = "aqua:astral-sh/uv"
-specifiers = ["0.13.13"]
+specifiers = ["latest"]
 
 [tools.uv."platforms.linux-arm64"]
 checksum = "sha256:0fde2c32458c8679c6abfd391a99a3c313527d777859ac2331aa9882bff0aa9e"
