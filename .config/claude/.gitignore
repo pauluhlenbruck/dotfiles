@@ -3,3 +3,7 @@
 !.gitignore
 !CLAUDE.md
 !settings.json
+!skills/
+skills/*
+!skills/dotfiles-drift/
+!skills/dotfiles-drift/SKILL.md
