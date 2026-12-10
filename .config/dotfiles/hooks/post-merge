@@ -1,0 +1,15 @@
+#!/bin/sh
+# Dotfiles hook (core.hooksPath of the bare repo ~/.dotfiles only): after a pull, install
+# whatever ~/.config/mise/config.toml now pins. Fails loudly; a failed hook does not undo the
+# merge, so the message says what to run.
+set -eu
+
+if ! command -v mise >/dev/null 2>&1; then
+  printf 'dotfiles hook: mise is not on PATH; run ~/.config/mise/bootstrap.sh\n' >&2
+  exit 1
+fi
+cd "${HOME}"
+if ! mise install; then
+  printf 'dotfiles hook: mise install failed; fix it, then run: mise install\n' >&2
+  exit 1
+fi

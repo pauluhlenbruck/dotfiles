@@ -1,0 +1,8 @@
+#!/bin/sh
+# Dotfiles hook: `git pull` rebases here (pull.rebase = true), and a rebasing pull runs
+# post-rewrite, not post-merge. Run the same mise install after a rebase; skip amends.
+set -eu
+
+if [ "${1:-}" = rebase ]; then
+  exec "$(dirname "$0")/post-merge"
+fi

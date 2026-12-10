@@ -1,0 +1,10 @@
+# Portable git config, tracked in the dotfiles. Identity, credential helpers and anything
+# specific to one machine go in ~/.config/git/config.local (untracked), included last so it
+# wins. Global ignores: ~/.config/git/ignore (git's default core.excludesFile).
+[pull]
+	rebase = true
+[rebase]
+	autoStash = true
+
+[include]
+	path = config.local
