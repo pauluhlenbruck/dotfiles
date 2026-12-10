@@ -1,12 +1,15 @@
-# Global user-level tools for every machine (Ubuntu server, Ubuntu on WSL, Omarchy).
+# Global user-level tools for any Linux or Unix machine (today: Ubuntu server, Ubuntu on WSL,
+# Omarchy).
 # User scope only: tools whose version changes a result (Rust toolchain, ruff, ty, typescript,
 # oxlint, oxfmt) are pinned in each repository, never here. Tracked in the dotfiles. Safe on
 # Omarchy too: its defaults live in /usr/share/omarchy and updates leave ~/.config alone
 # (https://omarchy.org/manual/dotfiles/).
-# Unpinned: every tool tracks "latest" (node: "lts"); nobody else shares this config. The
+# Unpinned by default: every tool tracks "latest" (node: "lts"); nobody else shares this
+# config. A tool whose upgrade can break a tracked config (e.g. neovim) may get an exact
+# version, with a trailing "# pin: <reason>" comment (~/.github/decisions.md, D-002). The
 # versions actually installed are recorded in ~/.config/mise/mise.lock, which keeps machines
-# in step. Upgrade with plain `mise up` (no --bump: this file never changes), then commit
-# mise.lock and ~/.config/mise/locks/ together.
+# in step. Upgrade with plain `mise up` (no --bump), then commit mise.lock and
+# ~/.config/mise/locks/ together.
 
 # Oldest mise that may read this config and mise.lock: older ones could ignore newer keys
 # (e.g. idiomatic_version_file_enable_tools) without a word. Raise it to the running version
@@ -47,6 +50,7 @@ fd = "latest"
 bat = "latest"
 fzf = "latest"
 just = "latest"
+glow = "latest" # renders Markdown in the terminal
 
 # Editor-only language servers (their version changes no result; nvim never formats with them)
 "npm:bash-language-server" = "latest"
@@ -58,10 +62,7 @@ taplo = "latest"
 # Coding agents and multiplexer. Claude Code's own updater is off (DISABLE_AUTOUPDATER in
 # ~/.config/claude/settings.json): mise is its only updater.
 claude = "latest"
-codex = "latest"
-opencode = "latest"
 herdr = "latest"
-glow = "latest"
 
 # A Rust toolchain exists only where rust-toolchain.toml asks for one
 [settings]
