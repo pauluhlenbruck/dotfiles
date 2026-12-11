@@ -341,3 +341,27 @@ bypass it, and `check` can't test it).
 Costs: a branch pushed to the public repo is visible before review. A `$HOME` with unpushed
 `live` commits must push them before it can pull a merge.
 Affects: AGENT-013
+
+## D-028 · 2026-12-11 · Two narrow exceptions to no silent fallbacks
+Tools that a project pins only in its CI config (cargo-nextest, cargo-deny, shellcheck, shfmt)
+may run from `PATH`; the scripts check that they exist, not their version. A Stop hook that
+finds jq missing exits 1, not 2.
+Why: these tools have no lockfile in the project (TMPL-014), so nothing local could say which
+version to require; CI runs the pinned version and is the gate, and collaborators install
+them any way. A Stop hook needs jq to read `stop_hook_active`, the guard that stops it from
+blocking again; without jq, exit 2 could block Claude in a loop. Exit 1 shows the error to the
+user without blocking.
+Rejected: comparing each tool's version with the CI pin (new code in every script, and it fails
+for collaborators with another version); reading the guard with grep (the retry path still
+needs jq for its JSON).
+Costs: a local run may use another version of those four tools than CI, so CI can fail where
+`scripts/check` passed. A Stop hook without jq checks nothing until jq is installed.
+Affects: TMPL-006, TMPL-007
+
+## D-029 · 2026-12-11 · One check job for every workflow template
+The `check` job is the same in the Python, Rust and TypeScript workflow templates, and each
+action is pinned to one commit in all of them.
+Why: `scripts/check` checks every language in a repo, so each workflow sets up every toolchain
+whose marker file exists; with one job, any one workflow passes in a mixed repo, which may
+delete the others. One commit per action keeps a pin update to a single change.
+Affects: TMPL-016, TMPL-017
