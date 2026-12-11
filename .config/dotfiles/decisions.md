@@ -215,3 +215,21 @@ script that may differ from the branch's own); a variable each live line tests i
 (indistinguishable from a failure).
 Costs: a live check only runs after the merge reaches `$HOME`; CI must accept exit 3.
 Affects: REPO-010
+
+## D-022 · 2026-12-11 · Branches renumber clashing IDs before the merge
+A branch numbers its new rules and decisions from its base, as if it were alone. Before the
+pull request merges, the branch is rebased on `main`; where `main` has taken one of its IDs
+meanwhile, the branch renumbers its own. An ID becomes permanent once it is on `main`.
+`check` also requires decision IDs to be unique, so a clash in `decisions.md` fails like one in
+the spec.
+Why: pull requests are squash-merged (D-020), so the branch's own commit messages, which may
+name the old ID, never reach `main`; only the pull request title must be fixed. `check`
+already fails on duplicate rule IDs, so a clash cannot slip through a rebase unnoticed. The
+rebase and `check` before the merge are needed anyway, for the diagrams' SVGs and `mise.lock`.
+Rejected: reserving IDs in the Linear issue when it is planned (a lookup across open issues,
+and plans change); placeholders such as `SHELL-NEW` replaced at merge time (`check` would have
+to accept them on branches and reject them on `main`, and links to a placeholder decision
+are ambiguous).
+Costs: an ID named in a Linear comment or a pull request discussion before the merge may go
+stale.
+Affects: REPO-009, REPO-025

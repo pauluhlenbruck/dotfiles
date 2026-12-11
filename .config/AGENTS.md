@@ -28,7 +28,7 @@
 - The spec leads: a change in intended behavior updates the spec rule first, then the code.
 - Never edit or delete a spec rule to make it match the code without the user's explicit approval.
 - A new tracked file must fall in a spec Scope: extend a Scope or add a spec file (and its row in `spec/README.md`). If the allowlist `~/.config/dotfiles/gitignore` does not open its place yet, open it there under a block comment (REPO-016, REPO-018).
-- Spec rules are present tense, testable, and free of rationale. Rationale goes to `decisions.md` and is linked from the rule. Rule and decision IDs are never renumbered or reused.
+- Spec rules are present tense, testable, and free of rationale. Rationale goes to `decisions.md` and is linked from the rule. Rule and decision IDs are never renumbered or reused once on `main`; a branch renumbers its own clashing IDs before the merge (REPO-025).
 - Commit messages name the rule IDs they implement or change, e.g. `bash: lazy-load completion (SHELL-011)`.
 - Every commit message has a line `Closes DEV-N` (finishes the issue) or `Part of DEV-N` (advances it) (REPO-020); the `commit-msg` hook rejects it otherwise (REPO-021). Never bypass the hook with `--no-verify`: that escape is the user's.
 - Update the README when user-facing usage changes.

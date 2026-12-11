@@ -28,7 +28,7 @@ Every tracked file falls in exactly one Scope.
   crosses `/`.
 - Rules: `- **PREFIX-NNN** <statement>`. One testable statement each, present tense. A plain
   statement means MUST; MUST NOT and MAY are written out.
-- IDs are never renumbered or reused. A rule that no longer applies is deleted; git history
+- IDs are never renumbered or reused once on `main`; a branch's new IDs follow REPO-025. A rule that no longer applies is deleted; git history
   keeps it.
 - Contracts and invariants (paths, entry points, load order, idempotency, platforms, what is
   never tracked), not a restatement of a line of code.

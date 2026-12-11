@@ -19,7 +19,8 @@ reported). These are the steps. In a non-interactive shell, `dotfiles` is
    Scopes to spec files.
 3. A change in intended behavior: update the spec rule first, with the user's approval when an
    existing rule changes. A new rule gets the next free ID of its Prefix; a reason goes to
-   `~/.config/dotfiles/decisions.md` as the next `D-NNN`, linked `(→ D-NNN)`.
+   `~/.config/dotfiles/decisions.md` as the next `D-NNN`, linked `(→ D-NNN)`. On a branch,
+   count from its base; step 3.4 fixes clashes before the merge (REPO-025).
 4. A new tracked file must fall in a Scope (extend one, or add a spec file and its row in
    `spec/README.md`), be portable, and hold no secrets (REPO-003, REPO-004, REPO-005). If
    the allowlist `~/.config/dotfiles/gitignore` does not open its place yet, open it there:
@@ -55,3 +56,10 @@ Commit only when the user asks.
    Every commit has a line `Closes DEV-N` (finishes the issue from step 1.0) or
    `Part of DEV-N` (advances it) (REPO-020); the `commit-msg` hook rejects it otherwise
    (REPO-021). Never pass `--no-verify`: that escape is the user's.
+4. Before a pull request merges (`worktree` issues): rebase the branch on `main`, then run
+   `check` in the worktree. For each `ids:` failure on an ID the branch added, renumber the
+   branch's ID to the next free one on `main`, with every reference to it in the branch
+   (spec, `decisions.md`, `Affects:` lines, skills, diagrams), and commit. Never renumber an
+   ID that came from `main` (REPO-025). Re-render the diagrams and re-lock `mise.lock` if the
+   rebase conflicted there. Run `check` again; then make sure the pull request title names
+   the final IDs (REPO-024).

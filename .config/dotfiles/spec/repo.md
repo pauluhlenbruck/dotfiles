@@ -35,8 +35,9 @@ Prefix: `REPO`
   holds. (→ D-007, D-011, D-014, D-017)
 - **REPO-008** Every tracked file falls in exactly one spec Scope; every Scope glob matches at
   least one tracked file.
-- **REPO-009** Rule IDs are unique across the spec, use their file's Prefix, and every
-  `(→ D-NNN)` names an entry in `decisions.md`.
+- **REPO-009** Rule IDs are unique across the spec and use their file's Prefix; decision IDs
+  (`## D-NNN` headings) are unique in `decisions.md`; every `(→ D-NNN)` names an entry in
+  `decisions.md`. (→ D-022)
 - **REPO-010** `~/.config/dotfiles/check` checks REPO-008 and REPO-009, runs every `Check:`
   line, prints one line per finding and exits 1 if any fails. Given a spec file name
   (`agents` or `agents.md`), it runs only that file's `Check:` lines; REPO-008 and REPO-009
@@ -96,3 +97,8 @@ Prefix: `REPO`
 - **REPO-024** A pull request is squash-merged. Its title follows the commit format
   (`<component>: <what> (<RULE-IDs>)`) and its description has the REPO-020 line; together
   they are the commit message on `main`. (→ D-020)
+- **REPO-025** A new rule takes the next free ID of its Prefix, and a new decision the next
+  free `D-NNN`, counted on the branch's base. Before a pull request merges, its branch is
+  rebased on `main` and `check` runs; an ID that `main` has taken since is renumbered to the
+  next free one on `main`, together with every reference to it in the branch and the pull
+  request title. IDs on `main` are never renumbered or reused. (→ D-022)

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Mechanical gate of the dotfiles (spec: ~/.config/dotfiles/spec/, REPO-010).
 # Checks that every tracked file falls in exactly one spec Scope and every Scope glob matches
-# a tracked file (REPO-008), that rule IDs are unique and use their file's Prefix, and that
-# every (→ D-NNN) exists in decisions.md (REPO-009). Then runs the `Check:` lines from the root
+# a tracked file (REPO-008), that rule IDs are unique and use their file's Prefix, that
+# decision IDs are unique and every (→ D-NNN) exists in decisions.md (REPO-009). Then runs the `Check:` lines from the root
 # with bash -c: every spec file's, or only those of the spec file named.
 # The root is the checkout this script lies in, two folders above it (D-021): $HOME with the
 # bare repo ~/.dotfiles, or a worktree or clone with its own git dir. Outside $HOME a
@@ -130,6 +130,10 @@ for spec in "${spec_files[@]}"; do
     grep -q "^## ${ref} " "${DECISIONS}" || fail "decisions: ${ref} (in ${name}) is not in decisions.md"
   done < <(grep '→' "${spec}" | grep -oE 'D-[0-9]{3}' | sort -u || true)
 done
+
+while read -r dup; do
+  fail "ids: ${dup} is in decisions.md more than once"
+done < <(sed -nE 's/^## (D-[0-9]{3}) .*/\1/p' "${DECISIONS}" | sort | uniq -d)
 
 # Check: lines.
 if ((run_checks)); then
