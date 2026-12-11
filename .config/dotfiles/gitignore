@@ -1,0 +1,31 @@
+# Allowlist of the dotfiles repo (REPO-002, REPO-016). The bare repo's core.excludesFile.
+# Everything under $HOME is ignored; the lines below open what may be tracked.
+# A folder is opened whole only if nothing but the dotfiles writes to it; anywhere else,
+# open single files. One machine's exceptions go in ~/.dotfiles/info/exclude (untracked).
+
+/*
+
+# Top level
+!/.bash_profile
+!/.bashrc
+!/.github/
+
+# ~/.config
+!/.config/
+/.config/*
+!/.config/AGENTS.md
+!/.config/agents/
+!/.config/bash/
+!/.config/claude/
+!/.config/dev-templates/
+!/.config/dotfiles/
+!/.config/git/
+!/.config/herdr/
+!/.config/mise/
+!/.config/nvim/
+!/.config/readline/
+!/.config/tmux/
+
+# Machine-specific files, anywhere (REPO-004)
+*.local
+*.local.*

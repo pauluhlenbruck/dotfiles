@@ -50,12 +50,14 @@ every tracked file.
 | Terminal multiplexers | `.config/tmux/`, `.config/herdr/` | One config folder per multiplexer |
 | Coding agents | `.config/agents/`, `.config/claude/` | Global agent instructions and skills (`dotfiles-change`, `dotfiles-drift`); Claude Code user dir (`CLAUDE_CONFIG_DIR`), which links each skill from `skills/` and whose `.gitignore` allowlists config and those links and keeps state and credentials out |
 | Project templates | `.config/dev-templates/` | One folder per language: `setup-project.sh` sets up a new project with pins, configs, tasks, agent hooks and CI. Lint and format configs exist only per project |
-| Repository docs | `.config/AGENTS.md`, `.github/README.md`, `.config/dotfiles/` | Agent workflow for this repo; this README; the spec, the decisions log, the diagrams and the `check` script |
+| Repository docs | `.config/AGENTS.md`, `.github/README.md`, `.config/dotfiles/` | Agent workflow for this repo; this README; the spec, the decisions log, the diagrams, the `check` script and the allowlist of what may be tracked |
 
 ### Per-machine differences
 
 Put what is true of one machine only in untracked `*.local` files: today
-`~/.bashrc.local` and `~/.config/git/config.local` (identity, credential helpers). For a
+`~/.bashrc.local` and `~/.config/git/config.local` (identity, credential helpers). Files named
+`*.local` or `*.local.*` never show in `dotfiles status`. To hide another file on one machine
+only, add it to `~/.dotfiles/info/exclude`. For a
 difference the tracked files should carry, use the tool's own conditionals, such as git
 `includeIf` or a `uname` check in `.bashrc`.
 
@@ -82,7 +84,7 @@ Install them before the first nvim start: plugin builds run only on install.
 ```sh
 git clone --bare https://github.com/pauluhlenbruck/dotfiles.git "$HOME/.dotfiles"
 alias dotfiles='/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME'
-dotfiles config status.showUntrackedFiles no
+dotfiles config core.excludesFile '~/.config/dotfiles/gitignore'  # allowlist of what may be tracked
 dotfiles config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'  # bare clones lack it
 dotfiles config core.hooksPath '~/.config/dotfiles/hooks'  # mise install after every pull
 dotfiles checkout
@@ -146,6 +148,8 @@ time) and that toolchain. A new Rust project starts with
 
 - Add files by explicit path only: `dotfiles add <file>`. Never `dotfiles add .` or `-A`.
   Check a file is portable before adding it.
+- `dotfiles status` lists untracked files in tracked folders: add them or delete them. A file
+  in a new folder needs a line in `~/.config/dotfiles/gitignore` first.
 - `dotfiles pull` runs `mise install` through the hooks.
 - Upgrade tools: `mise up`, then `mise lock -g -p linux-x64,linux-arm64` and
   `~/.config/dev-templates/common/check-pins.sh` (update the CI workflow templates if it fails); raise

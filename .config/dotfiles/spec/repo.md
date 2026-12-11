@@ -7,9 +7,11 @@ Prefix: `REPO`
   tracked at its real path; there is no install or symlink step. Symlinks are tracked as
   symlinks. (→ D-010)
   Check: `test "$(/usr/bin/git --git-dir="$HOME/.dotfiles" config --get core.bare)" = true`
-- **REPO-002** Only files listed by `ls-files` are managed. Untracked files are hidden from
-  `status` (`status.showUntrackedFiles=no`).
-  Check: `test "$($DOTFILES_GIT config --get status.showUntrackedFiles)" = no`
+- **REPO-002** Only files listed by `ls-files` are managed. The bare repo's own config sets
+  `core.excludesFile` to `~/.config/dotfiles/gitignore`, an allowlist that ignores everything
+  under `$HOME` except what it opens; `status` shows untracked files in what it opens
+  (`status.showUntrackedFiles` is unset or `normal`). (→ D-015)
+  Check: `test "$($DOTFILES_GIT config --local --get core.excludesFile)" = '~/.config/dotfiles/gitignore' && [[ "$($DOTFILES_GIT config --get status.showUntrackedFiles)" =~ ^(normal)?$ ]]`
 - **REPO-003** Every tracked file works on any Linux or Unix machine. Files true of one machine
   only (desktop and OS configs such as Omarchy, Hyprland, GTK, systemd units) are not tracked.
   (→ D-001)
@@ -57,3 +59,9 @@ Prefix: `REPO`
   when an SVG is missing, extra or differs from its source's rendering, and 2 when `d2` is
   missing. (→ D-014)
   Check: `.config/dotfiles/diagrams/render --check`
+- **REPO-016** The allowlist opens a whole folder only if nothing but the dotfiles writes to
+  it, and single files anywhere else. It ignores `*.local` and `*.local.*` everywhere. One
+  machine's exceptions go in the untracked `~/.dotfiles/info/exclude`. (→ D-015)
+  Check: `grep -qx '\*\.local' .config/dotfiles/gitignore && grep -qx '\*\.local\.\*' .config/dotfiles/gitignore`
+- **REPO-017** No tracked file is ignored, and `status` lists no untracked file.
+  Check: `test -z "$($DOTFILES_GIT ls-files -ci --exclude-standard)" && ! $DOTFILES_GIT status --porcelain | grep -q '^??'`

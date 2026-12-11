@@ -106,3 +106,15 @@ job) nor checkable rules (the spec's). Text sources diff and review like code, a
 in `check` catches a stale SVG. D2 is a single binary from mise; mermaid-cli would need a
 headless browser.
 Affects: REPO-007, REPO-014, REPO-015
+
+## D-015 · 2026-12-11 · An allowlist instead of hiding untracked files
+The bare repo's `core.excludesFile` is a tracked allowlist: it ignores all of `$HOME`, opens
+whole folders that only the dotfiles write to and single files elsewhere, and ignores
+`*.local` and `*.local.*` everywhere. `status` shows untracked files again. One machine's
+stray files go in the untracked `info/exclude`.
+Why: with `showUntrackedFiles=no`, a new file in a tracked folder that was never added was
+invisible. Opening only folders the dotfiles own keeps what `status` shows meaningful; the
+`.local` patterns match the names git, mise and Claude Code already use for machine-specific
+files, so they need no ignore line of their own. The allowlist replaces git's global ignore for
+this repo only; project repos keep `~/.config/git/ignore`.
+Affects: REPO-002, REPO-016, REPO-017
