@@ -173,3 +173,25 @@ and ad-hoc findings still have no procedure).
 Costs: one more skill description loaded in every session; a stray `skills/dotfiles-*` entry
 would be tracked without a spec change.
 Affects: AGENT-003, AGENT-009
+
+## D-020 · 2026-12-11 · Worktrees and pull requests; lanes for what a worktree can't hold
+Each issue is built on its own branch in a git worktree outside `$HOME` and squash-merged
+into `main` through a GitHub pull request; `$HOME` keeps `main` checked out, so a merge and
+pull is the deploy. Issues a worktree can't hold carry a `lane` label in Linear (`live`,
+`fresh-machine`) and are committed to `main` in `$HOME`, one at a time. Until DEV-20 (the
+switchover) is merged, all work still commits to `main`.
+Why: the bare repo's only working tree is the live `$HOME`, so there is one shared index and
+every edit goes live at once; parallel work needs separate checkouts. Some paths are only
+read from `$HOME`, so a branch's copy never takes effect: the bare repo's `core.hooksPath`
+and `core.excludesFile` name the live hooks and allowlist; `CLAUDE.md` imports the agent
+instructions by an absolute path and agents run the live skills and settings; mise has one
+shared install directory (`~/.local/share/mise`), so an upgrade changes every worktree's
+tools. Settings in external services (Linear, GitHub) have no files to branch. The mise
+bootstrap can only be tested on a machine without mise. When an issue touches several lanes,
+the most restrictive wins. Squash: every commit on `main` is a pull request head that passed
+`check`, and `main` reads as one commit per issue.
+Rejected: rebase-merge (keeps hook-checked messages, but commits between pull request heads
+never ran `check`); merge commits (history no longer linear).
+Costs: GitHub writes the squash commit, so the `commit-msg` hook never sees its message; the
+pull request title and description must carry it. `live` issues stay serial.
+Affects: REPO-019, REPO-022, REPO-023, REPO-024, AGENT-005, AGENT-009

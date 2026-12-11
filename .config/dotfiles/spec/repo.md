@@ -68,9 +68,10 @@ Prefix: `REPO`
   is tracked; the README links it and does not list tracked paths. (→ D-016)
   Check: `awk 'NF && !seen && !/^#/ {print FILENAME":"FNR": block does not start with a comment: "$0; bad=1} {seen=NF>0} END {exit bad}' .config/dotfiles/gitignore`
 - **REPO-019** Open work (planned changes, untested paths, ideas) lives as issues in the Linear
-  team `DEV`, labeled `dotfiles` and with the lowercase Prefix of each spec file it concerns
-  (`mise`, `agent`, ...). No tracked file holds a TODO or open-questions list. The GitHub
-  repository has issues turned off. (→ D-017)
+  team `DEV`, labeled `dotfiles`, the lowercase Prefix of each spec file it concerns
+  (`mise`, `agent`, ...), and exactly one label of the group `lane` (REPO-022). No tracked
+  file holds a TODO or open-questions list. The GitHub repository has issues turned off.
+  (→ D-017, D-020)
   Check: `! grep -qiE '^#+ *(open|todo)\b' .github/README.md`
 - **REPO-020** Every commit message has a line `Closes DEV-N` (the commit finishes issue N of
   team `DEV`) or `Part of DEV-N` (it advances it). The user MAY commit without one by
@@ -78,3 +79,17 @@ Prefix: `REPO`
 - **REPO-021** The `commit-msg` hook in `~/.config/dotfiles/hooks/` rejects a message without a
   REPO-020 line and says what to add. (→ D-018)
   Check: `h=.config/dotfiles/hooks/commit-msg; d=$(mktemp -d); printf 'x\n' >$d/a; printf 'x\n\nPart of DEV-1\n' >$d/b; ! $h $d/a 2>/dev/null && $h $d/b; r=$?; rm -r $d; exit $r`
+- **REPO-022** An issue's lane is `fresh-machine` if it touches `.config/mise/bootstrap.sh` or
+  can only be tested on a clean machine (container or VM). Otherwise it is `live` if what it
+  changes is only read from `$HOME` or has no file to branch, so a worktree can't hold it:
+  `.config/dotfiles/hooks/**`, `.config/dotfiles/gitignore`, `.config/agents/**`,
+  `.config/claude/**`, `.config/mise/**`, or settings in an external service (Linear, GitHub).
+  Otherwise it is `worktree`. (→ D-020)
+- **REPO-023** `$HOME` has `main` checked out. A `worktree` issue is built on its own branch,
+  named by Linear's `gitBranchName`, in a git worktree outside `$HOME`, and reaches `main` only
+  through a GitHub pull request. `live` and `fresh-machine` issues are committed to `main` in
+  `$HOME`, one at a time. (→ D-020)
+  Check: `test "$($DOTFILES_GIT symbolic-ref --short HEAD)" = main`
+- **REPO-024** A pull request is squash-merged. Its title follows the commit format
+  (`<component>: <what> (<RULE-IDs>)`) and its description has the REPO-020 line; together
+  they are the commit message on `main`. (→ D-020)

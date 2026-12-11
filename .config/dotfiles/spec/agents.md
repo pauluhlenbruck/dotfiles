@@ -22,8 +22,9 @@ Prefix: `AGENT`
   rule as OK, Missing, Violated or Vague with evidence, and lists behavior no rule describes as
   Uncovered, per Scope. It reports and never edits. For every row that is not OK, it offers to
   file a `DEV` issue through the `dotfiles-issue` skill, whether the work is done now or later.
-  (→ D-012)
-  Check: `grep -q 'every row that is not OK' .config/agents/skills/dotfiles-drift/SKILL.md`
+  With a Linear connection, it also lists each open `dotfiles` issue without exactly one `lane`
+  label as Missing. (→ D-012, D-020)
+  Check: `f=.config/agents/skills/dotfiles-drift/SKILL.md; grep -q 'every row that is not OK' $f && grep -q 'lane' $f`
 - **AGENT-006** Skills live in `~/.config/agents/skills/<name>/`. For each one,
   `~/.config/claude/skills/<name>` is a tracked relative symlink to
   `../../agents/skills/<name>`. (→ D-010)
@@ -40,9 +41,10 @@ Prefix: `AGENT`
 - **AGENT-009** The `dotfiles-issue` skill holds the steps for finding or proposing the `DEV`
   issue for a dotfiles change or for open work found along the way: it looks for an open
   `dotfiles` issue that covers it; it labels a new one `dotfiles` plus the lowercase Prefix of
-  each spec file it concerns and reports such a label missing in `DEV` as drift; it writes a
+  each spec file it concerns and reports such a label missing in `DEV` as drift; it gives it
+  exactly one `lane` label by REPO-022, which the user may override; it writes a
   short body for people with agent detail in a collapsible "Agent notes" section; it creates
   the issue only after the user agrees; without a Linear connection it stops and asks.
   `~/.config/AGENTS.md`, `dotfiles-change` and `dotfiles-drift` point to it for these steps.
-  (→ D-019)
-  Check: `test -f .config/agents/skills/dotfiles-issue/SKILL.md && for f in .config/AGENTS.md .config/agents/skills/dotfiles-change/SKILL.md .config/agents/skills/dotfiles-drift/SKILL.md; do grep -q 'dotfiles-issue' "$f" || exit 1; done`
+  (→ D-019, D-020)
+  Check: `grep -q 'REPO-022' .config/agents/skills/dotfiles-issue/SKILL.md && for f in .config/AGENTS.md .config/agents/skills/dotfiles-change/SKILL.md .config/agents/skills/dotfiles-drift/SKILL.md; do grep -q 'dotfiles-issue' "$f" || exit 1; done`

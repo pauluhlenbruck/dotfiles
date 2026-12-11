@@ -1,6 +1,6 @@
 ---
 name: dotfiles-issue
-description: Find or propose the Linear issue (team DEV, label dotfiles) for a dotfiles change or for open work found while working: duplicate check, labels from the spec Prefixes, body, creation only after the user agrees. Use before editing a tracked dotfile (dotfiles-change step 1.0), when a drift report has rows to defer, or when open work turns up mid-task.
+description: Find or propose the Linear issue (team DEV, label dotfiles) for a dotfiles change or for open work found while working: duplicate check, labels from the spec Prefixes and the lane, body, creation only after the user agrees. Use before editing a tracked dotfile (dotfiles-change step 1.0), when a drift report has rows to defer, or when open work turns up mid-task.
 allowed-tools: mcp__claude_ai_Linear__list_issues, mcp__claude_ai_Linear__list_issue_labels, mcp__claude_ai_Linear__get_issue
 ---
 
@@ -31,6 +31,10 @@ Without one, stop and ask the user to connect it. Never skip this step silently.
 3. List the labels of team `DEV`. A Prefix without its label is drift: report it, and offer
    to create the label (description `Dotfiles spec area <PREFIX> (spec/<file>.md)`) only with
    the user's agreement. Never drop a label silently because it is missing.
+4. Lane: exactly one label of the group `lane`, from the paths the work touches
+   (REPO-022 in `~/.config/dotfiles/spec/repo.md`). Several lanes: the most restrictive wins,
+   `fresh-machine` over `live` over `worktree`. Name the paths that decided it; the user may
+   override the lane.
 
 ## 3. Proposal
 
@@ -38,7 +42,8 @@ Show the user the proposal before creating anything:
 
 - **Team:** `DEV`
 - **Title:** short, imperative, e.g. `Add a skill for proposing dotfiles issues`.
-- **Labels:** from step 2, each with the spec file or rule that brings it in.
+- **Labels:** from step 2, each with the spec file or rule that brings it in, and the lane
+  with the paths that decided it.
 - **Body:** for people. Short sentences, one term per concept: what is wrong or missing and
   what done looks like. Agent detail (files, rule IDs, plan, open questions) goes in a
   collapsible section at the end:
