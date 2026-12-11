@@ -36,11 +36,19 @@ finishes it with a pull request (REPO-023, REPO-024).
 
 ## 2. Finish
 
-After the issue's pull request is merged:
+After the user merges the issue's pull request (agents never merge), from `$HOME`, not from
+the issue's own session, which `finish` closes (AGENT-013):
 
-1. Run `~/.config/dotfiles/worktree finish '<gitBranchName>'`. It refuses unless GitHub
-   reports the pull request merged; it then closes the herdr workspace (and the Claude Code
-   session in it), and removes the worktree, its branch and empty folders under `~/wt`.
-2. `--force` finishes without a merged pull request and drops uncommitted changes in the
-   worktree. Use it only when the user asks, e.g. for an abandoned issue.
-3. If it fails on uncommitted changes, report them; do not add `--force` yourself.
+1. Deploy: `dotfiles pull --ff-only` in `$HOME` (the hooks run `mise install`). If it refuses
+   because `$HOME`'s `main` has unpushed commits, report that; do not merge or rebase `main`
+   yourself.
+2. Run `~/.config/dotfiles/check` in `$HOME`. Fix or report every `FAIL`.
+3. Check in Linear that the issue is Done (the merged pull request sets it, REPO-027);
+   report it if not, and leave the status alone (AGENT-010).
+4. Clean up: `~/.config/dotfiles/worktree finish '<gitBranchName>'`. It refuses unless
+   GitHub reports the pull request merged; it then closes the herdr workspace (and the
+   Claude Code session in it), and removes the worktree, its branch and empty folders under
+   `~/wt`.
+   - `--force` finishes without a merged pull request and drops uncommitted changes in the
+     worktree. Use it only when the user asks, e.g. for an abandoned issue.
+   - If it fails on uncommitted changes, report them; do not add `--force` yourself.

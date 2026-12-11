@@ -9,6 +9,7 @@
 - This config is version-controlled with a bare git repo at `~/.dotfiles` (work tree: `$HOME`). `~/.config` itself is not a git repository.
 - Use the `dotfiles` alias (defined in `~/.config/bash/aliases.bash`) for all git operations on the dotfiles: `/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME`. For example, `dotfiles status`, `dotfiles add <file>`, `dotfiles commit`. In non-interactive shells the alias is undefined: use the full command.
 - Never `dotfiles add -A`, `dotfiles add .` or `dotfiles commit -a`: they would sweep in all of `$HOME`. Stage explicit paths only.
+- A `worktree` issue is worked and committed in its own worktree (`~/wt/<gitBranchName>`) with that checkout's own `git`, on the issue's branch; `live` and `fresh-machine` issues are committed to `main` in `$HOME` (REPO-023). In a worktree, the user's request to commit also covers the rebase, `check`, pushing the branch and opening its pull request; never push to `main` from a worktree, and never merge a pull request (AGENT-013).
 - Only tracked files (`dotfiles ls-files`) are in scope. Before tracking a new file, check that it is portable and holds no secrets (REPO-003, REPO-004, REPO-005).
 
 ### Sources of truth

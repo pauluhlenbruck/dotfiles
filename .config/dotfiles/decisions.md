@@ -320,3 +320,24 @@ an enforced limit on parallel issues (no need yet).
 Costs: the first Claude start in a worktree of `~/.dotfiles` asks whether to trust the repo's
 worktrees, and the user answers that once by hand. `start` needs a running herdr session.
 Affects: REPO-014, REPO-023, REPO-024, REPO-028, AGENT-012
+
+## D-027 · 2026-12-11 · A request to commit a worktree issue opens its pull request
+In a `worktree` issue, the user's request to commit covers the whole way to a pull request:
+commit on the issue's branch, rebase on `origin/main`, `check`, push the branch, open the pull
+request. The user reviews and merges it; agents never merge and never push to `main` from a
+worktree. After the merge, `$HOME` pulls `main` fast-forward only and runs `check`, then
+`worktree finish` removes the worktree. `live` and `fresh-machine` issues keep committing to
+`main` from `$HOME`. This ends the interim of D-020: `worktree` issues no longer commit to
+`main`.
+Why: nothing reaches `$HOME` before the user merges, so the pull request is the review point,
+and asking a second time before the push adds a stop without adding a check. Rebasing on
+`origin/main`, not the local `main`, tests the branch against what the merge will meet.
+Fast-forward only keeps `$HOME`'s `main` identical to GitHub's and fails loudly when `$HOME`
+holds unpushed commits.
+Rejected: asking again before the push and the pull request; holding `live` commits while an
+open pull request touches the same Scope (the rebase and `check` before the merge catch
+overlaps, REPO-025); branch protection on `main` (it would block `live` commits unless admins
+bypass it, and `check` can't test it).
+Costs: a branch pushed to the public repo is visible before review. A `$HOME` with unpushed
+`live` commits must push them before it can pull a merge.
+Affects: AGENT-013

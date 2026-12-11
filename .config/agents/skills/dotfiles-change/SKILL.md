@@ -8,7 +8,9 @@ allowed-tools: Bash(~/.config/dotfiles/check *)
 
 The rules are in `~/.config/AGENTS.md` (spec leads, never bend a rule to the code, drift is
 reported). These are the steps. In a non-interactive shell, `dotfiles` is
-`/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME`.
+`/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME`. A `worktree` issue is worked in its
+own worktree (`~/wt/<gitBranchName>`, started by the `dotfiles-worktree` skill): there, every
+path below means that checkout's file, and git is the checkout's own `git` (AGENT-013).
 
 ## 1. Before editing
 
@@ -31,9 +33,10 @@ reported). These are the steps. In a non-interactive shell, `dotfiles` is
 
 ## 2. After editing
 
-1. Run `~/.config/dotfiles/check`. Fix or report every `FAIL`. To re-check one Scope after a
-   fix, `~/.config/dotfiles/check <spec>` (e.g. `agents`) runs only that spec file's
-   `Check:` lines.
+1. Run `~/.config/dotfiles/check` (in a worktree: its own `.config/dotfiles/check`, which
+   prints `live` for the checks only `$HOME` can run). Fix or report every `FAIL`. To
+   re-check one Scope after a fix, `check <spec>` (e.g. `agents`) runs only that spec
+   file's `Check:` lines.
 2. Run the slow checks that apply:
    - `mise/config.toml` or `mise.lock` changed: `mise install`, then
      `mise lock -g -p linux-x64,linux-arm64` twice; the second run leaves `mise.lock`
@@ -49,23 +52,45 @@ reported). These are the steps. In a non-interactive shell, `dotfiles` is
 
 ## 3. Committing
 
-Commit only when the user asks.
+Commit only when the user asks. Where you commit depends on the issue's lane (REPO-023):
 
-1. Stage explicit paths: `dotfiles add <path>...`. Never `add -A`, `add .` or `commit -a`.
-2. `dotfiles status` and `dotfiles diff --cached`: only the intended files are staged.
+- `live`, `fresh-machine`: in `$HOME`, on `main`, with the `dotfiles` alias.
+- `worktree`: in the issue's worktree (`~/wt/<gitBranchName>`), on the issue's branch, with
+  that checkout's own `git` (run from its root; the `dotfiles` alias would act on `$HOME`).
+  The user's request to commit also covers steps 4 to 6: rebase, push and the pull request
+  (AGENT-013). Never push to `main` from a worktree, and never merge a pull request: the
+  user merges.
+
+1. Stage explicit paths: `dotfiles add <path>...` (in a worktree: `git add <path>...`). Never
+   `add -A`, `add .` or `commit -a`.
+2. `status` and `diff --cached`: only the intended files are staged.
 3. Commit message: `<component>: <what changed> (<RULE-IDs>)`, e.g.
    `bash: lazy-load completion (SHELL-011)`, naming every rule implemented or changed.
    Every commit has a line `Closes DEV-N` (finishes the issue from step 1.0) or
    `Part of DEV-N` (advances it) (REPO-020); the `commit-msg` hook rejects it otherwise
    (REPO-021). Never pass `--no-verify`: that escape is the user's.
-4. Before a pull request merges (`worktree` issues): rebase the branch on `main`, then run
-   `check` in the worktree. For each `ids:` failure on an ID the branch added, renumber the
-   branch's ID to the next free one on `main`, with every reference to it in the branch
-   (spec, `decisions.md`, `Affects:` lines, skills, diagrams), and commit. Never renumber an
-   ID that came from `main` (REPO-025). Re-render the diagrams and re-lock `mise.lock` if the
-   rebase conflicted there. Run `check` again; then make sure the pull request title names
-   the final IDs (REPO-024). When you open the pull request, you may set the issue to In
-   Review.
+
+`live` and `fresh-machine` issues end here; push `main` when the user asks. `worktree`
+issues go on:
+
+4. Rebase and check: `git fetch origin`, `git rebase origin/main`, then run the worktree's
+   own `.config/dotfiles/check` (exit 3, only `live` lines not run, is fine). For each `ids:`
+   failure on an ID the branch added, renumber the branch's ID to the next free one on
+   `origin/main`, with every reference to it in the branch (spec, `decisions.md`, `Affects:`
+   lines, skills, diagrams), and commit. Never renumber an ID that came from `main`
+   (REPO-025). Re-render the diagrams and re-lock `mise.lock` if the rebase conflicted there.
+   Run `check` again until nothing fails.
+5. Push the branch: `git push -u origin <branch>` (force-with-lease after a rebase of an
+   already pushed branch).
+6. Open the pull request: `gh pr create --base main --title '<title>' --body-file <file>`.
+   The title is the commit format with the final IDs (REPO-024); the body says in a few
+   lines what changed and ends with `Closes DEV-N` (plus any attribution line your
+   instructions require). Name other issues in it only on purpose: Linear links every issue
+   a pull request names. Set the issue to In Review (AGENT-010), and give the user the pull
+   request's URL.
+7. After the user merges it: the deploy and cleanup are steps of the `dotfiles-worktree`
+   skill (pull in `$HOME`, `check`, `worktree finish`). This session runs in the workspace
+   that `finish` closes, so they run from `$HOME`, not from here.
 
 ## 4. Finishing the issue
 

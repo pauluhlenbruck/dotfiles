@@ -71,3 +71,12 @@ Prefix: `AGENT`
   `worktree finish`. It never answers a dialog in the started session for the user.
   `~/.config/AGENTS.md` points to it. Without a Linear connection it stops and asks. (→ D-026)
   Check: `f=.config/agents/skills/dotfiles-worktree/SKILL.md; grep -q 'worktree start' $f && grep -q 'worktree finish' $f && grep -q 'lane' $f && grep -q 'dotfiles-worktree' .config/AGENTS.md`
+- **AGENT-013** In a `worktree` issue's worktree, an agent uses that checkout's own `git`, not
+  the `dotfiles` alias, stages by explicit path and commits only on the issue's branch. The
+  user's request to commit there also covers rebasing the branch on `origin/main`, running the
+  worktree's `check` (exit 0 or 3), pushing the branch and opening its pull request with
+  `gh pr create` (REPO-024). An agent never pushes to `main` from a worktree and never merges a
+  pull request. After the user merges it, `$HOME` pulls `main` (`--ff-only`), `check` runs
+  there, and then `worktree finish` cleans up. `dotfiles-change` and `dotfiles-worktree` hold
+  these steps. (→ D-027)
+  Check: `c=.config/agents/skills/dotfiles-change/SKILL.md; w=.config/agents/skills/dotfiles-worktree/SKILL.md; grep -q 'gh pr create' $c && grep -q 'origin/main' $c && grep -q 'never merge' $c && grep -q 'pull --ff-only' $w`
