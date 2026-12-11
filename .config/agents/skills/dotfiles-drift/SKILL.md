@@ -36,14 +36,18 @@ Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracke
    **Uncovered** and the action "propose a rule, or removal of the code".
 5. **Linear.** If the agent has a Linear connection, list the labels of team `DEV`: each spec
    Prefix without a lowercase label of the same name is a row with status **Missing**. Without
-   a connection, say this step was skipped. In the report, offer to file a `dotfiles` issue in
-   `DEV` for rows the user wants to defer; the `dotfiles-issue` skill has the steps.
-6. **Decisions.** Read `~/.config/dotfiles/decisions.md` only for rules that link one, or if a
+   a connection, say this step was skipped.
+6. **Issues.** Every change needs a `DEV` issue (AGENT-008), so offer to file one for every row
+   that is not OK, whether the user fixes it now or later. Rows that share one fix become one
+   issue. Filing happens only after the report, when the user asks; the `dotfiles-issue` skill
+   has the steps.
+7. **Decisions.** Read `~/.config/dotfiles/decisions.md` only for rules that link one, or if a
    proposed action depends on why a rule exists.
 
 ## Report
 
 One Markdown table, columns **Rule or file · Status · Evidence · Proposed action**. Group rows
 by spec file; list OK rules in one line per spec file (`OK: SHELL-001, SHELL-002, ...`) instead
-of one row each, so the table shows what needs attention. End with the counts per status and
-the exit code of `check`.
+of one row each, so the table shows what needs attention. End with the counts per status, the
+exit code of `check`, and an offer to file an issue for every row that is not OK, naming the
+rows that would share one.

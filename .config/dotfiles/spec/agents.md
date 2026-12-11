@@ -20,7 +20,10 @@ Prefix: `AGENT`
   Check: `jq -e '.env.DISABLE_AUTOUPDATER == "1" and (has("hooks") | not)' .config/claude/settings.json >/dev/null`
 - **AGENT-005** The `dotfiles-drift` skill runs `~/.config/dotfiles/check`, then reports each
   rule as OK, Missing, Violated or Vague with evidence, and lists behavior no rule describes as
-  Uncovered, per Scope. It reports and never edits. (→ D-012)
+  Uncovered, per Scope. It reports and never edits. For every row that is not OK, it offers to
+  file a `DEV` issue through the `dotfiles-issue` skill, whether the work is done now or later.
+  (→ D-012)
+  Check: `grep -q 'every row that is not OK' .config/agents/skills/dotfiles-drift/SKILL.md`
 - **AGENT-006** Skills live in `~/.config/agents/skills/<name>/`. For each one,
   `~/.config/claude/skills/<name>` is a tracked relative symlink to
   `../../agents/skills/<name>`. (→ D-010)
