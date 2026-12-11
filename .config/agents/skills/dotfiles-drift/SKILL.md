@@ -34,7 +34,11 @@ Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracke
    describes (code ahead of spec): entry points, load order, side effects, paths other files
    depend on, what is never tracked. Not every line of code. Each becomes a row with status
    **Uncovered** and the action "propose a rule, or removal of the code".
-5. **Decisions.** Read `~/.config/dotfiles/decisions.md` only for rules that link one, or if a
+5. **Linear.** If the agent has a Linear connection, list the labels of team `DEV`: each spec
+   Prefix without a lowercase label of the same name is a row with status **Missing**. Without
+   a connection, say this step was skipped. In the report, offer to file a `dotfiles` issue in
+   `DEV` for Missing rows the user wants to defer.
+6. **Decisions.** Read `~/.config/dotfiles/decisions.md` only for rules that link one, or if a
    proposed action depends on why a rule exists.
 
 ## Report

@@ -17,6 +17,13 @@
 - `~/.config/dotfiles/decisions.md`: why. Read it only when a rule links `(→ D-NNN)` or when asked why.
 - `~/.github/README.md`: how to use. User-facing only; never copy spec rules into it.
 - `~/.config/dotfiles/diagrams/`: how it fits together, for people. D2 sources (`*.d2`) with their rendered SVGs; edit a source, then run `diagrams/render` (REPO-015). Where a diagram and the spec disagree, the spec holds.
+- Linear, team `DEV`, label `dotfiles`: what is still to do (REPO-019). Never in a tracked file.
+
+### Open work
+- Linear is reached through the agent's Linear MCP connection (`https://mcp.linear.app/mcp`). If the agent has none, say so and ask the user to connect it; never skip this silently.
+- Before dotfiles work, list the open `dotfiles` issues in team `DEV` that touch the task.
+- Open work found while working: propose an issue (short title, labels `dotfiles` plus the lowercase Prefix of each spec file it concerns, a short body for people). Create it only after the user agrees.
+- A spec Prefix without a matching label in `DEV` is drift: report it.
 
 ### Rules for changes
 - The spec leads: a change in intended behavior updates the spec rule first, then the code.
@@ -24,6 +31,7 @@
 - A new tracked file must fall in a spec Scope: extend a Scope or add a spec file (and its row in `spec/README.md`). If the allowlist `~/.config/dotfiles/gitignore` does not open its place yet, open it there under a block comment (REPO-016, REPO-018).
 - Spec rules are present tense, testable, and free of rationale. Rationale goes to `decisions.md` and is linked from the rule. Rule and decision IDs are never renumbered or reused.
 - Commit messages name the rule IDs they implement or change, e.g. `bash: lazy-load completion (SHELL-011)`.
+- A commit that finishes a Linear issue ends its message with `Closes DEV-N`; one that only advances it, with `Part of DEV-N` (REPO-020).
 - Update the README when user-facing usage changes.
 
 ### Checks

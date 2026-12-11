@@ -192,9 +192,3 @@ age key to a new machine by hand or from a password manager.
   in that folder's `.gitignore`.
 - [`.config/dev-templates/AGENTS.md`](../.config/dev-templates/AGENTS.md): Python, Rust and
   TypeScript tooling, templates and hooks.
-
-## Open
-
-- Rust bootstrap on a fresh machine (no `~/.rustup`) is untested: does `mise install` in a
-  repo with `rust-toolchain.toml` set up rustup cleanly?
-- Claude Code hooks are tested with simulated input only, not yet in a live session.

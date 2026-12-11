@@ -128,3 +128,17 @@ likely to go stale; a check can require a comment on every block, not that it is
 Inline comments are not possible: in a gitignore, `#` starts a comment only at the start of a
 line.
 Affects: REPO-011, REPO-018
+
+## D-017 · 2026-12-11 · Open work lives in Linear
+Planned changes, untested paths and ideas are issues in the Linear team `DEV` (label
+`dotfiles`, plus one label per spec Prefix), not a README section. Commits close them through
+Linear's GitHub commit linking. The GitHub repository's own issues are turned off.
+Why: open work is state (open, done, discussed), not what is, what should be or why, so it fits
+none of spec, decisions or README, and a file-based list would need its own status format,
+check and cleanup. Only the user and their agents may write it: on a public GitHub repository
+anyone can open issues, and interaction limits expire after at most six months. Agents reach
+Linear through its MCP server; commit linking keeps the trail from issue to commit.
+Rejected: public GitHub Issues, a private backlog repository (no interface beyond issues), an
+in-repo `issues/` folder.
+Costs: depends on Linear and the network, and every agent needs its own Linear connection.
+Affects: REPO-007, REPO-019, REPO-020

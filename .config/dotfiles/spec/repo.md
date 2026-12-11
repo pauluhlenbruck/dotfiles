@@ -30,8 +30,9 @@ Prefix: `REPO`
   Check: `! $DOTFILES_GIT ls-files '*.md' | grep -vE '^\.github/README\.md$|^\.config/dotfiles/|(^|/)(AGENTS|CLAUDE|SKILL)\.md$'`
 - **REPO-007** Rules live in `~/.config/dotfiles/spec/`, reasons in
   `~/.config/dotfiles/decisions.md`, usage in `~/.github/README.md`, a visual overview in
-  `~/.config/dotfiles/diagrams/`. The README describes in plain words and does not restate spec
-  rules. Where a diagram and the spec disagree, the spec holds. (→ D-007, D-011, D-014)
+  `~/.config/dotfiles/diagrams/`, open work in Linear (REPO-019). The README describes in
+  plain words and does not restate spec rules. Where a diagram and the spec disagree, the spec
+  holds. (→ D-007, D-011, D-014, D-017)
 - **REPO-008** Every tracked file falls in exactly one spec Scope; every Scope glob matches at
   least one tracked file.
 - **REPO-009** Rule IDs are unique across the spec, use their file's Prefix, and every
@@ -66,3 +67,10 @@ Prefix: `REPO`
   comment saying what the block opens or ignores. The allowlist is the one description of what
   is tracked; the README links it and does not list tracked paths. (→ D-016)
   Check: `awk 'NF && !seen && !/^#/ {print FILENAME":"FNR": block does not start with a comment: "$0; bad=1} {seen=NF>0} END {exit bad}' .config/dotfiles/gitignore`
+- **REPO-019** Open work (planned changes, untested paths, ideas) lives as issues in the Linear
+  team `DEV`, labeled `dotfiles` and with the lowercase Prefix of each spec file it concerns
+  (`mise`, `agent`, ...). No tracked file holds a TODO or open-questions list. The GitHub
+  repository has issues turned off. (→ D-017)
+  Check: `! grep -qiE '^#+ *(open|todo)\b' .github/README.md`
+- **REPO-020** A commit that finishes a Linear issue ends its message with `Closes DEV-N`; one
+  that advances it without finishing it ends with `Part of DEV-N`. (→ D-017)

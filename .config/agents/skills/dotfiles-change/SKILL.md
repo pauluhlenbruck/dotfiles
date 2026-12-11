@@ -50,3 +50,5 @@ Commit only when the user asks.
 2. `dotfiles status` and `dotfiles diff --cached`: only the intended files are staged.
 3. Commit message: `<component>: <what changed> (<RULE-IDs>)`, e.g.
    `bash: lazy-load completion (SHELL-011)`, naming every rule implemented or changed.
+   A commit that finishes a Linear issue ends with a line `Closes DEV-N`; one that only
+   advances it, with `Part of DEV-N` (REPO-020).
