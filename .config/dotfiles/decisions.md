@@ -254,3 +254,29 @@ Costs: until Linear is connected to GitHub (DEV-18), the user closes every issue
 issue with no commit (settings in an external service) needs `No commit` in its outcome
 comment, or drift reports it.
 Affects: AGENT-005, AGENT-007, AGENT-010, AGENT-011
+
+## D-024 · 2026-12-11 · Try a branch from its worktree
+`<root>/.config/dotfiles/try <tool>` starts nvim, tmux, herdr or bash with the configs of the
+checkout it lies in. It takes the root from its own location, like `check` (D-021), so a
+branch's change to `try` is tried with the branch's own copy; in `$HOME` there is nothing to
+try, and it refuses. nvim gets `XDG_CONFIG_HOME=<root>/.config` and its own data, state and
+cache folders in the checkout; tmux and herdr each get their own server (`tmux -L`,
+`herdr --session`); bash gets `HOME=<root>`. Every tool keeps the live mise
+(`MISE_DATA_DIR`, `MISE_CONFIG_DIR`, `MISE_CACHE_DIR`, `MISE_STATE_DIR`).
+Why: a branch's configs otherwise take effect only after the merge and pull. nvim's own
+plugin folder makes it run the branch's `nvim-pack-lock.json` and keeps a lock change from
+updating the live plugins. Own servers keep a tried tmux or herdr config away from the running
+sessions. The bash files name their paths as `${HOME}/.config/...`, so only a different
+`HOME` makes them read the branch's files. mise has one shared install folder (D-020), and
+under another `HOME` or `XDG_DATA_HOME` it finds no tools. Claude Code reads its credentials
+and state from untracked files in `CLAUDE_CONFIG_DIR`, so a checkout can't run it; it stays
+`live` (REPO-022).
+Rejected: sharing nvim's plugin folder with the live one (a branch would run the live plugins
+or change them); `bash --rcfile` with the live `HOME` (the files would still source the live
+snippets).
+Costs: the first nvim start in a checkout downloads every plugin and parser. A `try bash`
+shell lacks what lives in untracked files under `HOME`: the `dotfiles` alias's bare repo,
+`~/.ssh`, the git identity in `config.local`, `~/.bashrc.local`; its history goes to
+`<root>/.bash_history`. A herdr session stays under `~/.config/herdr/sessions/` until it is
+deleted.
+Affects: REPO-014, REPO-026

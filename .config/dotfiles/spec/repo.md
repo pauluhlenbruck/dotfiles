@@ -55,7 +55,7 @@ Prefix: `REPO`
   to run.
 - **REPO-014** The hooks are POSIX sh; `check` is bash. All scripts under
   `~/.config/dotfiles/` follow the Google Shell Style Guide.
-  Check: `f=".config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/diagrams/render"; shellcheck $f && shfmt -i 2 -ci -bn -d $f`
+  Check: `f=".config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/try .config/dotfiles/diagrams/render"; shellcheck $f && shfmt -i 2 -ci -bn -d $f`
 - **REPO-015** `~/.config/dotfiles/diagrams/` holds D2 sources (`*.d2`) and, for each, the SVG
   of the same name. `diagrams/render` renders every source with `d2`; `render --check` exits 1
   when an SVG is missing, extra or differs from its source's rendering, and 2 when `d2` is
@@ -102,3 +102,10 @@ Prefix: `REPO`
   rebased on `main` and `check` runs; an ID that `main` has taken since is renumbered to the
   next free one on `main`, together with every reference to it in the branch and the pull
   request title. IDs on `main` are never renumbered or reused. (→ D-022)
+- **REPO-026** `.config/dotfiles/try <tool> [<arg>...]` starts `nvim`, `tmux`, `herdr` or `bash`
+  with the configs of the checkout it lies in, without changing `$HOME` or running servers; in
+  `$HOME` it exits 2. Every tool uses the live mise. `nvim` reads `<root>/.config` and keeps
+  plugins and state under `<root>/.local` and `<root>/.cache`. `tmux` and `herdr` run their own
+  server named `try-<checkout folder>`. `bash` is a login shell with `HOME=<root>`. Claude Code
+  has no `try`: `.config/agents/**` and `.config/claude/**` stay `live` (REPO-022). (→ D-024)
+  Check: `r=$(pwd -P); if [ "$r" = "$(cd ~ && pwd -P)" ]; then .config/dotfiles/try bash -c true 2>/dev/null; test $? = 2; else test "$(.config/dotfiles/try bash -c 'echo "$HOME"')" = "$r"; fi`

@@ -126,6 +126,15 @@ time) and that toolchain. A new Rust project starts with
   Claude Code, the `dotfiles-change` skill walks through a change up to the commit, the
   `dotfiles-issue` skill finds or proposes its Linear issue, and the `dotfiles-drift` skill
   adds a rule-by-rule report.
+- Try a branch before it is merged: in its worktree or clone, run `.config/dotfiles/try nvim`
+  (or `tmux`, `herdr`, `bash`), with any arguments for the tool after it. nvim reads the
+  checkout's config and keeps its own plugins in the checkout (the first start downloads
+  them). tmux and herdr start their own server `try-<folder>`; stop it with
+  `try tmux kill-server`, or `herdr session stop try-<folder>` and
+  `herdr session delete try-<folder>`. bash is a login shell whose `HOME` is the checkout, so
+  the `dotfiles` alias, `~/.ssh`, the git identity and `~/.bashrc.local` are missing there.
+  All of them use the live mise. Claude Code can't be tried this way: agent changes take
+  effect only in `$HOME`.
 - Upgrade nvim plugins: `:lua vim.pack.update()`, then commit `nvim-pack-lock.json`.
 - New uv project: `mise trust` it once so mise activates its `.venv`.
 - Repository environment variables go in a `.env` the repository's own tooling loads, e.g.
