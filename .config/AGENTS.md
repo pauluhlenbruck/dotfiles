@@ -20,9 +20,8 @@
 - Linear, team `DEV`, label `dotfiles`: what is still to do (REPO-019). Never in a tracked file.
 
 ### Open work
-- Linear is reached through the agent's Linear MCP connection (`https://mcp.linear.app/mcp`). If the agent has none, say so and ask the user to connect it; never skip this silently.
-- Every dotfiles change belongs to a `DEV` issue (AGENT-008). Before editing, list the open `dotfiles` issues in team `DEV` and name the one that covers the task; if none does, propose one and create it only after the user agrees.
-- Open work found while working: propose an issue (short title, labels `dotfiles` plus the lowercase Prefix of each spec file it concerns, a short body for people). Create it only after the user agrees.
+- Every dotfiles change belongs to a `DEV` issue (AGENT-008). Open work found while working becomes a proposed issue too. Create an issue only after the user agrees.
+- To find or propose the issue, use the `dotfiles-issue` skill: it has the steps (Linear connection, duplicates, labels, body).
 - A spec Prefix without a matching label in `DEV` is drift: report it.
 
 ### Rules for changes

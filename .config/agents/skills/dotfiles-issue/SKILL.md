@@ -1,0 +1,62 @@
+---
+name: dotfiles-issue
+description: Find or propose the Linear issue (team DEV, label dotfiles) for a dotfiles change or for open work found while working: duplicate check, labels from the spec Prefixes, body, creation only after the user agrees. Use before editing a tracked dotfile (dotfiles-change step 1.0), when a drift report has rows to defer, or when open work turns up mid-task.
+allowed-tools: mcp__claude_ai_Linear__list_issues, mcp__claude_ai_Linear__list_issue_labels, mcp__claude_ai_Linear__get_issue
+---
+
+# Finding or proposing a dotfiles issue
+
+The rules are in `~/.config/AGENTS.md` (every change belongs to a `DEV` issue; open work lives
+in Linear). These are the steps.
+
+## 0. Connection
+
+Linear is reached through the agent's Linear MCP connection (`https://mcp.linear.app/mcp`).
+Without one, stop and ask the user to connect it. Never skip this step silently.
+
+## 1. Look for an existing issue
+
+1. List the open issues in team `DEV` with label `dotfiles` (all pages: follow the cursor
+   while `hasNextPage` is true).
+2. If one covers the task, name it (`DEV-N` and its title) and stop here. If one covers it
+   only in part, say so and ask whether to work under it or propose a new one.
+3. Done or cancelled issues are not reused, but name a closely related one in the proposal.
+
+## 2. Labels
+
+1. Find the spec files the work concerns: `~/.config/dotfiles/spec/README.md` maps Scopes
+   (paths) to spec files and Prefixes.
+2. Labels: `dotfiles`, plus the lowercase Prefix of each of those spec files (e.g. `AGENT` →
+   `agent`).
+3. List the labels of team `DEV`. A Prefix without its label is drift: report it, and offer
+   to create the label (description `Dotfiles spec area <PREFIX> (spec/<file>.md)`) only with
+   the user's agreement. Never drop a label silently because it is missing.
+
+## 3. Proposal
+
+Show the user the proposal before creating anything:
+
+- **Team:** `DEV`
+- **Title:** short, imperative, e.g. `Add a skill for proposing dotfiles issues`.
+- **Labels:** from step 2, each with the spec file or rule that brings it in.
+- **Body:** for people. Short sentences, one term per concept: what is wrong or missing and
+  what done looks like. Agent detail (files, rule IDs, plan, open questions) goes in a
+  collapsible section at the end:
+
+  ```
+  >>> Agent notes
+
+  - ...
+
+  >>>
+  ```
+
+  Never put open work into a tracked file instead (REPO-019).
+
+End the message with the question on its own, e.g. "Create this issue in Linear team DEV?"
+
+## 4. Creation
+
+Only after the user agrees: create it with `save_issue` (team `DEV`, the labels, the body as
+shown, with real newlines). Report the identifier and URL. Work on the dotfiles then names
+that issue, and its commits carry `Closes DEV-N` or `Part of DEV-N` (REPO-020).

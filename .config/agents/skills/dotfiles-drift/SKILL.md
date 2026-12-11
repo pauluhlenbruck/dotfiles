@@ -37,7 +37,7 @@ Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracke
 5. **Linear.** If the agent has a Linear connection, list the labels of team `DEV`: each spec
    Prefix without a lowercase label of the same name is a row with status **Missing**. Without
    a connection, say this step was skipped. In the report, offer to file a `dotfiles` issue in
-   `DEV` for Missing rows the user wants to defer.
+   `DEV` for rows the user wants to defer; the `dotfiles-issue` skill has the steps.
 6. **Decisions.** Read `~/.config/dotfiles/decisions.md` only for rules that link one, or if a
    proposed action depends on why a rule exists.
 

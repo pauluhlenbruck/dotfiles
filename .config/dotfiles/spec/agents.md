@@ -12,10 +12,9 @@ Prefix: `AGENT`
   (→ D-005)
   Check: `test ! -e .claude || test -z "$(ls -A .claude | grep -vx child-logs)"`
 - **AGENT-003** `~/.config/claude/.gitignore` is an allowlist. Exactly `.gitignore`,
-  `CLAUDE.md`, `settings.json` and the skill symlinks `skills/dotfiles-change` and
-  `skills/dotfiles-drift` are tracked there;
-  `.claude.json`, credentials and other state never are. (→ D-010)
-  Check: `test "$($DOTFILES_GIT ls-files .config/claude | tr '\n' ' ')" = ".config/claude/.gitignore .config/claude/CLAUDE.md .config/claude/settings.json .config/claude/skills/dotfiles-change .config/claude/skills/dotfiles-drift "`
+  `CLAUDE.md`, `settings.json` and the skill symlinks `skills/dotfiles-*` are tracked there;
+  `.claude.json`, credentials and other state never are. (→ D-010, D-019)
+  Check: `f="$($DOTFILES_GIT ls-files .config/claude)"; for p in .gitignore CLAUDE.md settings.json; do grep -qxF ".config/claude/$p" <<<"$f" || exit 1; done; ! grep -vxE '\.config/claude/(\.gitignore|CLAUDE\.md|settings\.json|skills/dotfiles-[a-z0-9-]+)' <<<"$f"`
 - **AGENT-004** `~/.config/claude/settings.json` is valid JSON, turns Claude Code's own updater
   off, and defines no hooks: hooks exist only per project. (→ D-006, D-003)
   Check: `jq -e '.env.DISABLE_AUTOUPDATER == "1" and (has("hooks") | not)' .config/claude/settings.json >/dev/null`
@@ -35,3 +34,12 @@ Prefix: `AGENT`
   belongs to: an open `dotfiles` issue that covers it, or a new one it proposed and the user
   agreed to. Without a Linear connection it stops and asks. (→ D-018)
   Check: `grep -q 'Name the issue' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'Every dotfiles change belongs to' .config/AGENTS.md`
+- **AGENT-009** The `dotfiles-issue` skill holds the steps for finding or proposing the `DEV`
+  issue for a dotfiles change or for open work found along the way: it looks for an open
+  `dotfiles` issue that covers it; it labels a new one `dotfiles` plus the lowercase Prefix of
+  each spec file it concerns and reports such a label missing in `DEV` as drift; it writes a
+  short body for people with agent detail in a collapsible "Agent notes" section; it creates
+  the issue only after the user agrees; without a Linear connection it stops and asks.
+  `~/.config/AGENTS.md`, `dotfiles-change` and `dotfiles-drift` point to it for these steps.
+  (→ D-019)
+  Check: `test -f .config/agents/skills/dotfiles-issue/SKILL.md && for f in .config/AGENTS.md .config/agents/skills/dotfiles-change/SKILL.md .config/agents/skills/dotfiles-drift/SKILL.md; do grep -q 'dotfiles-issue' "$f" || exit 1; done`

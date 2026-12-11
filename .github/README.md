@@ -118,8 +118,9 @@ time) and that toolchain. A new Rust project starts with
   exact version in `config.toml`, ending the line with `# pin: <reason>`.
 - After any change: `~/.config/dotfiles/check` checks the spec's mechanical rules;
   `~/.config/dotfiles/check agents` runs only one spec file's checks. In Claude Code, the
-  `dotfiles-change` skill walks through a change up to the commit, and the `dotfiles-drift`
-  skill adds a rule-by-rule report.
+  `dotfiles-change` skill walks through a change up to the commit, the `dotfiles-issue`
+  skill finds or proposes its Linear issue, and the `dotfiles-drift` skill adds a
+  rule-by-rule report.
 - Upgrade nvim plugins: `:lua vim.pack.update()`, then commit `nvim-pack-lock.json`.
 - New uv project: `mise trust` it once so mise activates its `.venv`.
 - Repository environment variables go in a `.env` the repository's own tooling loads, e.g.
@@ -191,7 +192,8 @@ age key to a new machine by hand or from a password manager.
   changes, drift).
 - [`.config/agents/AGENTS.md`](../.config/agents/AGENTS.md): global rules for coding agents.
 - [`.config/agents/skills/`](../.config/agents/skills/): skills for coding agents
-  (`dotfiles-change`, `dotfiles-drift`). A new skill also needs its symlink in `~/.config/claude/skills/` and a line
-  in that folder's `.gitignore`.
+  (`dotfiles-change`, `dotfiles-drift`, `dotfiles-issue`). A new skill also needs its
+  symlink in `~/.config/claude/skills/`; that folder's `.gitignore` opens `dotfiles-*` names
+  only.
 - [`.config/dev-templates/AGENTS.md`](../.config/dev-templates/AGENTS.md): Python, Rust and
   TypeScript tooling, templates and hooks.

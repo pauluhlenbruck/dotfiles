@@ -12,10 +12,8 @@ reported). These are the steps. In a non-interactive shell, `dotfiles` is
 
 ## 1. Before editing
 
-0. Name the issue (AGENT-008). List the open `dotfiles` issues in Linear team `DEV` and pick
-   the one that covers the task. If none does, propose one (short title, labels `dotfiles`
-   plus the lowercase Prefix of each spec file it concerns) and create it only after the user
-   agrees. Without a Linear connection, stop and ask the user to connect it.
+0. Name the issue (AGENT-008): use the `dotfiles-issue` skill to find the open `DEV` issue
+   that covers the task, or to propose one. Do not edit before the issue is named.
 1. Read the subdirectory's own `AGENTS.md`, if it has one.
 2. Find the rules for the files you will touch: `~/.config/dotfiles/spec/README.md` maps
    Scopes to spec files.

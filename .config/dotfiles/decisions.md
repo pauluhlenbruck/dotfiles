@@ -157,3 +157,19 @@ exists, and would flag the user's deliberate bypasses).
 Costs: an agent's one-line fix still needs an issue; the history can hold unlinked manual
 commits.
 Affects: REPO-020, REPO-021, AGENT-007, AGENT-008
+
+## D-019 · 2026-12-11 · Proposing an issue is a skill
+The steps for finding or proposing a `DEV` issue live in one skill, `dotfiles-issue`.
+`~/.config/AGENTS.md` keeps the rules; `dotfiles-change`, `dotfiles-drift` and findings made
+while working use the skill. The Claude allowlist and AGENT-003 open skill symlinks by the
+pattern `skills/dotfiles-*` instead of naming each one.
+Why: the steps were written out in both `~/.config/AGENTS.md` and `dotfiles-change`, and are
+needed from three places. A skill gives them one source, a checklist an agent follows, and
+pre-allowed read-only Linear calls. Naming every symlink made each new skill touch the
+allowlist, AGENT-003 and its check; the pattern keeps the allowlist strict (only
+`dotfiles-*`) without that.
+Rejected: having `dotfiles-change` point to `~/.config/AGENTS.md` (removes the copy, but drift
+and ad-hoc findings still have no procedure).
+Costs: one more skill description loaded in every session; a stray `skills/dotfiles-*` entry
+would be tracked without a spec change.
+Affects: AGENT-003, AGENT-009
