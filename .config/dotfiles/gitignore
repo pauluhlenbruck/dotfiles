@@ -26,9 +26,12 @@
 # Editor: Neovim config; plugins via vim.pack, pinned in a lockfile.
 !/.config/nvim/
 
-# Terminal multiplexers: one config folder each.
+# Terminal multiplexers: tmux's config folder; herdr writes its state (sessions, logs,
+# sockets, plugin lock) into its config folder, so only its config.toml is opened.
 !/.config/tmux/
 !/.config/herdr/
+/.config/herdr/*
+!/.config/herdr/config.toml
 
 # Coding agents: global agent instructions and skills; the Claude Code user dir
 # (CLAUDE_CONFIG_DIR), which also holds state and credentials, so its own .gitignore
