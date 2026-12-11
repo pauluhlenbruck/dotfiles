@@ -1,0 +1,46 @@
+---
+name: dotfiles-worktree
+description: Start a `worktree` dotfiles issue (Linear team DEV) in its own git worktree at ~/wt/<branch>, herdr workspace and Claude Code session, or finish it after its pull request merges. Use when asked to start, open or spin up work on a DEV issue in parallel or in a worktree, or to clean up, remove or finish a merged issue's worktree.
+allowed-tools: mcp__claude_ai_Linear__get_issue, Bash(~/.config/dotfiles/worktree *)
+---
+
+# Starting and finishing a worktree issue
+
+The rules are REPO-023 and REPO-028 in `~/.config/dotfiles/spec/repo.md` and AGENT-012 in
+`spec/agents.md`. `~/.config/dotfiles/worktree` does the git, mise and herdr steps; this
+skill reads the issue and calls it.
+
+## 0. Connection
+
+Linear is reached through the agent's Linear MCP connection. Without one, stop and ask the
+user to connect it. Never skip this step silently.
+
+## 1. Start
+
+1. Get the issue with `get_issue` (e.g. `DEV-12`): `gitBranchName`, `title`, `labels`,
+   `status`.
+2. Refuse, saying why, unless the issue is open and has exactly one label of the group
+   `lane` (`live`, `worktree`, `fresh-machine`) and that label is `worktree`. A `live` or
+   `fresh-machine` issue is done in `$HOME`, one at a time, with `dotfiles-change`; a missing
+   or second lane label is drift (REPO-019): offer to fix it through `dotfiles-issue`.
+3. Run `~/.config/dotfiles/worktree start DEV-N '<gitBranchName>' '<title>'`. It needs a
+   running herdr session; if it says none answers, ask the user to start herdr.
+4. Report what it printed: the worktree path, the workspace and the agent `dev-N`.
+   - `waits for an answer`: Claude Code shows a dialog (the first time, whether to trust the
+     worktrees of `~/.dotfiles`). Tell the user to answer it in that workspace. Never answer
+     it for them, with `herdr agent send-keys` or otherwise.
+   - `runs already`: the issue was started before; nothing new was started.
+
+The started session works on the issue with `dotfiles-change`, on its own branch, and
+finishes it with a pull request (REPO-023, REPO-024).
+
+## 2. Finish
+
+After the issue's pull request is merged:
+
+1. Run `~/.config/dotfiles/worktree finish '<gitBranchName>'`. It refuses unless GitHub
+   reports the pull request merged; it then closes the herdr workspace (and the Claude Code
+   session in it), and removes the worktree, its branch and empty folders under `~/wt`.
+2. `--force` finishes without a merged pull request and drops uncommitted changes in the
+   worktree. Use it only when the user asks, e.g. for an abandoned issue.
+3. If it fails on uncommitted changes, report them; do not add `--force` yourself.

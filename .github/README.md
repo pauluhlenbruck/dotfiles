@@ -127,6 +127,14 @@ time) and that toolchain. A new Rust project starts with
   Claude Code, the `dotfiles-change` skill walks through a change up to the commit, the
   `dotfiles-issue` skill finds or proposes its Linear issue, and the `dotfiles-drift` skill
   adds a rule-by-rule report.
+- Work on several issues at once: in Claude Code, ask to start a `worktree` issue (the
+  `dotfiles-worktree` skill), or run `~/.config/dotfiles/worktree start DEV-N <branch> [<title>]`
+  with Linear's branch name. It checks the branch out at `~/wt/<branch>`, opens a herdr
+  workspace `DEV-N <title>` (under a workspace `dotfiles` on `~/.dotfiles`) and starts Claude
+  Code there on the issue. The first time, Claude asks whether to trust the worktrees of
+  `~/.dotfiles`; answer it in that workspace. herdr must be running. After the pull request
+  merges, `worktree finish <branch>` closes the workspace and removes the worktree and its
+  branch; `--force` does it without a merged pull request and drops uncommitted changes.
 - Try a branch before it is merged: in its worktree or clone, run `.config/dotfiles/try nvim`
   (or `tmux`, `herdr`, `bash`), with any arguments for the tool after it. nvim reads the
   checkout's config and keeps its own plugins in the checkout (the first start downloads

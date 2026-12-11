@@ -1,0 +1,211 @@
+#!/usr/bin/env bash
+# Starts and finishes a `worktree` issue (REPO-023, REPO-028, D-026).
+# `start` checks the issue's branch out at ~/wt/<branch>, opens a herdr workspace for it under
+# the parent workspace `dotfiles` (on the bare repo, the only place herdr finds it) and starts
+# Claude Code in its .config with the issue as its task. `finish` removes all of that after
+# the pull request merges. Works on the bare repo ~/.dotfiles, wherever this script lies.
+# Usage: worktree [--session <name>] start DEV-N <branch> [<title>]
+#        worktree [--session <name>] finish [--force] <branch>
+#   --session  the herdr session to drive (default: the running one)
+#   --force    finish without a merged pull request, dropping uncommitted changes
+set -euo pipefail
+
+readonly USAGE='usage: worktree [--session <name>] start DEV-N <branch> [<title>]
+       worktree [--session <name>] finish [--force] <branch>'
+readonly REPO="${HOME}/.dotfiles"
+readonly WT_ROOT="${HOME}/wt"
+readonly PARENT_LABEL='dotfiles'
+
+die() {
+  printf 'worktree: %s\n' "$1" >&2
+  exit "${2:-1}"
+}
+
+usage() {
+  die "$1
+${USAGE}" 2
+}
+
+git_repo() {
+  /usr/bin/git --git-dir="${REPO}" "$@"
+}
+
+herdr_cmd=(herdr)
+hd() {
+  "${herdr_cmd[@]}" "$@"
+}
+
+# Prints the herdr workspace list, or fails when no session answers.
+workspaces() {
+  hd workspace list 2>/dev/null | jq -c '.result.workspaces[]'
+}
+
+# Prints the id of the workspace whose checkout is $1 (empty if none).
+workspace_for() {
+  workspaces | jq -r --arg p "$1" \
+    'select(.worktree.checkout_path == $p) | .workspace_id' | head -n 1
+}
+
+check_branch() {
+  [[ -n "$1" ]] || usage 'no branch given'
+  /usr/bin/git check-ref-format --branch "$1" >/dev/null 2>&1 \
+    || usage "not a valid branch name: $1"
+}
+
+# True if $1 is a worktree of the repo with branch $2 checked out.
+is_worktree_of() {
+  git_repo worktree list --porcelain \
+    | awk -v p="worktree $1" -v b="branch refs/heads/$2" \
+      '$0 == p {hit = 1; next} /^worktree / {hit = 0} hit && $0 == b {found = 1} END {exit !found}'
+}
+
+cmd_start() {
+  (($# >= 2 && $# <= 3)) || usage 'start takes DEV-N, a branch and an optional title'
+  local issue="$1" branch="$2" title="${3:-}"
+  [[ "${issue}" =~ ^DEV-[0-9]+$ ]] || usage "not an issue id: ${issue}"
+  check_branch "${branch}"
+  local path="${WT_ROOT}/${branch}"
+  local agent="${issue,,}"
+  local label="${issue}${title:+ ${title}}"
+
+  workspaces >/dev/null || die 'no herdr session answers; start herdr first'
+
+  # The worktree.
+  if [[ -e "${path}" ]]; then
+    is_worktree_of "${path}" "${branch}" \
+      || die "${path} exists but is not this repo's worktree of ${branch}"
+    printf 'worktree: reusing %s\n' "${path}"
+  elif git_repo show-ref --verify --quiet "refs/heads/${branch}"; then
+    git_repo worktree add --quiet "${path}" "${branch}"
+  else
+    git_repo worktree add --quiet -b "${branch}" "${path}" main
+  fi
+  local mise_config="${path}/.config/mise/config.toml"
+  if [[ -f "${mise_config}" ]]; then
+    mise trust --quiet --ignore "${mise_config}"
+  fi
+
+  # The parent workspace on the bare repo, then the issue's workspace.
+  local parent
+  parent="$(workspaces | jq -r --arg p "${REPO}" \
+    'select(.worktree.checkout_path == $p and (.worktree.is_linked_worktree | not))
+     | .workspace_id' | head -n 1)"
+  if [[ -z "${parent}" ]]; then
+    parent="$(hd workspace create --cwd "${REPO}" --label "${PARENT_LABEL}" --no-focus \
+      | jq -r '.result.workspace.workspace_id')"
+  fi
+  local ws
+  ws="$(hd worktree open --workspace "${parent}" --path "${path}" --label "${label}" \
+    --no-focus | jq -r '.result.workspace.workspace_id')"
+  [[ -n "${ws}" && "${ws}" != null ]] || die "herdr did not open a workspace for ${path}"
+
+  # Claude Code, once per issue.
+  if hd agent get "${agent}" >/dev/null 2>&1; then
+    printf 'worktree: agent %s runs already in workspace %s\n' "${agent}" "${ws}"
+    return 0
+  fi
+  local pane
+  pane="$(hd tab create --workspace "${ws}" --cwd "${path}/.config" --label claude \
+    --no-focus | jq -r '.result.root_pane.pane_id')"
+  local out code
+  if out="$(hd agent start "${agent}" --kind claude --pane "${pane}" --timeout 60000 \
+    -- "Work on ${issue} with the dotfiles-change skill." 2>&1)"; then
+    printf 'worktree: %s started in workspace %s (%s), %s\n' "${agent}" "${ws}" "${label}" \
+      "${path}"
+    return 0
+  fi
+  code="$(jq -r '.error.code // empty' <<<"${out}" 2>/dev/null || true)"
+  if [[ "${code}" == agent_not_ready ]]; then
+    printf 'worktree: %s waits for an answer in workspace %s (%s); answer it there\n' \
+      "${agent}" "${ws}" "${label}"
+    return 0
+  fi
+  die "could not start Claude Code in ${pane}: ${out}"
+}
+
+# Prints owner/repo of the origin remote on GitHub.
+github_repo() {
+  git_repo remote get-url origin \
+    | sed -E 's#^(git@github\.com:|https://github\.com/|ssh://git@github\.com/)##; s#\.git$##'
+}
+
+cmd_finish() {
+  local force=false
+  if [[ "${1:-}" == --force ]]; then
+    force=true
+    shift
+  fi
+  (($# == 1)) || usage 'finish takes one branch'
+  local branch="$1"
+  check_branch "${branch}"
+  local path="${WT_ROOT}/${branch}"
+
+  if ! "${force}"; then
+    local state
+    state="$(gh pr view "${branch}" --repo "$(github_repo)" --json state -q .state 2>/dev/null)" \
+      || die "no pull request found for ${branch}; --force finishes without one"
+    [[ "${state}" == MERGED ]] \
+      || die "the pull request of ${branch} is ${state}, not merged; --force finishes anyway"
+  fi
+
+  local mise_config="${path}/.config/mise/config.toml"
+  if [[ -f "${mise_config}" ]]; then
+    mise trust --quiet --untrust "${mise_config}"
+  fi
+
+  local force_flag=()
+  "${force}" && force_flag=(--force)
+  local ws=''
+  if workspaces >/dev/null; then
+    ws="$(workspace_for "${path}")"
+  fi
+  if [[ -n "${ws}" ]]; then
+    hd worktree remove --workspace "${ws}" "${force_flag[@]}" >/dev/null \
+      || die "herdr could not remove ${path} (uncommitted changes? --force drops them)"
+    # The workspace may outlive its worktree.
+    hd workspace close "${ws}" >/dev/null 2>&1 || true
+  fi
+  if is_worktree_of "${path}" "${branch}"; then
+    git_repo worktree remove "${force_flag[@]}" "${path}" \
+      || die "git could not remove ${path} (uncommitted changes? --force drops them)"
+  fi
+  git_repo worktree prune
+
+  if git_repo show-ref --verify --quiet "refs/heads/${branch}"; then
+    git_repo branch --quiet -D "${branch}"
+  fi
+  if git_repo ls-remote --exit-code --heads origin "${branch}" >/dev/null 2>&1; then
+    git_repo push --quiet origin --delete "${branch}"
+  fi
+  if git_repo show-ref --verify --quiet "refs/remotes/origin/${branch}"; then
+    git_repo branch --quiet -dr "origin/${branch}"
+  fi
+
+  # Empty folders left under ~/wt, up to and including ~/wt itself.
+  local dir="${path}"
+  while [[ "${dir}" == "${WT_ROOT}" || "${dir}" == "${WT_ROOT}"/* ]]; do
+    if [[ -d "${dir}" ]]; then
+      rmdir "${dir}" 2>/dev/null || break
+    fi
+    dir="$(dirname "${dir}")"
+  done
+  printf 'worktree: finished %s\n' "${branch}"
+}
+
+main() {
+  if [[ "${1:-}" == --session ]]; then
+    (($# >= 2)) || usage '--session needs a name'
+    herdr_cmd=(herdr --session "$2")
+    shift 2
+  fi
+  (($# > 0)) || usage 'no command given'
+  local cmd="$1"
+  shift
+  case "${cmd}" in
+    start) cmd_start "$@" ;;
+    finish) cmd_finish "$@" ;;
+    *) usage "unknown command: ${cmd}" ;;
+  esac
+}
+
+main "$@"

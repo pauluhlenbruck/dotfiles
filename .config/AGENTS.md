@@ -23,6 +23,7 @@
 - Every dotfiles change belongs to a `DEV` issue (AGENT-008). Open work found while working becomes a proposed issue too. Create an issue only after the user agrees.
 - To find or propose the issue, use the `dotfiles-issue` skill: it has the steps (Linear connection, duplicates, labels, body).
 - A spec Prefix without a matching label in `DEV` is drift: report it.
+- To start a `worktree` issue in its own worktree, herdr workspace and Claude Code session, or to clean it up after its pull request merges, use the `dotfiles-worktree` skill (REPO-028, AGENT-012).
 - Never set an issue to Done or Canceled: its closing commit or pull request does that, or the user (AGENT-010). You may set In Progress when you start editing and In Review when you open its pull request.
 - When the work on an issue is finished, write a top-level `## Outcome` comment on it (AGENT-011); the `dotfiles-change` skill has its shape.
 

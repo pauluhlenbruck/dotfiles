@@ -296,3 +296,27 @@ Costs: the settings live in GitHub and Linear, so `check` cannot test them; a ne
 repo repeats the setup by hand. A closing commit pushed to `main` closes its issue at once,
 also in the `live` lane.
 Affects: AGENT-010, REPO-027
+
+## D-026 · 2026-12-11 · A script starts and finishes worktree issues in herdr
+`.config/dotfiles/worktree start` checks out an issue's branch at `~/wt/<gitBranchName>`,
+opens a herdr workspace for it and starts Claude Code there with the issue as its task;
+`worktree finish` removes all of it after the pull request merges. The `dotfiles-worktree`
+skill reads the issue from Linear, refuses any lane but `worktree`, and runs the script.
+herdr groups the issue workspaces under a parent workspace on `~/.dotfiles`. Claude starts in
+the machine's default permission mode, and nothing limits how many issues run at once.
+GitHub deletes a pull request's branch on merge.
+Why: the git and herdr steps are the same every time, so a script does them and can be
+checked; only reading Linear needs an agent. Linear's branch names contain a `/`, so
+`~/wt/<gitBranchName>` nests one folder per user; the folder lies under `$HOME` but the
+allowlist ignores it. herdr's server runs git itself in a workspace's folder and ignores
+`GIT_DIR`, so it finds the bare repo only from a workspace on `~/.dotfiles`, and opens worktrees
+only from there. The worktree's `.config/mise/config.toml` looks like a project config to
+mise; ignoring it keeps the live mise, as `try` does (D-024). Squash-merged branches never
+look merged to git, so `finish` asks GitHub and deletes the branch with `-D`; GitHub's own
+deletion leaves only the local branch to remove.
+Rejected: `herdr worktree create` with `GIT_DIR` (herdr ignores it); `~/wt/dev-N` (the folder
+would not say which branch it holds); a skill with the commands inline (nothing to check);
+an enforced limit on parallel issues (no need yet).
+Costs: the first Claude start in a worktree of `~/.dotfiles` asks whether to trust the repo's
+worktrees, and the user answers that once by hand. `start` needs a running herdr session.
+Affects: REPO-014, REPO-023, REPO-024, REPO-028, AGENT-012

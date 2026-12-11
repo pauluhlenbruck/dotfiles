@@ -64,3 +64,10 @@ Prefix: `AGENT`
   written after the closing commit (`live`, `fresh-machine`) or when the pull request is
   opened (`worktree`). Every Done `dotfiles` issue has one. (→ D-023)
   Check: `grep -q '## Outcome' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'AGENT-011' .config/AGENTS.md`
+- **AGENT-012** The `dotfiles-worktree` skill starts and finishes a `worktree` issue: it reads
+  the issue's `gitBranchName`, title and labels from Linear; it refuses, saying why, unless
+  the issue has exactly one `lane` label and that label is `worktree`; it runs
+  `~/.config/dotfiles/worktree start` with them, and after the issue's pull request merges,
+  `worktree finish`. It never answers a dialog in the started session for the user.
+  `~/.config/AGENTS.md` points to it. Without a Linear connection it stops and asks. (→ D-026)
+  Check: `f=.config/agents/skills/dotfiles-worktree/SKILL.md; grep -q 'worktree start' $f && grep -q 'worktree finish' $f && grep -q 'lane' $f && grep -q 'dotfiles-worktree' .config/AGENTS.md`

@@ -55,7 +55,7 @@ Prefix: `REPO`
   to run.
 - **REPO-014** The hooks are POSIX sh; `check` is bash. All scripts under
   `~/.config/dotfiles/` follow the Google Shell Style Guide.
-  Check: `f=".config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/try .config/dotfiles/diagrams/render"; shellcheck $f && shfmt -i 2 -ci -bn -d $f`
+  Check: `f=".config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/try .config/dotfiles/worktree .config/dotfiles/diagrams/render"; shellcheck $f && shfmt -i 2 -ci -bn -d $f`
 - **REPO-015** `~/.config/dotfiles/diagrams/` holds D2 sources (`*.d2`) and, for each, the SVG
   of the same name. `diagrams/render` renders every source with `d2`; `render --check` exits 1
   when an SVG is missing, extra or differs from its source's rendering, and 2 when `d2` is
@@ -90,13 +90,13 @@ Prefix: `REPO`
   `.config/claude/**`, `.config/mise/**`, or settings in an external service (Linear, GitHub).
   Otherwise it is `worktree`. (→ D-020)
 - **REPO-023** `$HOME` has `main` checked out. A `worktree` issue is built on its own branch,
-  named by Linear's `gitBranchName`, in a git worktree outside `$HOME`, and reaches `main` only
-  through a GitHub pull request. `live` and `fresh-machine` issues are committed to `main` in
-  `$HOME`, one at a time. (→ D-020)
+  named by Linear's `gitBranchName`, in its own git worktree at `~/wt/<gitBranchName>`, which
+  the allowlist ignores, and reaches `main` only through a GitHub pull request. `live` and
+  `fresh-machine` issues are committed to `main` in `$HOME`, one at a time. (→ D-020, D-026)
   Check (live): `test "$($DOTFILES_GIT symbolic-ref --short HEAD)" = main`
-- **REPO-024** A pull request is squash-merged. Its title follows the commit format
-  (`<component>: <what> (<RULE-IDs>)`) and its description has the REPO-020 line; together
-  they are the commit message on `main`. (→ D-020)
+- **REPO-024** A pull request is squash-merged, and GitHub deletes its branch on merge. Its
+  title follows the commit format (`<component>: <what> (<RULE-IDs>)`) and its description has
+  the REPO-020 line; together they are the commit message on `main`. (→ D-020, D-026)
 - **REPO-025** A new rule takes the next free ID of its Prefix, and a new decision the next
   free `D-NNN`, counted on the branch's base. Before a pull request merges, its branch is
   rebased on `main` and `check` runs; an ID that `main` has taken since is renumbered to the
@@ -115,3 +115,16 @@ Prefix: `REPO`
   automation: PR drafted, and PR or commit open → In Progress; review request or activity →
   no action; merged → Done. A `Closes DEV-N` commit pushed to `main` sets issue N to Done.
   (→ D-025)
+- **REPO-028** `.config/dotfiles/worktree` works on the bare repo `~/.dotfiles`, wherever it
+  lies, and drives the running herdr session (`--session <name>` picks another).
+  `worktree start DEV-N <branch> [<title>]` checks out `<branch>` at `~/wt/<branch>`, creating
+  the branch from `main` if it does not exist, and reuses a worktree already there; it has
+  mise ignore the worktree's `.config/mise/config.toml`; it opens the herdr workspace
+  `DEV-N <title>` for the worktree, under a parent workspace `dotfiles` on `~/.dotfiles`,
+  creating that one if missing; in the workspace's `.config` it starts Claude Code as the
+  herdr agent `dev-N` with the task `Work on DEV-N with the dotfiles-change skill.`, unless
+  that agent runs already. `worktree finish <branch>` refuses unless the branch's pull request
+  is merged (`--force` skips that and drops uncommitted changes), then closes the herdr
+  workspace, removes the mise ignore, the worktree, the local branch, a remote branch still on
+  `origin`, and empty folders under `~/wt`. Usage errors exit 2. (→ D-026)
+  Check: `w=.config/dotfiles/worktree; test -x $w && { $w >/dev/null 2>&1; test $? = 2; } && { $w start >/dev/null 2>&1; test $? = 2; } && { $w finish >/dev/null 2>&1; test $? = 2; }`
