@@ -91,7 +91,6 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 - Exit 2 feeds stderr back to Claude. Stop hooks block once: when `stop_hook_active` is set (Claude is already retrying) they rerun the checks and report what remains to the user as JSON `systemMessage` with exit 0, so they cannot loop and never pass silently.
 - Skip rule: language marker absent from the project root (no `pyproject.toml`/`Cargo.toml`/`package.json`) = quiet skip, so mixed repos work. Marker present but a tool's config missing (`[tool.ruff]`, `[tool.ty]`, `rustfmt.toml`, `clippy.toml`, `[lints]`, `tsconfig.json`, `.oxlintrc.json`, `.oxfmtrc.json`), binary missing, or `jq` missing = loud failure (exit 2; Stop hooks without `jq` exit 1). Never fall back to a global config or the tool's defaults.
 - Only project-local binaries (`.venv/bin`, `node_modules/.bin`): the lockfile's version, never one from PATH. Missing = loud failure.
-- Tested by feeding scripts simulated stdin in sample projects, not yet in a live Claude Code session.
 
 ## Rust checks and CI
 - `scripts/rust/fmt`: `cargo fmt --all`. `scripts/rust/lint`: clippy (as the Stop hook, plus `--locked`), `cargo doc` with warnings denied (broken doc links), `cargo deny check` (a missing `deny.toml` fails). `scripts/rust/test`: `cargo nextest run` (no tests = failure, exit 4), then `cargo test --doc` when a library target exists (nextest can't run doctests).
