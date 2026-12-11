@@ -1,6 +1,6 @@
 ---
 name: dotfiles-change
-description: Steps for changing the dotfiles in ~/.config (the bare repo at ~/.dotfiles): Linear issue first, then spec, run the check, the slow checks that apply, stage by explicit path, commit naming rule IDs. Use before editing, staging or committing any tracked dotfile, after a mise upgrade, or when asked to commit dotfiles changes.
+description: Steps for changing the dotfiles in ~/.config (the bare repo at ~/.dotfiles): Linear issue first, then spec, run the check, the slow checks that apply, stage by explicit path, commit naming rule IDs, outcome comment on the issue. Use before editing, staging or committing any tracked dotfile, after a mise upgrade, or when asked to commit dotfiles changes.
 allowed-tools: Bash(~/.config/dotfiles/check *)
 ---
 
@@ -13,7 +13,9 @@ reported). These are the steps. In a non-interactive shell, `dotfiles` is
 ## 1. Before editing
 
 0. Name the issue (AGENT-008): use the `dotfiles-issue` skill to find the open `DEV` issue
-   that covers the task, or to propose one. Do not edit before the issue is named.
+   that covers the task, or to propose one. Do not edit before the issue is named. You may
+   set it to In Progress when you start editing; never set an issue to Done or Canceled
+   (AGENT-010).
 1. Read the subdirectory's own `AGENTS.md`, if it has one.
 2. Find the rules for the files you will touch: `~/.config/dotfiles/spec/README.md` maps
    Scopes to spec files.
@@ -62,4 +64,24 @@ Commit only when the user asks.
    (spec, `decisions.md`, `Affects:` lines, skills, diagrams), and commit. Never renumber an
    ID that came from `main` (REPO-025). Re-render the diagrams and re-lock `mise.lock` if the
    rebase conflicted there. Run `check` again; then make sure the pull request title names
-   the final IDs (REPO-024).
+   the final IDs (REPO-024). When you open the pull request, you may set the issue to In
+   Review.
+
+## 4. Finishing the issue
+
+1. Write the outcome comment (AGENT-011): one top-level comment on the issue, after the
+   closing commit (`live`, `fresh-machine`) or when the pull request is opened
+   (`worktree`). Its first line is `## Outcome`; then, short:
+   - the commit (`<hash>` on `main`, pushed or not) or the pull request; or `No commit` and
+     why (e.g. only settings in Linear or GitHub changed);
+   - the decision (`D-NNN`, title) and the rules added or changed, marking those the user
+     approved;
+   - what differs from the issue's description;
+   - how it was tested;
+   - what later issues need to know (name them).
+
+   Leave out parts that don't apply; for a small issue three lines are enough. A
+   `Part of DEV-N` commit gets no outcome comment until the issue's work is finished.
+2. Leave the status alone: the closing commit or merged pull request sets Done once Linear
+   is connected to GitHub, otherwise the user does. Never set Done or Canceled
+   (AGENT-010).

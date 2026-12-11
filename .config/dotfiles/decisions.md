@@ -233,3 +233,24 @@ are ambiguous).
 Costs: an ID named in a Linear comment or a pull request discussion before the merge may go
 stale.
 Affects: REPO-009, REPO-025
+
+## D-023 · 2026-12-11 · Agents leave closing to commits and the user; every issue ends with an outcome comment
+An agent never sets a `dotfiles` issue to Done or Canceled; it may set In Progress and In
+Review. Done comes from the closing commit or merged pull request through Linear's GitHub
+integration, or from the user. When the work is finished, the agent writes a top-level
+`## Outcome` comment on the issue in a fixed shape. `dotfiles-drift` reports a Done issue
+without that comment, and a Done issue without a `Closes DEV-N` commit on `origin/main`.
+Why: an issue set to Done by hand can be closed before its work is pushed, or at all; tying
+Done to the commit on `origin/main` makes the status follow the code. Later issues build on
+the results of earlier ones (DEV-20 reads its blockers' closing comments), so the result
+must be written down where the issue is; a fixed first line lets drift find it. Every issue
+gets one, not only blockers, because what blocks what changes after an issue closes, and a
+rule without exceptions is simple to check. Linear shows every comment and status change by
+an agent as the user's, so drift cannot see who closed an issue; a Done issue without its
+commit on `origin/main` is the observable sign of closing too early.
+Rejected: letting agents close issues after the commit (status then depends on the agent
+remembering to push); outcome comments only on issues that block others.
+Costs: until Linear is connected to GitHub (DEV-18), the user closes every issue by hand. An
+issue with no commit (settings in an external service) needs `No commit` in its outcome
+comment, or drift reports it.
+Affects: AGENT-005, AGENT-007, AGENT-010, AGENT-011

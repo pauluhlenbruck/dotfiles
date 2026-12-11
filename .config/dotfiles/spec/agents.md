@@ -22,18 +22,21 @@ Prefix: `AGENT`
   rule as OK, Missing, Violated or Vague with evidence, and lists behavior no rule describes as
   Uncovered, per Scope. It reports and never edits. For every row that is not OK, it offers to
   file a `DEV` issue through the `dotfiles-issue` skill, whether the work is done now or later.
-  With a Linear connection, it also lists each open `dotfiles` issue without exactly one `lane`
-  label as Missing. (→ D-012, D-020)
-  Check: `f=.config/agents/skills/dotfiles-drift/SKILL.md; grep -q 'every row that is not OK' $f && grep -q 'lane' $f`
+  With a Linear connection, it also lists as Missing each open `dotfiles` issue without exactly
+  one `lane` label, each Done `dotfiles` issue without an outcome comment (AGENT-011), and each
+  Done `dotfiles` issue without a `Closes DEV-N` commit on `origin/main` whose outcome comment
+  does not say `No commit`. (→ D-012, D-020, D-023)
+  Check: `f=.config/agents/skills/dotfiles-drift/SKILL.md; grep -q 'every row that is not OK' $f && grep -q 'lane' $f && grep -q '## Outcome' $f && grep -q 'origin/main' $f`
 - **AGENT-006** Skills live in `~/.config/agents/skills/<name>/`. For each one,
   `~/.config/claude/skills/<name>` is a tracked relative symlink to
   `../../agents/skills/<name>`. (→ D-010)
   Check: `for d in .config/agents/skills/*/; do n=$(basename "$d"); test "$(readlink ".config/claude/skills/$n")" = "../../agents/skills/$n" && $DOTFILES_GIT ls-files --error-unmatch ".config/claude/skills/$n" >/dev/null || exit 1; done`
 - **AGENT-007** The `dotfiles-change` skill holds the steps for changing the dotfiles: the
   Linear issue first, then the spec, staging by explicit path, `~/.config/dotfiles/check`, the slow checks that apply
-  (mise lock, dev-templates, nvim health) and a commit message naming the rule IDs.
-  `~/.config/AGENTS.md` keeps the rules and points to the skill for the steps. (→ D-013)
-  Check: `grep -q 'dotfiles-change' .config/AGENTS.md && test -f .config/agents/skills/dotfiles-change/SKILL.md`
+  (mise lock, dev-templates, nvim health), a commit message naming the rule IDs, and last the
+  outcome comment (AGENT-011). `~/.config/AGENTS.md` keeps the rules and points to the skill
+  for the steps. (→ D-013, D-023)
+  Check: `grep -q 'dotfiles-change' .config/AGENTS.md && grep -q 'AGENT-011' .config/agents/skills/dotfiles-change/SKILL.md`
 - **AGENT-008** Before editing a tracked dotfile, an agent names the `DEV` issue the work
   belongs to: an open `dotfiles` issue that covers it, or a new one it proposed and the user
   agreed to. Without a Linear connection it stops and asks. (→ D-018)
@@ -48,3 +51,17 @@ Prefix: `AGENT`
   `~/.config/AGENTS.md`, `dotfiles-change` and `dotfiles-drift` point to it for these steps.
   (→ D-019, D-020)
   Check: `grep -q 'REPO-022' .config/agents/skills/dotfiles-issue/SKILL.md && for f in .config/AGENTS.md .config/agents/skills/dotfiles-change/SKILL.md .config/agents/skills/dotfiles-drift/SKILL.md; do grep -q 'dotfiles-issue' "$f" || exit 1; done`
+- **AGENT-010** An agent never sets a `dotfiles` issue to Done or Canceled. An issue becomes
+  Done only through its closing commit or merged pull request (`Closes DEV-N`, REPO-020,
+  REPO-024) once Linear is connected to GitHub, or by the user. An agent MAY set an issue to
+  In Progress when it starts editing, and to In Review when it opens the issue's pull request.
+  (→ D-023)
+  Check: `for f in .config/AGENTS.md .config/agents/skills/dotfiles-change/SKILL.md; do grep -q 'Done or Canceled' "$f" || exit 1; done`
+- **AGENT-011** When an agent finishes the work on a `dotfiles` issue, it writes one top-level
+  comment on the issue whose first line is `## Outcome`. The comment names the commit or pull
+  request (or says `No commit` and why), the decision and the rules added or changed (marking
+  those the user approved), differences from the issue's description, how the work was
+  tested, and what later issues need to know; for a small issue three lines are enough. It is
+  written after the closing commit (`live`, `fresh-machine`) or when the pull request is
+  opened (`worktree`). Every Done `dotfiles` issue has one. (→ D-023)
+  Check: `grep -q '## Outcome' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'AGENT-011' .config/AGENTS.md`

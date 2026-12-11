@@ -1,7 +1,7 @@
 ---
 name: dotfiles-drift
 description: Compare the dotfiles spec (~/.config/dotfiles/spec/) with the tracked files and report drift as one table. Use when asked to check the dotfiles for drift, audit them against the spec, or before committing a larger dotfiles change. Reports only; never edits.
-allowed-tools: Bash(~/.config/dotfiles/check *), mcp__claude_ai_Linear__list_issues, mcp__claude_ai_Linear__list_issue_labels
+allowed-tools: Bash(~/.config/dotfiles/check *), mcp__claude_ai_Linear__list_issues, mcp__claude_ai_Linear__list_issue_labels, mcp__claude_ai_Linear__list_comments
 ---
 
 # Dotfiles drift check
@@ -37,8 +37,16 @@ Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracke
 5. **Linear.** If the agent has a Linear connection, list the labels of team `DEV`: each spec
    Prefix without a lowercase label of the same name is a row with status **Missing**. Then
    list the open issues with label `dotfiles` (all pages): each one without exactly one label
-   of the group `lane` is a row with status **Missing** (REPO-019, REPO-022). Without a
-   connection, say this step was skipped.
+   of the group `lane` is a row with status **Missing** (REPO-019, REPO-022). Then list the
+   Done issues with label `dotfiles` (all pages) and, for each, its comments
+   (AGENT-005, AGENT-011). Each is a row with status **Missing** when:
+   - no top-level comment starts with the line `## Outcome`;
+   - or no commit on `origin/main` has the line `Closes DEV-N`
+     (`dotfiles fetch origin`, then `dotfiles log origin/main --grep '^Closes DEV-N$'`),
+     and its outcome comment does not say `No commit`. This is how an issue set to Done
+     before its work reached `origin/main` shows (AGENT-010).
+
+   Without a connection, say this step was skipped.
 6. **Issues.** Every change needs a `DEV` issue (AGENT-008), so offer to file one for every row
    that is not OK, whether the user fixes it now or later. Rows that share one fix become one
    issue. Filing happens only after the report, when the user asks; the `dotfiles-issue` skill

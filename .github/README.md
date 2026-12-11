@@ -106,6 +106,9 @@ time) and that toolchain. A new Rust project starts with
 - Every commit names its Linear issue in a line `Closes DEV-N` or `Part of DEV-N`; the
   `commit-msg` hook rejects it otherwise. `dotfiles commit --no-verify` skips that for a
   quick manual fix.
+- Agents never close an issue: its `Closes DEV-N` commit or pull request does, once Linear
+  is connected to GitHub; until then, close it in Linear yourself after the push. When an
+  agent finishes an issue, it leaves a `## Outcome` comment on it saying what was done.
 - Upgrade tools: `mise up`, then `mise lock -g -p linux-x64,linux-arm64` and
   `~/.config/dev-templates/common/check-pins.sh` (update the CI workflow templates if it fails); raise
   `min_version` in `config.toml` to `mise version` if mise itself changed. Commit
