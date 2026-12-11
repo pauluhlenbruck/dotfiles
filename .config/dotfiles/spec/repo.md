@@ -109,3 +109,9 @@ Prefix: `REPO`
   server named `try-<checkout folder>`. `bash` is a login shell with `HOME=<root>`. Claude Code
   has no `try`: `.config/agents/**` and `.config/claude/**` stay `live` (REPO-022). (→ D-024)
   Check: `r=$(pwd -P); if [ "$r" = "$(cd ~ && pwd -P)" ]; then .config/dotfiles/try bash -c true 2>/dev/null; test $? = 2; else test "$(.config/dotfiles/try bash -c 'echo "$HOME"')" = "$r"; fi`
+- **REPO-027** Linear's GitHub integration has access to `pauluhlenbruck/dotfiles` only. It
+  links branches (by Linear's branch name), commits (through the repo's push webhook) and pull
+  requests to `DEV` issues, reading REPO-020 lines. Team `DEV`'s pull request and commit
+  automation: PR drafted, and PR or commit open → In Progress; review request or activity →
+  no action; merged → Done. A `Closes DEV-N` commit pushed to `main` sets issue N to Done.
+  (→ D-025)

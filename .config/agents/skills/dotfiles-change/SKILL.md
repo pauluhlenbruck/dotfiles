@@ -82,6 +82,5 @@ Commit only when the user asks.
 
    Leave out parts that don't apply; for a small issue three lines are enough. A
    `Part of DEV-N` commit gets no outcome comment until the issue's work is finished.
-2. Leave the status alone: the closing commit or merged pull request sets Done once Linear
-   is connected to GitHub, otherwise the user does. Never set Done or Canceled
-   (AGENT-010).
+2. Leave the status alone: the closing commit on `main` or the merged pull request sets Done
+   (REPO-027), otherwise the user does. Never set Done or Canceled (AGENT-010).

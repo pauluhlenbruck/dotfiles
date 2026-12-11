@@ -53,9 +53,8 @@ Prefix: `AGENT`
   Check: `grep -q 'REPO-022' .config/agents/skills/dotfiles-issue/SKILL.md && for f in .config/AGENTS.md .config/agents/skills/dotfiles-change/SKILL.md .config/agents/skills/dotfiles-drift/SKILL.md; do grep -q 'dotfiles-issue' "$f" || exit 1; done`
 - **AGENT-010** An agent never sets a `dotfiles` issue to Done or Canceled. An issue becomes
   Done only through its closing commit or merged pull request (`Closes DEV-N`, REPO-020,
-  REPO-024) once Linear is connected to GitHub, or by the user. An agent MAY set an issue to
-  In Progress when it starts editing, and to In Review when it opens the issue's pull request.
-  (→ D-023)
+  REPO-024, REPO-027), or by the user. An agent MAY set an issue to In Progress when it starts
+  editing, and to In Review when it opens the issue's pull request. (→ D-023)
   Check: `for f in .config/AGENTS.md .config/agents/skills/dotfiles-change/SKILL.md; do grep -q 'Done or Canceled' "$f" || exit 1; done`
 - **AGENT-011** When an agent finishes the work on a `dotfiles` issue, it writes one top-level
   comment on the issue whose first line is `## Outcome`. The comment names the commit or pull

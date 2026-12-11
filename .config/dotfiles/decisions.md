@@ -250,8 +250,7 @@ an agent as the user's, so drift cannot see who closed an issue; a Done issue wi
 commit on `origin/main` is the observable sign of closing too early.
 Rejected: letting agents close issues after the commit (status then depends on the agent
 remembering to push); outcome comments only on issues that block others.
-Costs: until Linear is connected to GitHub (DEV-18), the user closes every issue by hand. An
-issue with no commit (settings in an external service) needs `No commit` in its outcome
+Costs: an issue with no commit (settings in an external service) needs `No commit` in its outcome
 comment, or drift reports it.
 Affects: AGENT-005, AGENT-007, AGENT-010, AGENT-011
 
@@ -280,3 +279,20 @@ shell lacks what lives in untracked files under `HOME`: the `dotfiles` alias's b
 `<root>/.bash_history`. A herdr session stays under `~/.config/herdr/sessions/` until it is
 deleted.
 Affects: REPO-014, REPO-026
+
+## D-025 · 2026-12-11 · Linear's GitHub integration moves issues; In Review stays manual
+Linear's GitHub app and a push webhook connect `pauluhlenbruck/dotfiles` to the team `DEV`.
+Pushing an issue's branch or opening a draft pull request sets In Progress; a merged pull
+request or a `Closes DEV-N` commit on `main` sets Done. Review requests and pull request
+activity change nothing; the agent sets In Review when it opens the pull request
+(AGENT-010).
+Why: Done then follows the code on `main` (D-023) without anyone closing issues by hand.
+Linear counts every push to an open pull request as activity, so with activity → In Review
+an issue left In Progress for In Review on its first push, while the work was still going on.
+With one person in the repo there are no review requests to react to. The app sees this one
+repo only, because nothing else in the account belongs to `DEV`.
+Rejected: activity → In Review (set too early, see above); leaving Done to the user (D-023).
+Costs: the settings live in GitHub and Linear, so `check` cannot test them; a new account or
+repo repeats the setup by hand. A closing commit pushed to `main` closes its issue at once,
+also in the `live` lane.
+Affects: AGENT-010, REPO-027
