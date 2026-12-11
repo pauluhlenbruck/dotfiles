@@ -128,3 +128,10 @@ Prefix: `REPO`
   workspace, removes the mise ignore, the worktree, the local branch, a remote branch still on
   `origin`, and empty folders under `~/wt`. Usage errors exit 2. (→ D-026)
   Check: `w=.config/dotfiles/worktree; test -x $w && { $w >/dev/null 2>&1; test $? = 2; } && { $w start >/dev/null 2>&1; test $? = 2; } && { $w finish >/dev/null 2>&1; test $? = 2; }`
+- **REPO-029** `.github/workflows/check.yml` runs the checkout's `.config/dotfiles/check` on
+  GitHub Actions for every pull request to `main` and every push to `main`. mise installs the
+  tools the `Check:` lines need from the checkout's `mise.lock` (`--locked`), with mise itself
+  at the `min_version` of `.config/mise/config.toml`. The job fails unless `check` exits 0 or
+  3; its summary names every rule whose line printed `live`. Actions are pinned by commit SHA,
+  and the workflow passes actionlint. (→ D-030)
+  Check: `w=.github/workflows/check.yml; actionlint $w && ! grep -E '^\s*-? *uses:' $w | grep -vqE '@[0-9a-f]{40} # v' && grep -qF "version: $(sed -nE 's/^min_version = "(.*)"$/\1/p' .config/mise/config.toml)" $w && grep -q -- '--locked' $w`

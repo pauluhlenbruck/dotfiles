@@ -130,8 +130,10 @@ time) and that toolchain. A new Rust project starts with
 - An issue's lane decides where it is done. `live` and `fresh-machine` issues are committed
   to `main` in `$HOME`. A `worktree` issue is done on its own branch in `~/wt/<branch>`; when
   you ask its session to commit, it rebases the branch on `origin/main`, runs `check`, pushes
-  the branch and opens a pull request. You review and merge it (squash). Then deploy from
-  `$HOME`: `dotfiles pull --ff-only`, `~/.config/dotfiles/check`, and
+  the branch and opens a pull request. GitHub Actions runs `check` on it (and on every push
+  to `main`); the job summary names the live-only checks it could not run. Nothing blocks
+  the merge button, so merge only a green pull request. You review and merge it (squash).
+  Then deploy from `$HOME`: `dotfiles pull --ff-only`, `~/.config/dotfiles/check`, and
   `~/.config/dotfiles/worktree finish <branch>` (or ask Claude to finish the issue).
 - Work on several issues at once: in Claude Code, ask to start a `worktree` issue (the
   `dotfiles-worktree` skill), or run `~/.config/dotfiles/worktree start DEV-N <branch> [<title>]`

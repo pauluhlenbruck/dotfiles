@@ -365,3 +365,22 @@ Why: `scripts/check` checks every language in a repo, so each workflow sets up e
 whose marker file exists; with one job, any one workflow passes in a mixed repo, which may
 delete the others. One commit per action keeps a pin update to a single change.
 Affects: TMPL-016, TMPL-017
+
+## D-030 · 2026-12-12 · CI runs check on every pull request; live-only lines pass but are named
+A GitHub Actions workflow runs the checkout's own `check` on every pull request to `main` and
+every push to `main`. It installs only the tools the `Check:` lines call, from the checkout's
+`mise.lock` with `--locked`, and runs the mise that `min_version` names. Exit 3 (nothing failed,
+live-only lines not run) passes the job; the job summary lists those rules. NVIM-007 stays
+live-only.
+Why: `check` already runs in any clone (D-021), so CI needs only the tools. Installing from the
+checkout's lock tests a pull request with the versions it would deploy, and pinning mise to
+`min_version` keeps the one mise version the config already names. A clone can't answer the
+live lines, so failing on 3 would keep every pull request red; naming them in the summary keeps
+them from reading as passed. Running NVIM-007 in CI needs a plugin install (network, make, a C
+compiler) first, which is its own change.
+Rejected: failing on exit 3; installing every tool in `config.toml` (claude, herdr and the
+language servers are slow and unused by `check`); a required status check (D-027 rejected
+branch protection, so a red job warns but does not block the merge).
+Costs: the user must not merge a red pull request; nothing enforces it. A tool a new `Check:`
+line needs must also be added to the workflow's install list.
+Affects: REPO-029

@@ -1,0 +1,61 @@
+# Runs the dotfiles check on every pull request to main and every push to main (REPO-029,
+# D-030). The clone's own .config/dotfiles/check checks the clone (D-021); its live-only lines
+# print `live` and are not run, so exit 3 passes and the job summary names those rules.
+# Tools come from the checkout's mise.lock; mise itself is the min_version of
+# .config/mise/config.toml. Actions are pinned by commit SHA, the comment names the release.
+name: check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      MISE_GLOBAL_CONFIG_FILE: ${{ github.workspace }}/.config/mise/config.toml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Only the tools the Check: lines call; add one here when a new Check: line needs it.
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.5
+          install_args: --locked actionlint d2 jq shellcheck shfmt stylua tmux
+      - name: Run .config/dotfiles/check
+        run: |
+          set +e
+          .config/dotfiles/check | tee "${RUNNER_TEMP}/check.out"
+          rc=${PIPESTATUS[0]}
+          set -e
+          {
+            echo '## dotfiles check'
+            echo
+            echo "\`check\` exited ${rc}: $(tail -n 1 "${RUNNER_TEMP}/check.out")"
+            if grep -q '^FAIL' "${RUNNER_TEMP}/check.out"; then
+              echo
+              echo '### Failed'
+              echo
+              grep '^FAIL' "${RUNNER_TEMP}/check.out" | sed 's/^FAIL  /- /'
+            fi
+            if grep -q '^live' "${RUNNER_TEMP}/check.out"; then
+              echo
+              echo "### Not run: live-only (run \`~/.config/dotfiles/check\` in \$HOME after the merge)"
+              echo
+              sed -n 's/^live  check: /- /p' "${RUNNER_TEMP}/check.out"
+            fi
+          } >>"${GITHUB_STEP_SUMMARY}"
+          case "${rc}" in
+            0 | 3) exit 0 ;;
+            *) exit "${rc}" ;;
+          esac
