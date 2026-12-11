@@ -117,10 +117,12 @@ time) and that toolchain. A new Rust project starts with
 - Hold a tool back (e.g. when a neovim release would need config changes first): give it an
   exact version in `config.toml`, ending the line with `# pin: <reason>`.
 - After any change: `~/.config/dotfiles/check` checks the spec's mechanical rules;
-  `~/.config/dotfiles/check agents` runs only one spec file's checks. In Claude Code, the
-  `dotfiles-change` skill walks through a change up to the commit, the `dotfiles-issue`
-  skill finds or proposes its Linear issue, and the `dotfiles-drift` skill adds a
-  rule-by-rule report.
+  `~/.config/dotfiles/check agents` runs only one spec file's checks. In a worktree or a
+  clone, run that checkout's own `.config/dotfiles/check`: it checks the checkout's files,
+  prints `live` for the checks only `$HOME` can answer, and then exits 3 instead of 0. In
+  Claude Code, the `dotfiles-change` skill walks through a change up to the commit, the
+  `dotfiles-issue` skill finds or proposes its Linear issue, and the `dotfiles-drift` skill
+  adds a rule-by-rule report.
 - Upgrade nvim plugins: `:lua vim.pack.update()`, then commit `nvim-pack-lock.json`.
 - New uv project: `mise trust` it once so mise activates its `.venv`.
 - Repository environment variables go in a `.env` the repository's own tooling loads, e.g.

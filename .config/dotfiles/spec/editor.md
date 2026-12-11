@@ -19,4 +19,4 @@ Prefix: `NVIM`
 - **NVIM-006** Lua follows `stylua.toml`.
   Check: `stylua --check .config/nvim/lua .config/nvim/init.lua`
 - **NVIM-007** A headless start prints nothing.
-  Check: `test -z "$(timeout 60 nvim --headless +qa 2>&1)"`
+  Check (live): `test -z "$(timeout 60 nvim --headless +qa 2>&1)"`

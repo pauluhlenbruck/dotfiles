@@ -16,7 +16,7 @@ Prefix: `TMPL`
   format tools, their configs) is pinned and committed in the project. (→ D-003)
 - **TMPL-005** No user-level lint or format config exists: `~/.config/ruff`, `~/.config/ty`,
   `~/.config/oxfmt` and `~/.config/rustfmt` are absent. (→ D-003)
-  Check: `for d in ruff ty oxfmt rustfmt; do test ! -e ".config/$d" || exit 1; done`
+  Check (live): `for d in ruff ty oxfmt rustfmt; do test ! -e ".config/$d" || exit 1; done`
 - **TMPL-006** Scripts and Claude Code hooks fail loudly when a project config or tool is
   missing, and never fall back to a global config, built-in defaults or a binary from `PATH`.
   A hook skips quietly only when its language's marker file is absent. (→ D-004)

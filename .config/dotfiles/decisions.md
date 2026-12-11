@@ -195,3 +195,23 @@ never ran `check`); merge commits (history no longer linear).
 Costs: GitHub writes the squash commit, so the `commit-msg` hook never sees its message; the
 pull request title and description must carry it. `live` issues stay serial.
 Affects: REPO-019, REPO-022, REPO-023, REPO-024, AGENT-005, AGENT-009
+
+## D-021 · 2026-12-11 · `check` checks the checkout it lies in; live-only checks are marked
+`check` takes its root from its own location: `<root>/.config/dotfiles/check` checks `<root>`.
+In `$HOME` it uses the bare repo as before; in a worktree or a clone it uses that checkout's
+own git dir. A `Check:` line that can only see the live system is written `Check (live):`.
+Outside `$HOME` such a line is not run, prints `live`, and makes `check` exit 3 when nothing
+else failed.
+Why: worktrees (D-020) and CI (a plain clone) need `check` to test a branch's files, with the
+branch's own `check` and spec. Taking the root from the script's location gives that without
+an option, and running the live `check` stays exactly as before. Some checks read state no
+checkout holds (a clean login shell, global git config, the bare repo's config, `$HOME`
+itself), so they can't speak for a branch; marking them in the spec keeps them visible and
+counted. A separate exit code keeps "not run" from passing as ok, while CI can still tell it
+from a failure.
+Rejected: the root from the current directory (the live `check` would test a branch with a
+script that may differ from the branch's own); a variable each live line tests itself
+(boilerplate in every line, and `check` can't count them); exit 1 for unrun live checks
+(indistinguishable from a failure).
+Costs: a live check only runs after the merge reaches `$HOME`; CI must accept exit 3.
+Affects: REPO-010

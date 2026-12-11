@@ -8,13 +8,13 @@ Prefix: `SHELL`
 - **SHELL-002** Every shell that reads `~/.bashrc`, interactive or not, gets the mise shims on
   `PATH`; interactive shells also get full `mise activate bash`. A clean login shell finds the
   mise tools.
-  Check: `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc 'command -v uv nvim' >/dev/null`
+  Check (live): `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc 'command -v uv nvim' >/dev/null`
 - **SHELL-003** Every shell that reads `~/.bashrc` exports `CLAUDE_CONFIG_DIR=$HOME/.config/claude`
   and `INPUTRC=$HOME/.config/readline/inputrc`.
-  Check: `test "$(env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc 'echo "$CLAUDE_CONFIG_DIR"')" = "$HOME/.config/claude" && test "$(env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'echo "$CLAUDE_CONFIG_DIR"' </dev/null 2>/dev/null)" = "$HOME/.config/claude"`
+  Check (live): `test "$(env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc 'echo "$CLAUDE_CONFIG_DIR"')" = "$HOME/.config/claude" && test "$(env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'echo "$CLAUDE_CONFIG_DIR"' </dev/null 2>/dev/null)" = "$HOME/.config/claude"`
 - **SHELL-004** Interactive shells load `~/.config/bash/aliases.bash`, then
   `~/.config/bash/prompt.bash`, then `~/.bashrc.local` last if it exists.
-  Check: `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'complete -p dotfiles && bind -q menu-complete' </dev/null >/dev/null 2>&1`
+  Check (live): `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'complete -p dotfiles && bind -q menu-complete' </dev/null >/dev/null 2>&1`
 - **SHELL-005** The `dotfiles` alias runs `/usr/bin/git --git-dir=$HOME/.dotfiles
   --work-tree=$HOME` and completes like `git`.
 - **SHELL-006** Interactive shells append each command to `~/.bash_history` as soon as it

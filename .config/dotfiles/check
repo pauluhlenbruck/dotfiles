@@ -2,20 +2,21 @@
 # Mechanical gate of the dotfiles (spec: ~/.config/dotfiles/spec/, REPO-010).
 # Checks that every tracked file falls in exactly one spec Scope and every Scope glob matches
 # a tracked file (REPO-008), that rule IDs are unique and use their file's Prefix, and that
-# every (→ D-NNN) exists in ~/.config/dotfiles/decisions.md (REPO-009). Then runs the `Check:`
-# lines from $HOME with bash -c: every spec file's, or only those of the spec file named.
-# Prints one line per finding; exits 1 if anything fails, 2 on a usage or setup error.
+# every (→ D-NNN) exists in decisions.md (REPO-009). Then runs the `Check:` lines from the root
+# with bash -c: every spec file's, or only those of the spec file named.
+# The root is the checkout this script lies in, two folders above it (D-021): $HOME with the
+# bare repo ~/.dotfiles, or a worktree or clone with its own git dir. Outside $HOME a
+# `Check (live):` line is not run; it prints `live`.
+# Prints one line per finding; exits 1 if anything fails, 2 on a usage or setup error, 3 when
+# nothing failed but a live line was not run.
 # Usage: check [--no-checks] [<spec>]
 #   --no-checks  skip running the Check: lines
 #   <spec>       a spec file name, e.g. agents or agents.md: run only its Check: lines
 # The rule-by-rule review (OK, Missing, Violated, Vague, Uncovered) is the dotfiles-drift skill's.
 set -euo pipefail
 
-readonly SPEC_DIR="${HOME}/.config/dotfiles/spec"
-readonly DECISIONS="${HOME}/.config/dotfiles/decisions.md"
-export DOTFILES_GIT="/usr/bin/git --git-dir=${HOME}/.dotfiles --work-tree=${HOME}"
-
 failures=0
+live_skipped=0
 
 readonly USAGE='usage: check [--no-checks] [<spec>]'
 
@@ -50,11 +51,26 @@ while (($# > 0)); do
   shift
 done
 
+[[ -x /usr/bin/git ]] || die "/usr/bin/git is missing"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+if [[ "${root}" == "$(cd "${HOME}" && pwd -P)" ]]; then
+  live=1
+  root="${HOME}"
+  [[ -d "${HOME}/.dotfiles" ]] || die "${HOME}/.dotfiles is missing"
+  git_dir="${HOME}/.dotfiles"
+else
+  live=0
+  git_dir="$(/usr/bin/git -C "${root}" rev-parse --absolute-git-dir 2>/dev/null)" \
+    || die "${root} is not a git checkout"
+fi
+readonly root live git_dir
+readonly SPEC_DIR="${root}/.config/dotfiles/spec"
+readonly DECISIONS="${root}/.config/dotfiles/decisions.md"
+export DOTFILES_GIT="/usr/bin/git --git-dir=${git_dir} --work-tree=${root}"
+
 [[ -d "${SPEC_DIR}" ]] || die "${SPEC_DIR} is missing"
 [[ -f "${DECISIONS}" ]] || die "${DECISIONS} is missing"
-[[ -x /usr/bin/git ]] || die "/usr/bin/git is missing"
-[[ -d "${HOME}/.dotfiles" ]] || die "${HOME}/.dotfiles is missing"
-cd "${HOME}"
+cd "${root}"
 
 spec_files=()
 for f in "${SPEC_DIR}"/*.md; do
@@ -123,9 +139,12 @@ if ((run_checks)); then
     while IFS= read -r line; do
       if [[ "${line}" =~ ^-\ \*\*([A-Z]+-[0-9]{3})\*\* ]]; then
         rule="${BASH_REMATCH[1]}"
-      elif [[ "${line}" =~ ^[[:space:]]+Check:\ \`(.*)\`$ ]]; then
-        cmd="${BASH_REMATCH[1]}"
-        if out="$(bash -c "${cmd}" 2>&1 </dev/null)"; then
+      elif [[ "${line}" =~ ^[[:space:]]+Check(\ \(live\))?:\ \`(.*)\`$ ]]; then
+        cmd="${BASH_REMATCH[2]}"
+        if [[ -n "${BASH_REMATCH[1]}" ]] && ((! live)); then
+          printf 'live  check: %s\n' "${rule}"
+          live_skipped=$((live_skipped + 1))
+        elif out="$(bash -c "${cmd}" 2>&1 </dev/null)"; then
           printf 'ok    check: %s\n' "${rule}"
         else
           fail "check: ${rule}: ${cmd}"
@@ -139,5 +158,10 @@ fi
 if ((failures > 0)); then
   printf 'check: %d failure(s)\n' "${failures}"
   exit 1
+fi
+if ((live_skipped > 0)); then
+  printf 'check: all clear except %d live-only check(s) not run (root: %s)\n' \
+    "${live_skipped}" "${root}"
+  exit 3
 fi
 printf 'check: all clear\n'

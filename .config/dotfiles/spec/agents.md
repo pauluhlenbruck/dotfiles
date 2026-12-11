@@ -10,7 +10,7 @@ Prefix: `AGENT`
 - **AGENT-002** Claude Code's user directory is `~/.config/claude` (`CLAUDE_CONFIG_DIR`, see
   SHELL-003). `~/.claude` holds nothing but `child-logs/`, and nothing in it is tracked.
   (→ D-005)
-  Check: `test ! -e .claude || test -z "$(ls -A .claude | grep -vx child-logs)"`
+  Check (live): `test ! -e .claude || test -z "$(ls -A .claude | grep -vx child-logs)"`
 - **AGENT-003** `~/.config/claude/.gitignore` is an allowlist. Exactly `.gitignore`,
   `CLAUDE.md`, `settings.json` and the skill symlinks `skills/dotfiles-*` are tracked there;
   `.claude.json`, credentials and other state never are. (→ D-010, D-019)

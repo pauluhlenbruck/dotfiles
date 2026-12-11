@@ -33,6 +33,6 @@ Prefix: `MISE`
   needs it, and from then on updates itself. (→ D-008)
 - **MISE-011** The cargo-nextest, cargo-deny, shellcheck, shfmt and uv versions in `mise.lock`
   equal those pinned in the CI workflow templates.
-  Check: `.config/dev-templates/common/check-pins.sh >/dev/null`
+  Check: `MISE_GLOBAL_CONFIG_FILE=.config/mise/config.toml .config/dev-templates/common/check-pins.sh >/dev/null`
 - **MISE-012** `mise doctor` reports no problems.
-  Check: `mise doctor >/dev/null 2>&1`
+  Check (live): `mise doctor >/dev/null 2>&1`

@@ -6,12 +6,12 @@ Prefix: `REPO`
 - **REPO-001** The repository is bare, at `~/.dotfiles`; its worktree is `$HOME`. Every file is
   tracked at its real path; there is no install or symlink step. Symlinks are tracked as
   symlinks. (→ D-010)
-  Check: `test "$(/usr/bin/git --git-dir="$HOME/.dotfiles" config --get core.bare)" = true`
+  Check (live): `test "$(/usr/bin/git --git-dir="$HOME/.dotfiles" config --get core.bare)" = true`
 - **REPO-002** Only files listed by `ls-files` are managed. The bare repo's own config sets
   `core.excludesFile` to `~/.config/dotfiles/gitignore`, an allowlist that ignores everything
   under `$HOME` except what it opens; `status` shows untracked files in what it opens
   (`status.showUntrackedFiles` is unset or `normal`). (→ D-015)
-  Check: `test "$($DOTFILES_GIT config --local --get core.excludesFile)" = '~/.config/dotfiles/gitignore' && [[ "$($DOTFILES_GIT config --get status.showUntrackedFiles)" =~ ^(normal)?$ ]]`
+  Check (live): `test "$($DOTFILES_GIT config --local --get core.excludesFile)" = '~/.config/dotfiles/gitignore' && [[ "$($DOTFILES_GIT config --get status.showUntrackedFiles)" =~ ^(normal)?$ ]]`
 - **REPO-003** Every tracked file works on any Linux or Unix machine. Files true of one machine
   only (desktop and OS configs such as Omarchy, Hyprland, GTK, systemd units) are not tracked.
   (→ D-001)
@@ -41,11 +41,14 @@ Prefix: `REPO`
   line, prints one line per finding and exits 1 if any fails. Given a spec file name
   (`agents` or `agents.md`), it runs only that file's `Check:` lines; REPO-008 and REPO-009
   are always checked. It exits 2 on an unknown spec name, or when the spec folder or a tool it
-  needs is missing. (→ D-012)
-  Check: `test -x .config/dotfiles/check && { .config/dotfiles/check --no-checks no-such-spec >/dev/null 2>&1; test $? = 2; }`
+  needs is missing. It checks the checkout it lies in, two folders above its own (its root):
+  `$HOME` with the bare repo, or a worktree or clone with that checkout's own git dir. Outside
+  `$HOME` it runs no `Check (live):` line and prints `live` for each; it exits 3 when nothing
+  failed but a live line was not run. (→ D-012, D-021)
+  Check: `test -x .config/dotfiles/check && { .config/dotfiles/check --no-checks no-such-spec >/dev/null 2>&1; test $? = 2; } && d=$(mktemp -d) && $DOTFILES_GIT worktree add -q --detach "$d/w" HEAD && { "$d/w/.config/dotfiles/check" --no-checks >/dev/null; r=$?; $DOTFILES_GIT worktree remove --force "$d/w"; rm -rf "$d"; test $r = 0; }`
 - **REPO-012** The bare repo's own config sets `core.hooksPath` to `~/.config/dotfiles/hooks`;
   `~/.config/git/config` does not set it, so project repos keep their own hooks.
-  Check: `test "$($DOTFILES_GIT config --local --get core.hooksPath)" = '~/.config/dotfiles/hooks' && ! git config --file .config/git/config --get core.hooksPath`
+  Check (live): `test "$($DOTFILES_GIT config --local --get core.hooksPath)" = '~/.config/dotfiles/hooks' && ! git config --file .config/git/config --get core.hooksPath`
 - **REPO-013** After every pull (merge or rebase, not amend) the hooks run `mise install` in
   `$HOME`. A missing mise or a failed install exits non-zero with a message naming the command
   to run.
@@ -62,7 +65,7 @@ Prefix: `REPO`
   machine's exceptions go in the untracked `~/.dotfiles/info/exclude`. (→ D-015)
   Check: `grep -qx '\*\.local' .config/dotfiles/gitignore && grep -qx '\*\.local\.\*' .config/dotfiles/gitignore`
 - **REPO-017** No tracked file is ignored, and `status` lists no untracked file.
-  Check: `test -z "$($DOTFILES_GIT ls-files -ci --exclude-standard)" && ! $DOTFILES_GIT status --porcelain | grep -q '^??'`
+  Check (live): `test -z "$($DOTFILES_GIT ls-files -ci --exclude-standard)" && ! $DOTFILES_GIT status --porcelain | grep -q '^??'`
 - **REPO-018** Every block of the allowlist (lines separated by blank lines) starts with a
   comment saying what the block opens or ignores. The allowlist is the one description of what
   is tracked; the README links it and does not list tracked paths. (→ D-016)
@@ -89,7 +92,7 @@ Prefix: `REPO`
   named by Linear's `gitBranchName`, in a git worktree outside `$HOME`, and reaches `main` only
   through a GitHub pull request. `live` and `fresh-machine` issues are committed to `main` in
   `$HOME`, one at a time. (→ D-020)
-  Check: `test "$($DOTFILES_GIT symbolic-ref --short HEAD)" = main`
+  Check (live): `test "$($DOTFILES_GIT symbolic-ref --short HEAD)" = main`
 - **REPO-024** A pull request is squash-merged. Its title follows the commit format
   (`<component>: <what> (<RULE-IDs>)`) and its description has the REPO-020 line; together
   they are the commit message on `main`. (→ D-020)

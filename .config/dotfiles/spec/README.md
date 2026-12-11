@@ -36,5 +36,8 @@ Every tracked file falls in exactly one Scope.
   `decisions.md`; the rule ends with `(→ D-NNN)`.
 - A rule may describe something not built yet; the drift check reports it as Missing.
 - Optional, indented under a rule: `Check: <command>` in backticks. Runs with `bash -c` from
-  `$HOME` and exits 0 when the rule holds. `$DOTFILES_GIT` is the bare repo's git command
-  (`/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME`).
+  the checkout's root (`$HOME`, or a worktree or clone of the repo) and exits 0 when the rule
+  holds. Paths are relative to the root. `$DOTFILES_GIT` is the root's git command
+  (in `$HOME`: `/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME`).
+- `Check (live): <command>` instead marks a check that can only look at the live system
+  (`$HOME`, global configs, the bare repo's config); it runs only when the root is `$HOME`.
