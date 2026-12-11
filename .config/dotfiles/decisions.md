@@ -118,3 +118,13 @@ invisible. Opening only folders the dotfiles own keeps what `status` shows meani
 files, so they need no ignore line of their own. The allowlist replaces git's global ignore for
 this repo only; project repos keep `~/.config/git/ignore`.
 Affects: REPO-002, REPO-016, REPO-017
+
+## D-016 · 2026-12-11 · The allowlist describes what is tracked; the README only links it
+Each block of the allowlist starts with a comment saying what it opens. The README's
+tracked-files table and REPO-011, which kept it complete, are removed.
+Why: after D-015 the same folders were listed three times (allowlist, spec index, README
+table). The allowlist is the list git enforces, so its comments are the description least
+likely to go stale; a check can require a comment on every block, not that it is good.
+Inline comments are not possible: in a gitignore, `#` starts a comment only at the start of a
+line.
+Affects: REPO-011, REPO-018

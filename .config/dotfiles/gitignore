@@ -1,31 +1,51 @@
-# Allowlist of the dotfiles repo (REPO-002, REPO-016). The bare repo's core.excludesFile.
-# Everything under $HOME is ignored; the lines below open what may be tracked.
+# Allowlist of the dotfiles repo (REPO-002, REPO-016, REPO-018). The bare repo's
+# core.excludesFile. Every block starts with a comment saying what it opens.
 # A folder is opened whole only if nothing but the dotfiles writes to it; anywhere else,
 # open single files. One machine's exceptions go in ~/.dotfiles/info/exclude (untracked).
 
+# Ignore all of $HOME; the blocks below open what may be tracked.
 /*
 
-# Top level
-!/.bash_profile
-!/.bashrc
-!/.github/
-
-# ~/.config
+# Open ~/.config itself, but none of its folders until a block below opens one.
 !/.config/
 /.config/*
-!/.config/AGENTS.md
-!/.config/agents/
-!/.config/bash/
-!/.config/claude/
-!/.config/dev-templates/
-!/.config/dotfiles/
-!/.config/git/
-!/.config/herdr/
-!/.config/mise/
-!/.config/nvim/
-!/.config/readline/
-!/.config/tmux/
 
-# Machine-specific files, anywhere (REPO-004)
+# Shell: login and interactive setup, aliases (e.g. `dotfiles`), prompt, readline
+# completion; .bashrc loads the untracked ~/.bashrc.local last.
+!/.bash_profile
+!/.bashrc
+!/.config/bash/
+!/.config/readline/
+
+# Toolchain: mise tool pins, lockfiles, the new-machine bootstrap script.
+!/.config/mise/
+
+# Git: global git config and ignore; identity stays in the untracked config.local.
+!/.config/git/
+
+# Editor: Neovim config; plugins via vim.pack, pinned in a lockfile.
+!/.config/nvim/
+
+# Terminal multiplexers: one config folder each.
+!/.config/tmux/
+!/.config/herdr/
+
+# Coding agents: global agent instructions and skills; the Claude Code user dir
+# (CLAUDE_CONFIG_DIR), which also holds state and credentials, so its own .gitignore
+# opens only the config files.
+!/.config/agents/
+!/.config/claude/
+
+# Project templates: one folder per language; setup-project.sh sets up a new project with
+# pins, configs, tasks, agent hooks and CI.
+!/.config/dev-templates/
+
+# Repository docs and tooling: the agent workflow, the README, and ~/.config/dotfiles with
+# the spec, decisions log, diagrams, check script, bare-repo hooks and this allowlist.
+!/.config/AGENTS.md
+!/.github/
+!/.config/dotfiles/
+
+# Machine-specific files, anywhere (REPO-004). Last, so they stay ignored in opened folders.
 *.local
 *.local.*

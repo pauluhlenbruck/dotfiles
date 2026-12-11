@@ -21,10 +21,10 @@
 ### Rules for changes
 - The spec leads: a change in intended behavior updates the spec rule first, then the code.
 - Never edit or delete a spec rule to make it match the code without the user's explicit approval.
-- A new tracked file must fall in a spec Scope: extend a Scope or add a spec file (and its row in `spec/README.md`).
+- A new tracked file must fall in a spec Scope: extend a Scope or add a spec file (and its row in `spec/README.md`). If the allowlist `~/.config/dotfiles/gitignore` does not open its place yet, open it there under a block comment (REPO-016, REPO-018).
 - Spec rules are present tense, testable, and free of rationale. Rationale goes to `decisions.md` and is linked from the rule. Rule and decision IDs are never renumbered or reused.
 - Commit messages name the rule IDs they implement or change, e.g. `bash: lazy-load completion (SHELL-011)`.
-- Update the README when user-facing usage changes, including its tracked-files table (REPO-011).
+- Update the README when user-facing usage changes.
 
 ### Checks
 - Before changing, staging or committing tracked dotfiles, use the `dotfiles-change` skill: it has the steps (spec first, checks, slow checks, staging, commit).

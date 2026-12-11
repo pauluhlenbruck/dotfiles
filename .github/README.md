@@ -1,72 +1,13 @@
 # dotfiles
 
-Portable configs for any Linux or Unix machine; today an Ubuntu server, Ubuntu on WSL and
-Omarchy. A bare git repo at `~/.dotfiles` with `$HOME` as its work tree. Only configs that work
-on any such machine are tracked; machine-specific ones (Omarchy, Hyprland, GTK, systemd units
-and similar) stay untracked.
+Portable configs for any Linux or Unix machine (today an Ubuntu server, Ubuntu on WSL and
+Omarchy), for Python, Rust and TypeScript work in Neovim, terminal multiplexers and coding
+agents. A bare git repo at `~/.dotfiles` tracks them in place in `$HOME`; mise installs the
+tools. Machine-specific configs stay untracked.
 
-The setup covers Python, Rust and TypeScript repositories, edited in Neovim, with terminal
-multiplexers and coding agents (e.g. tmux, Claude Code).
+## Installation
 
-This README says how to use the dotfiles. What they must be is in the
-[spec](../.config/dotfiles/spec/README.md), and why in the
-[decisions log](../.config/dotfiles/decisions.md); see
-[Documentation](#documentation).
-
-## How it fits together
-
-mise installs every user-level tool from `~/.config/mise/config.toml`, and `mise.lock` keeps
-machines on the same versions. Each project pins its own toolchain, dependencies and lint
-configs, so it works without mise or `~/.config`. `dev-templates/` gives a new project those
-files once.
-
-The [diagrams](../.config/dotfiles/diagrams/) show this at a glance:
-[layers × scopes](../.config/dotfiles/diagrams/layers.svg),
-[who owns what](../.config/dotfiles/diagrams/ownership.svg) and the
-[architecture](../.config/dotfiles/diagrams/architecture.svg).
-
-### Upgrading
-
-| What | How |
-| --- | --- |
-| git, curl, make, C toolchain | The system package manager |
-| mise | Updates itself, or `mise self-update` |
-| Every other user-level tool | `mise up` (see [Day to day](#day-to-day)) |
-| rustup | Updates itself during toolchain installs, or `rustup self update` |
-| A project's Python or Rust toolchain | Edit its pin (`.python-version`, `rust-toolchain.toml`) |
-| A project's dependencies and dev tools | Its package manager, e.g. `uv lock --upgrade` |
-
-## What's tracked
-
-Files are grouped by category; the examples are not exhaustive. `dotfiles ls-files` lists
-every tracked file.
-
-| Category | Paths | What |
-| --- | --- | --- |
-| Shell | `.bash_profile`, `.bashrc`, `.config/bash/`, `.config/readline/` | Login and interactive setup, aliases (e.g. `dotfiles`), prompt, readline completion; loads untracked `~/.bashrc.local` last |
-| Toolchain | `.config/mise/` | Tool pins, lockfiles, new-machine bootstrap script |
-| Git | `.config/git/`, `.config/dotfiles/hooks/` | Global git config and ignore (identity in untracked `config.local`); hooks of the bare repo, e.g. `mise install` after every pull |
-| Editor | `.config/nvim/` | Neovim config; plugins via `vim.pack`, pinned in a lockfile |
-| Terminal multiplexers | `.config/tmux/`, `.config/herdr/` | One config folder per multiplexer |
-| Coding agents | `.config/agents/`, `.config/claude/` | Global agent instructions and skills (`dotfiles-change`, `dotfiles-drift`); Claude Code user dir (`CLAUDE_CONFIG_DIR`), which links each skill from `skills/` and whose `.gitignore` allowlists config and those links and keeps state and credentials out |
-| Project templates | `.config/dev-templates/` | One folder per language: `setup-project.sh` sets up a new project with pins, configs, tasks, agent hooks and CI. Lint and format configs exist only per project |
-| Repository docs | `.config/AGENTS.md`, `.github/README.md`, `.config/dotfiles/` | Agent workflow for this repo; this README; the spec, the decisions log, the diagrams, the `check` script and the allowlist of what may be tracked |
-
-### Per-machine differences
-
-Put what is true of one machine only in untracked `*.local` files: today
-`~/.bashrc.local` and `~/.config/git/config.local` (identity, credential helpers). Files named
-`*.local` or `*.local.*` never show in `dotfiles status`. To hide another file on one machine
-only, add it to `~/.dotfiles/info/exclude`. For a
-difference the tracked files should carry, use the tool's own conditionals, such as git
-`includeIf` or a `uname` check in `.bashrc`.
-
-### Secrets
-
-None are tracked yet. Once one is (encrypted, add `sops` and `age` to mise then), copy the
-age key to a new machine by hand or from a password manager.
-
-## Prerequisites
+### Prerequisites
 
 mise installs everything else. These must come from the system package manager: git and curl
 (to fetch the repo and mise), a C toolchain with headers (tree-sitter parsers, crates that
@@ -79,7 +20,7 @@ sudo pacman -S --needed git curl base-devel openssl               # Arch / Omarc
 
 Install them before the first nvim start: plugin builds run only on install.
 
-## New machine
+### New machine
 
 ```sh
 git clone --bare https://github.com/pauluhlenbruck/dotfiles.git "$HOME/.dotfiles"
@@ -144,12 +85,23 @@ first use, and in a repo with `rust-toolchain.toml`, `mise install` installs rus
 time) and that toolchain. A new Rust project starts with
 `mise exec rust@stable -- cargo new <name>`; then run `dev-templates/rust/setup-project.sh`.
 
+## Upgrading
+
+| What | How |
+| --- | --- |
+| git, curl, make, C toolchain | The system package manager |
+| mise | Updates itself, or `mise self-update` |
+| Every other user-level tool | `mise up` (see [Day to day](#day-to-day)) |
+| rustup | Updates itself during toolchain installs, or `rustup self update` |
+| A project's Python or Rust toolchain | Edit its pin (`.python-version`, `rust-toolchain.toml`) |
+| A project's dependencies and dev tools | Its package manager, e.g. `uv lock --upgrade` |
+
 ## Day to day
 
 - Add files by explicit path only: `dotfiles add <file>`. Never `dotfiles add .` or `-A`.
   Check a file is portable before adding it.
-- `dotfiles status` lists untracked files in tracked folders: add them or delete them. A file
-  in a new folder needs a line in `~/.config/dotfiles/gitignore` first.
+- `dotfiles status` lists untracked files in opened folders: add or delete them (see
+  [What's tracked](#whats-tracked)).
 - `dotfiles pull` runs `mise install` through the hooks.
 - Upgrade tools: `mise up`, then `mise lock -g -p linux-x64,linux-arm64` and
   `~/.config/dev-templates/common/check-pins.sh` (update the CI workflow templates if it fails); raise
@@ -171,6 +123,46 @@ time) and that toolchain. A new Rust project starts with
   `uv run --env-file .env`.
 - Scratch Python scripts: inline script metadata (PEP 723) with `uv run` makes each one its
   own small project.
+
+## How it fits together
+
+mise installs every user-level tool from `~/.config/mise/config.toml`, and `mise.lock` keeps
+machines on the same versions. Each project pins its own toolchain, dependencies and lint
+configs, so it works without mise or `~/.config`. `dev-templates/` gives a new project those
+files once.
+
+The [diagrams](../.config/dotfiles/diagrams/) show this at a glance:
+[layers × scopes](../.config/dotfiles/diagrams/layers.svg),
+[who owns what](../.config/dotfiles/diagrams/ownership.svg) and the
+[architecture](../.config/dotfiles/diagrams/architecture.svg).
+
+## What's tracked
+
+What may be tracked is listed in the allowlist
+[`.config/dotfiles/gitignore`](../.config/dotfiles/gitignore), which the repo uses as its
+ignore file. It ignores all of `$HOME`, then opens folders and single files, each block under a
+comment saying what it holds: read it for an overview of what is tracked. Inside an opened folder, `dotfiles status` shows every file that is not yet tracked, so
+a file you forgot to add shows up. Files named `*.local` or `*.local.*` are ignored everywhere.
+
+- **Track a file in an opened folder:** `dotfiles add <file>`.
+- **Track a file in a new place:** first open it in the allowlist. Open the whole folder if
+  only the dotfiles write to it; otherwise open just the file, so files other programs put
+  there stay out of `status`.
+- **Hide a stray file on one machine:** add it to the untracked `~/.dotfiles/info/exclude`.
+
+`dotfiles ls-files` lists every tracked file.
+
+### Per-machine differences
+
+Put what is true of one machine only in `*.local` files, which the allowlist ignores: today
+`~/.bashrc.local` and `~/.config/git/config.local` (identity, credential helpers). For a
+difference the tracked files should carry, use the tool's own conditionals, such as git
+`includeIf` or a `uname` check in `.bashrc`.
+
+### Secrets
+
+None are tracked yet. Once one is (encrypted, add `sops` and `age` to mise then), copy the
+age key to a new machine by hand or from a password manager.
 
 ## Known limitations
 

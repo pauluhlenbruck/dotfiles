@@ -19,7 +19,10 @@ reported). These are the steps. In a non-interactive shell, `dotfiles` is
    existing rule changes. A new rule gets the next free ID of its Prefix; a reason goes to
    `~/.config/dotfiles/decisions.md` as the next `D-NNN`, linked `(→ D-NNN)`.
 4. A new tracked file must fall in a Scope (extend one, or add a spec file and its row in
-   `spec/README.md`), be portable, and hold no secrets (REPO-003, REPO-004, REPO-005).
+   `spec/README.md`), be portable, and hold no secrets (REPO-003, REPO-004, REPO-005). If
+   the allowlist `~/.config/dotfiles/gitignore` does not open its place yet, open it there:
+   a whole folder only if nothing but the dotfiles writes to it, under a block comment
+   (REPO-016, REPO-018).
 
 ## 2. After editing
 
@@ -37,8 +40,7 @@ reported). These are the steps. In a non-interactive shell, `dotfiles` is
      `~/.config/dev-templates/AGENTS.md` (setup in a throwaway project, then `scripts/check`
      there; TMPL-002, TMPL-004).
    - `nvim/` plugin, LSP or treesitter changes: `:checkhealth`.
-3. User-facing usage changed: update `~/.github/README.md`, including its tracked-files table
-   (REPO-011).
+3. User-facing usage changed: update `~/.github/README.md`.
 
 ## 3. Committing
 

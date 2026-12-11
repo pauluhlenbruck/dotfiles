@@ -42,9 +42,6 @@ Prefix: `REPO`
   are always checked. It exits 2 on an unknown spec name, or when the spec folder or a tool it
   needs is missing. (→ D-012)
   Check: `test -x .config/dotfiles/check && { .config/dotfiles/check --no-checks no-such-spec >/dev/null 2>&1; test $? = 2; }`
-- **REPO-011** The README's tracked-files table names every directory directly under
-  `~/.config` that holds a tracked file.
-  Check: `for d in $($DOTFILES_GIT ls-files .config | awk -F/ 'NF>2{print $2}' | sort -u); do grep -q "\.config/$d/" .github/README.md || { echo "missing: $d"; exit 1; }; done`
 - **REPO-012** The bare repo's own config sets `core.hooksPath` to `~/.config/dotfiles/hooks`;
   `~/.config/git/config` does not set it, so project repos keep their own hooks.
   Check: `test "$($DOTFILES_GIT config --local --get core.hooksPath)" = '~/.config/dotfiles/hooks' && ! git config --file .config/git/config --get core.hooksPath`
@@ -65,3 +62,7 @@ Prefix: `REPO`
   Check: `grep -qx '\*\.local' .config/dotfiles/gitignore && grep -qx '\*\.local\.\*' .config/dotfiles/gitignore`
 - **REPO-017** No tracked file is ignored, and `status` lists no untracked file.
   Check: `test -z "$($DOTFILES_GIT ls-files -ci --exclude-standard)" && ! $DOTFILES_GIT status --porcelain | grep -q '^??'`
+- **REPO-018** Every block of the allowlist (lines separated by blank lines) starts with a
+  comment saying what the block opens or ignores. The allowlist is the one description of what
+  is tracked; the README links it and does not list tracked paths. (→ D-016)
+  Check: `awk 'NF && !seen && !/^#/ {print FILENAME":"FNR": block does not start with a comment: "$0; bad=1} {seen=NF>0} END {exit bad}' .config/dotfiles/gitignore`
