@@ -18,10 +18,15 @@ Prefix: `TMPL`
   `~/.config/oxfmt` and `~/.config/rustfmt` are absent. (→ D-003)
   Check (live): `for d in ruff ty oxfmt rustfmt; do test ! -e ".config/$d" || exit 1; done`
 - **TMPL-006** Scripts and Claude Code hooks fail loudly when a project config or tool is
-  missing, and never fall back to a global config, built-in defaults or a binary from `PATH`.
-  A hook skips quietly only when its language's marker file is absent. (→ D-004)
+  missing, and never fall back to a global config or built-in defaults. A tool the project
+  pins in a lockfile or toolchain file (ruff, ty, typescript, oxlint, oxfmt, the Rust
+  toolchain) runs only from the project, never from `PATH`. A tool pinned only in the
+  committed CI config (TMPL-014: cargo-nextest, cargo-deny, shellcheck, shfmt) MAY come from
+  `PATH`. A hook skips quietly only when its language's marker file is absent.
+  (→ D-004, D-028)
 - **TMPL-007** Claude Code hooks exit 2 with the problem on stderr. Stop hooks block once; on
-  the retry they report what remains as a `systemMessage` and exit 0.
+  the retry they report what remains as a `systemMessage` and exit 0. A Stop hook that finds
+  jq missing exits 1 with the problem on stderr. (→ D-028)
 - **TMPL-008** `scripts/check` is the one gate for people, agents and CI.
 - **TMPL-009** Each language has a CI workflow template that runs `scripts/check`, with actions
   pinned by commit SHA and tools by exact version.
@@ -43,3 +48,7 @@ Prefix: `TMPL`
 - **TMPL-015** Projects contain no `mise.toml` and use no `mise.local.toml`; the templates
   create neither.
   Check: `! grep -rlE 'mise(\.local)?\.toml' .config/dev-templates --include=setup-project.sh --include=setup-lib.sh`
+- **TMPL-016** The `check` job is the same in every workflow template. (→ D-029)
+  Check: `cd .config/dev-templates && j() { awk '/^  check:/ { f = 1 } f && /^  [^ ]/ && !/^  check:/ { exit } f && NF' "$1"; }; test -n "$(j python/github/workflows/python.yml)" && for l in rust typescript; do diff <(j python/github/workflows/python.yml) <(j $l/github/workflows/$l.yml) || exit 1; done`
+- **TMPL-017** Each action is pinned to the same commit in every workflow template. (→ D-029)
+  Check: `! grep -hoE 'uses: [^ ]+@[0-9a-f]+' .config/dev-templates/*/github/workflows/*.yml | sort -u | sed 's/@.*//' | uniq -d | grep .`
