@@ -142,3 +142,18 @@ Rejected: public GitHub Issues, a private backlog repository (no interface beyon
 in-repo `issues/` folder.
 Costs: depends on Linear and the network, and every agent needs its own Linear connection.
 Affects: REPO-007, REPO-019, REPO-020
+
+## D-018 · 2026-12-11 · Every change is linked to a Linear issue
+Every commit names a `DEV` issue (`Closes DEV-N` or `Part of DEV-N`), and an agent names the
+issue before it edits anything. A `commit-msg` hook in the bare repo rejects an unlinked
+message.
+Why: every change then traces to its reason and discussion, and an agent cannot start work
+nobody asked for without it showing up as a new issue the user must agree to. A git hook
+applies to people and every agent alike; global Claude Code hooks are ruled out (AGENT-004).
+The user keeps `--no-verify` as a deliberate escape for a quick manual fix.
+Rejected: enforcing only agent commits by their `Co-Authored-By` trailer (agents differ in
+trailers, some add none); a `check` over the history (finds an unlinked commit only after it
+exists, and would flag the user's deliberate bypasses).
+Costs: an agent's one-line fix still needs an issue; the history can hold unlinked manual
+commits.
+Affects: REPO-020, REPO-021, AGENT-007, AGENT-008

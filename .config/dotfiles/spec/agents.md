@@ -26,8 +26,12 @@ Prefix: `AGENT`
   `~/.config/claude/skills/<name>` is a tracked relative symlink to
   `../../agents/skills/<name>`. (→ D-010)
   Check: `for d in .config/agents/skills/*/; do n=$(basename "$d"); test "$(readlink ".config/claude/skills/$n")" = "../../agents/skills/$n" && $DOTFILES_GIT ls-files --error-unmatch ".config/claude/skills/$n" >/dev/null || exit 1; done`
-- **AGENT-007** The `dotfiles-change` skill holds the steps for changing the dotfiles: spec
-  first, staging by explicit path, `~/.config/dotfiles/check`, the slow checks that apply
+- **AGENT-007** The `dotfiles-change` skill holds the steps for changing the dotfiles: the
+  Linear issue first, then the spec, staging by explicit path, `~/.config/dotfiles/check`, the slow checks that apply
   (mise lock, dev-templates, nvim health) and a commit message naming the rule IDs.
   `~/.config/AGENTS.md` keeps the rules and points to the skill for the steps. (→ D-013)
   Check: `grep -q 'dotfiles-change' .config/AGENTS.md && test -f .config/agents/skills/dotfiles-change/SKILL.md`
+- **AGENT-008** Before editing a tracked dotfile, an agent names the `DEV` issue the work
+  belongs to: an open `dotfiles` issue that covers it, or a new one it proposed and the user
+  agreed to. Without a Linear connection it stops and asks. (→ D-018)
+  Check: `grep -q 'Name the issue' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'Every dotfiles change belongs to' .config/AGENTS.md`

@@ -27,7 +27,7 @@ git clone --bare https://github.com/pauluhlenbruck/dotfiles.git "$HOME/.dotfiles
 alias dotfiles='/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME'
 dotfiles config core.excludesFile '~/.config/dotfiles/gitignore'  # allowlist of what may be tracked
 dotfiles config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'  # bare clones lack it
-dotfiles config core.hooksPath '~/.config/dotfiles/hooks'  # mise install after every pull
+dotfiles config core.hooksPath '~/.config/dotfiles/hooks'  # mise install after pull, commit-msg check
 dotfiles checkout
 ```
 
@@ -103,6 +103,9 @@ time) and that toolchain. A new Rust project starts with
 - `dotfiles status` lists untracked files in opened folders: add or delete them (see
   [What's tracked](#whats-tracked)).
 - `dotfiles pull` runs `mise install` through the hooks.
+- Every commit names its Linear issue in a line `Closes DEV-N` or `Part of DEV-N`; the
+  `commit-msg` hook rejects it otherwise. `dotfiles commit --no-verify` skips that for a
+  quick manual fix.
 - Upgrade tools: `mise up`, then `mise lock -g -p linux-x64,linux-arm64` and
   `~/.config/dev-templates/common/check-pins.sh` (update the CI workflow templates if it fails); raise
   `min_version` in `config.toml` to `mise version` if mise itself changed. Commit

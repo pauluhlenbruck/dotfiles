@@ -1,0 +1,9 @@
+#!/bin/sh
+# Dotfiles hook: every commit message names its Linear issue in a line "Closes DEV-N" or
+# "Part of DEV-N" (REPO-020, REPO-021). The user may skip this with --no-verify; agents never.
+set -eu
+
+if ! grep -qE '^(Closes|Part of) DEV-[0-9]+$' "$1"; then
+  printf 'dotfiles hook: add a line "Closes DEV-N" or "Part of DEV-N" naming the Linear issue (REPO-020)\n' >&2
+  exit 1
+fi

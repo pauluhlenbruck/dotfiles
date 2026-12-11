@@ -21,7 +21,7 @@
 
 ### Open work
 - Linear is reached through the agent's Linear MCP connection (`https://mcp.linear.app/mcp`). If the agent has none, say so and ask the user to connect it; never skip this silently.
-- Before dotfiles work, list the open `dotfiles` issues in team `DEV` that touch the task.
+- Every dotfiles change belongs to a `DEV` issue (AGENT-008). Before editing, list the open `dotfiles` issues in team `DEV` and name the one that covers the task; if none does, propose one and create it only after the user agrees.
 - Open work found while working: propose an issue (short title, labels `dotfiles` plus the lowercase Prefix of each spec file it concerns, a short body for people). Create it only after the user agrees.
 - A spec Prefix without a matching label in `DEV` is drift: report it.
 
@@ -31,7 +31,7 @@
 - A new tracked file must fall in a spec Scope: extend a Scope or add a spec file (and its row in `spec/README.md`). If the allowlist `~/.config/dotfiles/gitignore` does not open its place yet, open it there under a block comment (REPO-016, REPO-018).
 - Spec rules are present tense, testable, and free of rationale. Rationale goes to `decisions.md` and is linked from the rule. Rule and decision IDs are never renumbered or reused.
 - Commit messages name the rule IDs they implement or change, e.g. `bash: lazy-load completion (SHELL-011)`.
-- A commit that finishes a Linear issue ends its message with `Closes DEV-N`; one that only advances it, with `Part of DEV-N` (REPO-020).
+- Every commit message has a line `Closes DEV-N` (finishes the issue) or `Part of DEV-N` (advances it) (REPO-020); the `commit-msg` hook rejects it otherwise (REPO-021). Never bypass the hook with `--no-verify`: that escape is the user's.
 - Update the README when user-facing usage changes.
 
 ### Checks

@@ -1,6 +1,6 @@
 ---
 name: dotfiles-change
-description: Steps for changing the dotfiles in ~/.config (the bare repo at ~/.dotfiles): spec first, run the check, the slow checks that apply, stage by explicit path, commit naming rule IDs. Use before editing, staging or committing any tracked dotfile, after a mise upgrade, or when asked to commit dotfiles changes.
+description: Steps for changing the dotfiles in ~/.config (the bare repo at ~/.dotfiles): Linear issue first, then spec, run the check, the slow checks that apply, stage by explicit path, commit naming rule IDs. Use before editing, staging or committing any tracked dotfile, after a mise upgrade, or when asked to commit dotfiles changes.
 allowed-tools: Bash(~/.config/dotfiles/check *)
 ---
 
@@ -12,6 +12,10 @@ reported). These are the steps. In a non-interactive shell, `dotfiles` is
 
 ## 1. Before editing
 
+0. Name the issue (AGENT-008). List the open `dotfiles` issues in Linear team `DEV` and pick
+   the one that covers the task. If none does, propose one (short title, labels `dotfiles`
+   plus the lowercase Prefix of each spec file it concerns) and create it only after the user
+   agrees. Without a Linear connection, stop and ask the user to connect it.
 1. Read the subdirectory's own `AGENTS.md`, if it has one.
 2. Find the rules for the files you will touch: `~/.config/dotfiles/spec/README.md` maps
    Scopes to spec files.
@@ -50,5 +54,6 @@ Commit only when the user asks.
 2. `dotfiles status` and `dotfiles diff --cached`: only the intended files are staged.
 3. Commit message: `<component>: <what changed> (<RULE-IDs>)`, e.g.
    `bash: lazy-load completion (SHELL-011)`, naming every rule implemented or changed.
-   A commit that finishes a Linear issue ends with a line `Closes DEV-N`; one that only
-   advances it, with `Part of DEV-N` (REPO-020).
+   Every commit has a line `Closes DEV-N` (finishes the issue from step 1.0) or
+   `Part of DEV-N` (advances it) (REPO-020); the `commit-msg` hook rejects it otherwise
+   (REPO-021). Never pass `--no-verify`: that escape is the user's.

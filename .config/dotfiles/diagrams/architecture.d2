@@ -41,7 +41,7 @@ user: "User · ~/.dotfiles, the same on every machine" {
   class: usr
   boot: "mise/bootstrap.sh" {class: usr_t}
   mise: "mise\nlatest in config.toml, resolved in mise.lock" {class: usr_t; style.bold: true}
-  hooks: "dotfiles/hooks\nmise install after every pull" {class: usr_t}
+  hooks: "dotfiles/hooks\nmise install after every pull\ncommit-msg needs a DEV issue" {class: usr_t}
   base: "Base tools\nuv · pnpm · node · rustup on first Rust repo\nno Python or Rust toolchain: repos pin them" {class: usr_t}
   clis: "CLIs for editor, hooks and checks\neditor + editor-only LSPs, CLI utilities,\ncheck tools, CLIs outside an ecosystem" {class: usr_t}
   agentbins: "Coding agents and multiplexers\nclaude, tmux, herdr" {class: usr_t}

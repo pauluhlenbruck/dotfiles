@@ -72,5 +72,9 @@ Prefix: `REPO`
   (`mise`, `agent`, ...). No tracked file holds a TODO or open-questions list. The GitHub
   repository has issues turned off. (→ D-017)
   Check: `! grep -qiE '^#+ *(open|todo)\b' .github/README.md`
-- **REPO-020** A commit that finishes a Linear issue ends its message with `Closes DEV-N`; one
-  that advances it without finishing it ends with `Part of DEV-N`. (→ D-017)
+- **REPO-020** Every commit message has a line `Closes DEV-N` (the commit finishes issue N of
+  team `DEV`) or `Part of DEV-N` (it advances it). The user MAY commit without one by
+  bypassing the hook (`--no-verify`); an agent MUST NOT. (→ D-017, D-018)
+- **REPO-021** The `commit-msg` hook in `~/.config/dotfiles/hooks/` rejects a message without a
+  REPO-020 line and says what to add. (→ D-018)
+  Check: `h=.config/dotfiles/hooks/commit-msg; d=$(mktemp -d); printf 'x\n' >$d/a; printf 'x\n\nPart of DEV-1\n' >$d/b; ! $h $d/a 2>/dev/null && $h $d/b; r=$?; rm -r $d; exit $r`
