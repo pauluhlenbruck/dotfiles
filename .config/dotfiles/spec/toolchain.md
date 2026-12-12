@@ -32,7 +32,8 @@ Prefix: `MISE`
   `rust-toolchain.toml`, and activates a uv project's `.venv` once the project is trusted.
   Check: `grep -qx 'idiomatic_version_file_enable_tools = \["node", "pnpm", "rust"\]' .config/mise/config.toml && grep -qx 'python.uv_venv_auto = true' .config/mise/config.toml`
 - **MISE-010** rustup is installed by mise the first time a repository with `rust-toolchain.toml`
-  needs it, and from then on updates itself. (→ D-008)
+  needs it, and from then on updates itself. (→ D-008, D-055)
+  Check: `grep -qF 'dev-templates/rust/rust-toolchain.toml' .github/workflows/fresh.yml`
 - **MISE-011** The cargo-nextest, cargo-deny, shellcheck, shfmt and uv versions in `mise.lock`
   equal those pinned in the CI workflow templates.
   Check: `MISE_GLOBAL_CONFIG_FILE=.config/mise/config.toml .config/dev-templates/common/check-pins.sh >/dev/null`

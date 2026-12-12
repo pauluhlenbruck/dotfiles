@@ -833,3 +833,19 @@ through); putting the workflow into `.config/AGENTS.md` (that is agent input, an
 reads the workflow too).
 Costs: two documents to keep current; the owner looks up the workflow outside the front page.
 Affects: REPO-007, REPO-036
+
+## D-055 · 2026-12-13 · The fresh install also sets up Rust from rust-toolchain.toml
+After `check`, each `fresh.yml` job runs `mise install` in a new directory holding the Rust
+template's `rust-toolchain.toml`, on a machine with no `~/.rustup`, then builds a crate and runs
+clippy, rustfmt and rust-analyzer.
+Why: MISE-010 (mise installs rustup the first time a repository needs it) had never been tried
+on a clean machine (DEV-2). A one-off test in clean `ubuntu:26.04` and `archlinux:latest`
+containers showed it works; running it in every job keeps it verified when mise, rustup or the
+template's channel change, which a one-off test cannot. The step runs after `check`, because
+`mise install` in a Rust repository adds `rust` to the global `mise.lock`.
+Rejected: a one-off test recorded only on the issue (a later mise or rustup release can break
+the bootstrap unnoticed); a separate workflow (a second required check for the same clean
+machine).
+Costs: about 30 seconds per job plus the toolchain download from `static.rust-lang.org`; a
+failing Rust release server fails the required check.
+Affects: REPO-035, MISE-010

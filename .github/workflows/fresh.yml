@@ -2,6 +2,7 @@
 # image in the matrix; add a system with one more entry. Each job does what a user does: it
 # brings only curl and sudo, and as a user with sudo pipes the install script of the commit
 # under test to sh, then sets a git identity as the README says and runs check in $HOME.
+# Last, it sets up Rust as a Rust repository does (MISE-010, D-055).
 # No checkout and no action: the install script clones what it installs, so the job runs what a
 # user runs.
 # The branch under test is installed by name (DOTFILES_REF), so HEAD is a branch as on a real
@@ -115,3 +116,21 @@ jobs:
             1) [[ -z "${fails}" ]] ;;
             *) exit "${rc}" ;;
           esac
+      # MISE-010: on a machine with no ~/.rustup, mise install in a repository with the Rust
+      # template's rust-toolchain.toml installs rustup and that toolchain. After check, because
+      # it adds rust to the global mise.lock.
+      - name: Set up Rust from rust-toolchain.toml
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          sudo -u "${TEST_USER}" -H --preserve-env=MISE_GITHUB_TOKEN bash -lc '
+            set -euo pipefail
+            test ! -e ~/.rustup
+            mkdir ~/rust-bootstrap
+            cd ~/rust-bootstrap
+            cp ~/.config/dev-templates/rust/rust-toolchain.toml .
+            mise install
+            cargo init --quiet --name rust-bootstrap
+            cargo clippy --quiet -- -D warnings
+            cargo fmt --check
+            rust-analyzer --version'

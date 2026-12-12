@@ -201,10 +201,14 @@ Prefix: `REPO`
   the commit under test. As that user, in a login shell, it sets a git identity in
   `~/.config/git/config.local` and runs `~/.config/dotfiles/check`; the job fails on every
   `FAIL` line except REPO-030's (its fields need admin access) and, when the branch under test
-  is not `main`, REPO-023's, and on exit 3. Its summary lists the failures. The workflow passes jactionlint
+  is not `main`, REPO-023's, and on exit 3. Its summary lists the failures. Then, as that user
+  in a login shell, with no `~/.rustup`, in a new directory holding a copy of
+  `.config/dev-templates/rust/rust-toolchain.toml`, it runs `mise install`, creates a crate with
+  `cargo init`, and runs `cargo clippy -- -D warnings`, `cargo fmt --check` and
+  `rust-analyzer --version`; the job fails if any of them fails (MISE-010). The workflow passes jactionlint
   with the `pedantic` profile. Each job of its matrix is a required status check of REPO-030.
-  (→ D-051)
-  Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && for t in pull_request push schedule workflow_dispatch; do grep -q "^  $t:" $w || exit 1; done && grep -qF "'ubuntu:26.04'" $w && grep -qF "'archlinux:latest'" $w && grep -q 'MISE_GITHUB_TOKEN: \${{ github.token }}' $w && grep -qF '.github/workflows/fresh.yml' .github/workflows/check.yml && ! grep -qE '^\s*-? *uses:' $w && for s in $(sed -nE "s/^ *system: \[(.*)\].*/\1/p" $w | tr -d "' " | tr , ' '); do grep -qF "{\"context\": \"install ($s)\", \"integration_id\": 15368}" .config/dotfiles/spec/repo.md || exit 1; done`
+  (→ D-051, D-055)
+  Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && for t in pull_request push schedule workflow_dispatch; do grep -q "^  $t:" $w || exit 1; done && grep -qF "'ubuntu:26.04'" $w && grep -qF "'archlinux:latest'" $w && grep -q 'MISE_GITHUB_TOKEN: \${{ github.token }}' $w && grep -qF 'cp ~/.config/dev-templates/rust/rust-toolchain.toml .' $w && grep -qF '.github/workflows/fresh.yml' .github/workflows/check.yml && ! grep -qE '^\s*-? *uses:' $w && for s in $(sed -nE "s/^ *system: \[(.*)\].*/\1/p" $w | tr -d "' " | tr , ' '); do grep -qF "{\"context\": \"install ($s)\", \"integration_id\": 15368}" .config/dotfiles/spec/repo.md || exit 1; done`
 - **REPO-036** `~/.github/README.md` is written for someone who uses the dotfiles or considers
   it: what they are and the approach behind them, installing them from a fork, everyday use,
   adapting them, and known limitations. How the owner maintains them (issues, lanes,
