@@ -42,8 +42,12 @@ Prefix: `AGENT`
   Check: `grep -q 'dotfiles-change' .config/AGENTS.md && grep -q 'AGENT-011' .config/agents/skills/dotfiles-change/SKILL.md`
 - **AGENT-008** Before editing a tracked dotfile, an agent names the `DEV` issue the work
   belongs to: an open `dotfiles` issue that covers it, or a new one it proposed and the user
-  agreed to. Without a Linear connection it stops and asks. (→ D-018)
-  Check: `grep -q 'Name the issue' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'Every dotfiles change belongs to' .config/AGENTS.md`
+  agreed to. Without a Linear connection it stops and asks. (→ D-018) It then reads the issue
+  (`get_issue` with relations, and its comments): body, Agent notes and relations. Before
+  editing it asks the user every open question in it and waits for the answers, and it does
+  not start while an issue that blocks it is neither Done nor Canceled, naming that issue.
+  (→ D-044)
+  Check: `grep -q 'Name the issue' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'get_issue' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'Every dotfiles change belongs to' .config/AGENTS.md`
 - **AGENT-009** The `dotfiles-issue` skill holds the steps for finding or proposing the `DEV`
   issue for a dotfiles change or for open work found along the way: it looks for an open
   `dotfiles` issue that covers it; it labels a new one `dotfiles` plus the lowercase Prefix of

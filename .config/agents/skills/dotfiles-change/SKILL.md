@@ -1,7 +1,7 @@
 ---
 name: dotfiles-change
 description: Steps for changing the dotfiles in ~/.config (the bare repo at ~/.dotfiles): Linear issue first, then spec, run the check, the slow checks that apply, stage by explicit path, commit naming rule IDs, outcome comment on the issue. Use before editing, staging or committing any tracked dotfile, after a mise upgrade, or when asked to commit dotfiles changes.
-allowed-tools: Bash(~/.config/dotfiles/check *)
+allowed-tools: Bash(~/.config/dotfiles/check *), mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments
 ---
 
 # Changing the dotfiles
@@ -18,6 +18,14 @@ path below means that checkout's file, and git is the checkout's own `git` (AGEN
    that covers the task, or to propose one. Do not edit before the issue is named. You may
    set it to In Progress when you start editing; never set an issue to Done or Canceled
    (AGENT-010).
+
+   Then read it (AGENT-008): `get_issue` with `includeRelations`, and `list_comments`. Read
+   its body, its Agent notes and its relations.
+   - Blocked: if an issue in `blockedBy` is neither Done nor Canceled, stop and name it; do
+     not start (→ D-044).
+   - Open questions: ask the user every one before editing, and wait for the answers. An open
+     question is anything the issue marks as open or says to ask the user about. A note that
+     records a decision is followed, not asked about again.
 1. Read the subdirectory's own `AGENTS.md`, if it has one.
 2. Find the rules for the files you will touch: `~/.config/dotfiles/spec/README.md` maps
    Scopes to spec files.
