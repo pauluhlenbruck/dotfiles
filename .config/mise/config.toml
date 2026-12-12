@@ -37,7 +37,7 @@ shellcheck = "latest"
 shfmt = "latest"
 
 # CI tooling (dev-templates workflow templates)
-actionlint = "latest"
+jactionlint = "latest"
 
 # Editor and CLI
 neovim = "latest"

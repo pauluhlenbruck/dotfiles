@@ -458,3 +458,17 @@ Costs: the first check in a fresh worktree or CI downloads the plugins and parse
 them (network, make, a C compiler); a headless start on a new machine blocks until the parsers
 are built.
 Affects: NVIM-002, NVIM-007
+
+## D-036 · 2026-12-12 · jactionlint replaces actionlint, with the correctness profile
+mise installs `jactionlint`, the maintained fork of actionlint (mise marks `actionlint`
+deprecated). TMPL-010 and REPO-029 run it as `jactionlint --profile correctness`.
+Why: the `correctness` profile is what actionlint checked, shellcheck on `run:` scripts
+included, so the swap changes the tool without changing what the checks require. The `default`
+profile adds security and policy rules that report missing `timeout-minutes` in every job and
+pipelines without `pipefail`. Each needs its own decision (timeouts that every project copies
+from the templates), so adopting it is its own change.
+Rejected: the `default` profile in the same change (the tool swap and new requirements in one
+commit); `pedantic` (style rules such as `require-shell` and `require-expression-wrapping` that
+the spec doesn't ask for, 53 findings).
+Costs: the security rules of `default` don't run until a later change adopts them.
+Affects: TMPL-010, REPO-029
