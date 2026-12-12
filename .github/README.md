@@ -116,6 +116,13 @@ time) and that toolchain. A new Rust project starts with
   `mise.lock` and `locks/` (and `config.toml` if it changed) together. If `check` then
   reports stale diagrams (a new d2 renders differently), run
   `~/.config/dotfiles/diagrams/render` and commit the SVGs.
+- Update GitHub Actions: in a worktree, run
+  `jactionlint update --apply .github/workflows/check.yml .config/dev-templates/*/github/workflows/*.yml`,
+  then `.config/dev-templates/common/check-pins.sh`. It picks only releases at least 7 days
+  old and pins them by commit SHA; CI fails a younger pin. A security fix that cannot wait:
+  pin it by hand, end its `uses:` line with `# jactionlint ignore=action-release-cooldown` and
+  give the reason in a comment line above; CI reports the comment once the release is 7 days
+  old, so remove it then.
 - Change a diagram: edit its `.d2` in `~/.config/dotfiles/diagrams/`, run `render` there and
   commit both files.
 - Hold a tool back (e.g. when a neovim release would need config changes first): give it an

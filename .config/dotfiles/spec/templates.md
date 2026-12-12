@@ -84,3 +84,11 @@ Prefix: `TMPL`
 - **TMPL-021** `dev-templates/AGENTS.md` is the agents' guide to the templates (usage, layout,
   hooks, how to test a change); `~/.config/agents/AGENTS.md` points to it.
   Check: `test -f .config/dev-templates/AGENTS.md && grep -qF '~/.config/dev-templates/AGENTS.md' .config/agents/AGENTS.md`
+- **TMPL-022** `common/jactionlint.yaml` sets `rules.action-release-cooldown.days` and
+  `update.cooldown-days` to 7 and `update.freeze` to true; `setup-project.sh` copies it to the
+  project's `.github/jactionlint.yaml`. The `jdx/jactionlint` step of each workflow template
+  (TMPL-019) selects `action-release-cooldown` and `unused-ignore`, so a pin to a release
+  younger than 7 days fails the job unless its `uses:` line carries
+  `# jactionlint ignore=action-release-cooldown`, and that comment fails it once the release
+  has aged. (→ D-048)
+  Check: `cd .config/dev-templates && f=common/jactionlint.yaml && grep -qx '    days: 7' $f && grep -qx '  cooldown-days: 7' $f && grep -qx '  freeze: true' $f && grep -qF 'copy_if_missing "${common}/jactionlint.yaml" .github/jactionlint.yaml' common/setup-lib.sh && for w in */github/workflows/*.yml; do grep -qE -- '--select=([a-z-]+,)*action-release-cooldown(,|$)' $w && grep -qE -- '--select=([a-z-]+,)*unused-ignore(,|$)' $w || exit 1; done`
