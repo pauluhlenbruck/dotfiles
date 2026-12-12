@@ -6,16 +6,24 @@ onboarding = false
 new_cwd = "follow"
 
 [keys]
-# Native tmux defaults (prefix = C-b). Keys herdr has no tmux equivalent for
+# Native tmux defaults (prefix = C-b). Every tmux default with a herdr
+# equivalent is bound here, even where herdr's default already matches, so the
+# spec check (MUX-006) can test the list. Keys herdr has no tmux equivalent for
 # (reload_config, new/close_workspace, swap_pane_*, ...) keep herdr's defaults.
 
 # Config and help
 detach = "prefix+d"
+help = "prefix+?"
+copy_mode = "prefix+["
+# herdr's default prefix+o would clash with tmux's o (cycle_pane_next)
+open_notification_target = "prefix+a"
 
 # Panes
 split_vertical = "prefix+%"      # tmux %  (side by side)
 split_horizontal = "prefix+\""   # tmux "  (stacked)
 last_pane = "prefix+;"
+close_pane = "prefix+x"
+zoom = "prefix+z"
 cycle_pane_next = "prefix+o"
 focus_pane_left = "prefix+left"
 focus_pane_down = "prefix+down"
@@ -28,11 +36,16 @@ resize_pane_down = "prefix+ctrl+down"
 resize_pane_up = "prefix+ctrl+up"
 resize_pane_right = "prefix+ctrl+right"
 
-# Windows -> tabs
+# Windows -> tabs (base-index 1 in tmux.conf, so tmux's 1-9 are herdr's 1..9)
+new_tab = "prefix+c"
+next_tab = "prefix+n"
+previous_tab = "prefix+p"
+switch_tab = "prefix+1..9"
 rename_tab = "prefix+comma"
 close_tab = "prefix+ampersand"
 
 # Sessions -> workspaces
+workspace_picker = "prefix+w"
 rename_workspace = "prefix+$"
 previous_workspace = "prefix+("
 next_workspace = "prefix+)"
