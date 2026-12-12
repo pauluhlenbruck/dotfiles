@@ -2,25 +2,49 @@
 
 Portable configs for any Linux or Unix machine (today an Ubuntu server, Ubuntu on WSL and
 Omarchy), for Python, Rust and TypeScript work in Neovim, terminal multiplexers and coding
-agents. A bare git repo at `~/.dotfiles` tracks them in place in `$HOME`; mise installs the
-tools. Machine-specific configs stay untracked.
+agents.
+
+## The approach
+
+- **Tracked in place.** A bare git repo at `~/.dotfiles` tracks the files at their real paths
+  in `$HOME`. There is no symlink farm and no install step after the checkout: `dotfiles`
+  works like `git`.
+- **An allowlist, not an ignore list.** Everything in `$HOME` is ignored until the allowlist
+  opens it, so nothing is tracked by accident.
+- **One tree for every machine.** Tracked files are the same everywhere; what is true of one
+  machine only stays in untracked `*.local` files.
+- **mise installs the tools.** Every user-level tool comes from mise at its latest release that
+  is at least 7 days old, and a lockfile keeps every machine on the same versions. The system
+  package manager only provides what mise needs to run.
+- **Projects stand alone.** Each project pins its own toolchain, dependencies and lint configs,
+  so it builds without mise or `~/.config`. `dev-templates/` gives a new project those files
+  once.
+- **Checked, not trusted.** The intended behavior is written down as numbered rules, and a
+  `check` script tests the files against them. Linters run at their strictest.
 
 ## Installation
 
-### New machine
+You need Ubuntu, Debian, Arch or Omarchy, `curl`, and a user that may use `sudo`.
 
-On Ubuntu, Debian, Arch or Omarchy, as your own user (it uses `sudo` for system packages):
+Fork the repository on GitHub first, so your changes have a place to go. Then, as your own
+user, with `<you>` your GitHub account:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh
+curl -fsSL https://raw.githubusercontent.com/<you>/dotfiles/main/.config/dotfiles/install \
+  | DOTFILES_REPO=https://github.com/<you>/dotfiles.git sh
 ```
 
-It installs the system packages the tools need, clones the repo bare into `~/.dotfiles`,
-checks it out, and installs mise and every tool at its locked version. Files the checkout
-would replace (on a fresh Ubuntu at least `.bashrc`; on Omarchy also `.bash_profile` and
+It installs the system packages the tools need, clones your fork bare into `~/.dotfiles`,
+checks it out, and installs mise and every tool at its locked version. Files the checkout would
+replace (on a fresh Ubuntu at least `.bashrc`; on Omarchy also `.bash_profile` and
 `~/.config/mise/config.toml`), and `~/.gitconfig` (git would read it before
 `~/.config/git/config`), move into `~/.dotfiles-backup/<timestamp>/`, and it lists them: check
 them for anything worth keeping. Running it again changes nothing.
+
+It also turns on the repo's git hooks: after every pull they run `mise install`, and a
+`commit-msg` hook asks every commit to name an issue in the owner's tracker. To work without
+that tracker, and for the rules that name the owner's repository, see
+[In a fork](../.config/dotfiles/maintaining.md#in-a-fork).
 
 Then put this machine's identity and credential helpers in the untracked
 `~/.config/git/config.local`, and start a new shell:
@@ -34,28 +58,50 @@ exec bash -l
 Check:
 
 ```sh
-mise doctor          # no problems reported
-mise ls              # every tool installed, none missing
-nvim                 # first start installs plugins and tree-sitter parsers; :checkhealth
+mise doctor                # no problems reported
+mise ls                    # every tool installed, none missing
+nvim                       # first start installs plugins and tree-sitter parsers; :checkhealth
+~/.config/dotfiles/check   # the files match their rules
 ```
 
-Start Claude Code only from a shell that has read the new `.bashrc` (`echo "$CLAUDE_CONFIG_DIR"`
-prints `~/.config/claude`). On a machine that already used Claude Code, first move its
-state, with no Claude session running (keep the tracked `CLAUDE.md` and `settings.json`
-from checkout, or compare them with the old ones):
+### Claude Code
+
+Claude Code comes from mise and keeps its config and state in `~/.config/claude`. Start it
+only from a shell that has read the new `.bashrc` (`echo "$CLAUDE_CONFIG_DIR"` prints
+`~/.config/claude`). Remove a native install (`~/.local/bin/claude`, `~/.local/share/claude`)
+so it does not shadow mise's.
+
+On a machine that already used Claude Code, first move its state, with no Claude session
+running (keep the tracked `CLAUDE.md` and `settings.json` from the checkout, or compare them
+with the old ones):
 
 ```sh
 cp -an ~/.claude/. ~/.config/claude/ && rm -rf ~/.claude
 mv ~/.claude.json ~/.config/claude/.claude.json
 ```
 
-Claude Code comes from mise. Remove a native install (`~/.local/bin/claude`,
-`~/.local/share/claude`) so it does not shadow mise's.
+### Python and Rust
 
-No Python or Rust toolchain is installed here: uv installs each project's pinned Python on
+No Python or Rust toolchain is installed globally: uv installs each project's pinned Python on
 first use, and in a repo with `rust-toolchain.toml`, `mise install` installs rustup (the first
 time) and that toolchain. A new Rust project starts with
 `mise exec rust@stable -- cargo new <name>`; then run `dev-templates/rust/setup-project.sh`.
+
+## Day to day
+
+- `dotfiles` is git for the dotfiles: `dotfiles status`, `dotfiles diff`, `dotfiles log`.
+- Add files by explicit path only: `dotfiles add <file>`. Never `dotfiles add .` or `-A`,
+  which would sweep in all of `$HOME`. Check a file is portable before adding it.
+- `dotfiles status` lists untracked files in opened folders: add or delete them (see
+  [What's tracked](#whats-tracked)).
+- After a change, run `~/.config/dotfiles/check`; `~/.config/dotfiles/check git` runs only the
+  checks of one spec file. Then `dotfiles commit` and `dotfiles push`.
+- On another machine, `dotfiles pull` brings the change, and the hooks run `mise install`.
+- New uv project: `mise trust` it once so mise activates its `.venv`.
+- Repository environment variables go in a `.env` the repository's own tooling loads, e.g.
+  `uv run --env-file .env`.
+- Scratch Python scripts: inline script metadata (PEP 723) with `uv run` makes each one its own
+  small project.
 
 ## Upgrading
 
@@ -64,110 +110,29 @@ time) and that toolchain. A new Rust project starts with
 | git, curl, make, C toolchain | The system package manager |
 | Optional system tools (MISE-015), e.g. Podman | The system package manager, on machines that use them |
 | mise | Updates itself, or `mise self-update` |
-| Every other user-level tool | `mise up` (see [Day to day](#day-to-day)) |
+| Every other user-level tool | `mise up`, then commit `mise.lock` |
 | rustup | Updates itself during toolchain installs, or `rustup self update` |
 | A project's Python or Rust toolchain | Edit its pin (`.python-version`, `rust-toolchain.toml`) |
 | A project's dependencies and dev tools | Its package manager, e.g. `uv lock --upgrade` |
 
-## Day to day
+`mise up` picks only releases at least 7 days old. The full upgrade steps (lockfile platforms,
+CI pins, diagrams) are in [maintaining.md](../.config/dotfiles/maintaining.md#upgrades).
 
-- Add files by explicit path only: `dotfiles add <file>`. Never `dotfiles add .` or `-A`.
-  Check a file is portable before adding it.
-- `dotfiles status` lists untracked files in opened folders: add or delete them (see
-  [What's tracked](#whats-tracked)).
-- `dotfiles pull` runs `mise install` through the hooks.
-- Every commit names its Linear issue in a line `Closes DEV-N` or `Part of DEV-N`; the
-  `commit-msg` hook rejects it otherwise. `dotfiles commit --no-verify` skips that for a
-  quick manual fix.
-- Agents never close an issue: Linear does, when its `Closes DEV-N` commit is pushed to
-  `main` or its pull request merges. Pushing an issue's branch or opening a draft pull
-  request sets it In Progress. When an agent finishes an issue, it leaves a `## Outcome`
-  comment on it saying what was done.
-- Upgrade tools: `mise up` (it picks only releases at least 7 days old), then `mise lock -g -p linux-x64,linux-arm64` and
-  `~/.config/dev-templates/common/check-pins.sh` (update the CI workflow templates if it fails); raise
-  `min_version` in `config.toml` to `mise version` if mise itself changed. Commit
-  `mise.lock` and `locks/` (and `config.toml` if it changed) together. If `check` then
-  reports stale diagrams (a new d2 renders differently), run
-  `~/.config/dotfiles/diagrams/render` and commit the SVGs.
-- Update GitHub Actions: in a worktree, run
-  `jactionlint update --apply .github/workflows/check.yml .config/dev-templates/*/github/workflows/*.yml`,
-  then `.config/dev-templates/common/check-pins.sh`. It picks only releases at least 7 days
-  old and pins them by commit SHA; CI fails a younger pin. A security fix that cannot wait:
-  pin it by hand, end its `uses:` line with `# jactionlint ignore=action-release-cooldown` and
-  give the reason in a comment line above; CI reports the comment once the release is 7 days
-  old, so remove it then.
-- Change a diagram: edit its `.d2` in `~/.config/dotfiles/diagrams/`, run `render` there and
-  commit both files.
-- Hold a tool back (e.g. when a neovim release would need config changes first): give it an
-  exact version in `config.toml`, ending the line with `# pin: <reason>`.
-- Need a release younger than 7 days (e.g. a security fix): pin that exact version the same
-  way, with the reason, and put the tool back to `"latest"` once the release is 7 days old.
-- After any change: `~/.config/dotfiles/check` checks the spec's mechanical rules;
-  `~/.config/dotfiles/check agents` runs only one spec file's checks. In a worktree or a
-  clone, run that checkout's own `.config/dotfiles/check`: it checks the checkout's files,
-  prints `live` for the checks only `$HOME` can answer, and then exits 3 instead of 0. In
-  Claude Code, the `dotfiles-change` skill walks through a change up to the commit, the
-  `dotfiles-issue` skill finds or proposes its Linear issue, and the `dotfiles-drift` skill
-  adds a rule-by-rule report.
-- An issue's lane decides where it is done. `live` issues are committed to `main` in
-  `$HOME`. A `worktree` issue is done on its own branch in `~/wt/<branch>`; when
-  you ask its session to commit, it rebases the branch on `origin/main`, runs `check`, pushes
-  the branch and opens a pull request. GitHub Actions runs `check` on it (and on every push
-  to `main`); the job summary names the live-only checks it could not run. GitHub merges a
-  pull request only when `check` passed on a branch up to date with `main`: after another
-  merge, click "Update branch" and wait for `check` again; if it fails, ask the issue's
-  session to fix it. You review and merge it (squash); as admin you can still push to `main`.
-  Then deploy from `$HOME`: `dotfiles pull --ff-only`, `~/.config/dotfiles/check`, and
-  `~/.config/dotfiles/worktree finish <branch>` (or ask Claude to finish the issue).
-- Work on several issues at once: in Claude Code, ask to start a `worktree` issue (the
-  `dotfiles-worktree` skill), or run `~/.config/dotfiles/worktree start DEV-N <branch> [<title>]`
-  with Linear's branch name. The skill refuses an issue while one that blocks it in Linear is
-  still open, and `dotfiles-issue` proposes those links when it proposes an issue; the script
-  does not look at them. It checks the branch out at `~/wt/<branch>`, opens a herdr
-  workspace `DEV-N <title>` (under a workspace `dotfiles` on `~/.dotfiles`) and starts Claude
-  Code there on the issue. The first time, Claude asks whether to trust the worktrees of
-  `~/.dotfiles`; answer it in that workspace. herdr must be running. After the pull request
-  merges, `worktree finish <branch>` closes the workspace and removes the worktree and its
-  branch; `--force` does it without a merged pull request and drops uncommitted changes.
-- Try a branch before it is merged: in its worktree or clone, run `.config/dotfiles/try nvim`
-  (or `tmux`, `herdr`, `bash`), with any arguments for the tool after it. nvim reads the
-  checkout's config and keeps its own plugins in the checkout (the first start downloads
-  them). tmux and herdr start their own server `try-<folder>`; stop it with
-  `try tmux kill-server`, or `herdr session stop try-<folder>` and
-  `herdr session delete try-<folder>`. bash is a login shell whose `HOME` is the checkout, so
-  the `dotfiles` alias, `~/.ssh`, the git identity and `~/.bashrc.local` are missing there.
-  All of them use the live mise. Claude Code can't be tried this way: agent changes take
-  effect only in `$HOME`.
-- Update nvim plugins under a `DEV` issue of their own, in its worktree: run
-  `.config/dotfiles/try nvim`, then `:packupdate`, review the changes and confirm with `:write`
-  (`:quit` discards them). Commit `nvim-pack-lock.json`, plus only the config under
-  `.config/nvim/` the new versions need. After the merge and the pull in `$HOME`, run
-  `:packupdate ++lockfile` in nvim and confirm with `:write` to move the live plugins too.
-- New uv project: `mise trust` it once so mise activates its `.venv`.
-- Repository environment variables go in a `.env` the repository's own tooling loads, e.g.
-  `uv run --env-file .env`.
-- Scratch Python scripts: inline script metadata (PEP 723) with `uv run` makes each one its
-  own small project.
+- **Hold a tool back** (e.g. when a neovim release would need config changes first): give it
+  an exact version in `~/.config/mise/config.toml`, ending the line with `# pin: <reason>`.
+- **Need a younger release** (e.g. a security fix): pin that exact version the same way, with
+  the reason, and put the tool back to `"latest"` once the release is 7 days old.
 
-## How it fits together
+## Adapting them
 
-mise installs every user-level tool from `~/.config/mise/config.toml`, and `mise.lock` keeps
-machines on the same versions. Each project pins its own toolchain, dependencies and lint
-configs, so it works without mise or `~/.config`. `dev-templates/` gives a new project those
-files once.
-
-The [diagrams](../.config/dotfiles/diagrams/) show this at a glance:
-[layers × scopes](../.config/dotfiles/diagrams/layers.svg),
-[who owns what](../.config/dotfiles/diagrams/ownership.svg) and the
-[architecture](../.config/dotfiles/diagrams/architecture.svg).
-
-## What's tracked
+### What's tracked
 
 What may be tracked is listed in the allowlist
 [`.config/dotfiles/gitignore`](../.config/dotfiles/gitignore), which the repo uses as its
 ignore file. It ignores all of `$HOME`, then opens folders and single files, each block under a
-comment saying what it holds: read it for an overview of what is tracked. Inside an opened folder, `dotfiles status` shows every file that is not yet tracked, so
-a file you forgot to add shows up. Files named `*.local` or `*.local.*` are ignored everywhere.
+comment saying what it holds: read it for an overview of what is tracked. Inside an opened
+folder, `dotfiles status` shows every file that is not yet tracked, so a file you forgot to add
+shows up. Files named `*.local` or `*.local.*` are ignored everywhere.
 
 - **Track a file in an opened folder:** `dotfiles add <file>`.
 - **Track a file in a new place:** first open it in the allowlist. Open the whole folder if
@@ -187,8 +152,26 @@ own conditionals, such as git `includeIf` or a `uname` check in `.bashrc`.
 
 ### Secrets
 
-None are tracked yet. Once one is (encrypted, add `sops` and `age` to mise then), copy the
-age key to a new machine by hand or from a password manager.
+None are tracked yet. Once one is (encrypted, add `sops` and `age` to mise then), copy the age
+key to a new machine by hand or from a password manager.
+
+### Changing the rules
+
+Every tracked file falls under a spec file in
+[`.config/dotfiles/spec/`](../.config/dotfiles/spec/README.md), and `check` tests its rules.
+To change what a file does, change its rule first, then the file, then run `check`. A new file
+needs a spec file whose Scope covers it.
+
+## How it fits together
+
+mise installs every user-level tool from `~/.config/mise/config.toml`, and `mise.lock` keeps
+machines on the same versions. Each project pins its own toolchain, dependencies and lint
+configs, so it works without mise or `~/.config`.
+
+The [diagrams](../.config/dotfiles/diagrams/) show this at a glance:
+[layers × scopes](../.config/dotfiles/diagrams/layers.svg),
+[who owns what](../.config/dotfiles/diagrams/ownership.svg) and the
+[architecture](../.config/dotfiles/diagrams/architecture.svg).
 
 ## Known limitations
 
@@ -196,10 +179,11 @@ age key to a new machine by hand or from a password manager.
   are not available locally.
 - ruff and ty are not installed outside repositories; the editor runs them through `uvx` from
   cache.
-- `cargo` is unavailable outside a Rust repository, so a new project needs its pin first
-  (see [New machine](#new-machine)). Rust CLIs come from mise as prebuilt binaries rather than
-  `cargo install`.
+- `cargo` is unavailable outside a Rust repository, so a new project needs its pin first (see
+  [Python and Rust](#python-and-rust)). Rust CLIs come from mise as prebuilt binaries rather
+  than `cargo install`.
 - `claude doctor` reports Claude Code as a non-native install.
+- The install script supports only Debian, Ubuntu and Arch-based systems.
 - On FreeBSD and musl-based distros, some mise tools may lack prebuilt binaries.
 
 ## Documentation
@@ -209,13 +193,9 @@ age key to a new machine by hand or from a password manager.
 - [`.config/dotfiles/decisions.md`](../.config/dotfiles/decisions.md): why, for choices that
   are not obvious.
 - [`.config/dotfiles/diagrams/`](../.config/dotfiles/diagrams/): how it fits together, as
-  diagrams. Edit a `.d2` source, then run `diagrams/render`.
-- [`.config/AGENTS.md`](../.config/AGENTS.md): how agents work in this repo (git, spec-first
-  changes, drift).
+  diagrams.
+- [`.config/dotfiles/maintaining.md`](../.config/dotfiles/maintaining.md): how the owner
+  maintains the dotfiles: issues, branches, pull requests, upgrades and agent skills.
 - [`.config/agents/AGENTS.md`](../.config/agents/AGENTS.md): global rules for coding agents.
-- [`.config/agents/skills/`](../.config/agents/skills/): skills for coding agents
-  (`dotfiles-change`, `dotfiles-drift`, `dotfiles-issue`). A new skill also needs its
-  symlink in `~/.config/claude/skills/`; that folder's `.gitignore` opens `dotfiles-*` names
-  only.
 - [`.config/dev-templates/AGENTS.md`](../.config/dev-templates/AGENTS.md): Python, Rust and
   TypeScript tooling, templates and hooks.
