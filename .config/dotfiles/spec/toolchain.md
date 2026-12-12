@@ -5,6 +5,12 @@ Prefix: `MISE`
 
 - **MISE-001** On the system scope, mise is the only tool installed outside a package manager.
   git, curl, make and a C toolchain with headers come from the OS package manager.
+- **MISE-015** Besides MISE-001's packages, only these optional system tools come from the OS
+  package manager, and only on machines that use them: Podman, the rootless container engine
+  (apt: `podman`, `uidmap`, `passt`). Each tool's reason is in the linked decision. None is a
+  user-level binary in MISE-004's sense, and `.config/dotfiles/install` installs none of them.
+  (→ D-053)
+  Check: `! grep -qwE 'podman|uidmap|passt' .config/dotfiles/install`
 - **MISE-003** mise updates itself.
   Check: `grep -qx 'self_update.auto = true' .config/mise/config.toml`
 - **MISE-004** Every user-level binary (base tools of each language, editor and its language

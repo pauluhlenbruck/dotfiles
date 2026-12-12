@@ -795,3 +795,22 @@ Rejected: keeping the lane but sending it through a pull request (two names for 
 Costs: a clean-machine change goes live only after the install jobs pass (about a minute) and
 the user merges it. A system outside the job matrix stays untested.
 Affects: REPO-022, REPO-023, REPO-030, AGENT-011
+
+## D-053 · 2026-12-13 · Optional system tools are listed in MISE-015, not installed
+A tool mise cannot install, beyond MISE-001's base packages, may come from the OS package
+manager only once MISE-015 names it, with its packages; this decision records each one's
+reason. `.config/dotfiles/install` does not install them; a machine that uses one installs it
+by hand.
+Podman: the rootless container engine for agentic work. mise's `podman` ships only
+`podman-remote` on Linux, a client without an engine. The engine needs the setuid helpers
+`newuidmap`/`newgidmap` (`uidmap`) and user-mode networking (`passt`), system packages that no
+user-level installer can provide, so it is not a MISE-004 exception.
+Why: a tracked list keeps every machine's system tools and their reasons in one place, which
+the drift check can see. Not every machine needs a container engine, and setuid packages
+deserve a deliberate install, so the install script stays at what every machine needs.
+Rejected: widening MISE-001 and the install script's package lists (every machine, and CI's
+clean containers, would get a container engine it may not use); recording them only in
+`AGENTS.local.md` (untracked, so nothing says which tools are allowed or why).
+Costs: an optional tool is installed and upgraded by hand, and nothing checks that a machine
+has it. Package names are recorded for apt only until a pacman machine uses the tool.
+Affects: MISE-001, MISE-004, MISE-015
