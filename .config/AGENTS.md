@@ -36,7 +36,7 @@
 - Spec rules are present tense, testable, and free of rationale. Rationale goes to `decisions.md` and is linked from the rule. Rule and decision IDs are never renumbered or reused once on `main`; a branch renumbers its own clashing IDs before the merge (REPO-025).
 - Commit messages name the rule IDs they implement or change, e.g. `bash: lazy-load completion (SHELL-011)`.
 - Every commit message has a line `Closes DEV-N` (finishes the issue) or `Part of DEV-N` (advances it) (REPO-020); the `commit-msg` hook rejects it otherwise (REPO-021). Never bypass the hook with `--no-verify`: that escape is the user's.
-- Update the README when user-facing usage changes.
+- Update the README when user-facing usage changes, and `~/.config/dotfiles/maintaining.md` when the maintenance workflow changes (REPO-036).
 
 ### Checks
 - Before changing, staging or committing tracked dotfiles, use the `dotfiles-change` skill: it has the steps (spec first, checks, slow checks, staging, commit).
