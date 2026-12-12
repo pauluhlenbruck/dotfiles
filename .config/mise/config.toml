@@ -39,6 +39,9 @@ shfmt = "latest"
 # CI tooling (dev-templates workflow templates)
 jactionlint = "latest"
 
+# GitHub: pull requests, the ruleset check (REPO-030), `worktree finish`, git credentials
+gh = "latest"
+
 # Editor and CLI
 neovim = "latest"
 tmux = "latest" # prebuilt; distro packages lag (Ubuntu 24.04 ships 3.4)
