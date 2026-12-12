@@ -657,3 +657,16 @@ links without asking (the criterion is a judgment, and a wrong link refuses a wo
 Costs: the report reads every open issue's body, one call each; the judgment of which issues
 conflict is the agent's and can miss a pair or propose a wrong one.
 Affects: AGENT-005
+
+## D-046 · 2026-12-12 · The NVIM-007 check fails when the install changes the lockfile
+The NVIM-007 check copies `nvim-pack-lock.json` before its two headless starts and fails when
+the file differs afterwards, printing the diff.
+Why: when a plugin's download from the lockfile fails, Neovim 0.13's `vim.pack` drops it from
+the lockfile, installs it at the newest commit of its `version` and writes that commit back;
+the headless starts print nothing, so the check passed while the plugins moved.
+Rejected: `git diff --quiet` on the lockfile (an uncommitted lockfile change from a plugin
+update would fail the check); changing `pack.lua` to refuse installs without a lockfile entry
+(more config for a failure the check already shows).
+Costs: an intended `vim.pack.update()` run inside the check's starts would also fail it; such
+updates happen interactively, not in a headless `+qa`.
+Affects: NVIM-007
