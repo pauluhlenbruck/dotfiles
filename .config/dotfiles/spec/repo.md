@@ -138,10 +138,12 @@ Prefix: `REPO`
   GitHub Actions for every pull request to `main` and every push to `main`. mise installs the
   tools the `Check:` lines need from the checkout's `mise.lock` (`--locked`), with mise itself
   at the `min_version` of `.config/mise/config.toml`. The job fails unless `check` exits 0 or
-  3; its summary names every rule whose line printed `live`. Actions are pinned by commit SHA,
-  and the workflow passes jactionlint with the `pedantic` profile, findings of every level
-  failing. (→ D-030, D-036, D-037, D-039)
-  Check: `w=.github/workflows/check.yml; jactionlint --profile pedantic --strict-exit $w && ! grep -E '^\s*-? *uses:' $w | grep -vqE '@[0-9a-f]{40} # v' && grep -qF "version: $(sed -nE 's/^min_version = "(.*)"$/\1/p' .config/mise/config.toml)" $w && grep -q -- '--locked' $w`
+  3; its summary names every rule whose line printed `live`. A step of the `check` job runs
+  jactionlint's online rules on `check.yml` and the workflow templates with the job's token,
+  `--online=strict` and `--strict-exit`, so a finding or a skipped lookup fails the job.
+  Actions are pinned by commit SHA, and the workflow passes jactionlint with the `pedantic`
+  profile, findings of every level failing. (→ D-030, D-036, D-037, D-039, D-040)
+  Check: `w=.github/workflows/check.yml; jactionlint --no-online --profile pedantic --strict-exit $w && grep -q -- '--online=strict' $w && grep -q -- '--online-token-env=GITHUB_TOKEN' $w && grep -q -- '--strict-exit' $w && ! grep -E '^\s*-? *uses:' $w | grep -vqE '@[0-9a-f]{40} # v' && grep -qF "version: $(sed -nE 's/^min_version = "(.*)"$/\1/p' .config/mise/config.toml)" $w && grep -q -- '--locked' $w`
 - **REPO-030** `pauluhlenbruck/dotfiles` has one active ruleset, `main`, on the default branch.
   It requires a pull request merged by squash only and the status check `check` from GitHub
   Actions, passing on a branch up to date with `main`. Its one bypass actor is the Repository
@@ -154,3 +156,6 @@ Prefix: `REPO`
   option left off in a `Check:` line, in the decision that rule links. Formatters (shfmt,
   stylua) run in check mode. (→ D-037, D-038)
   Check: `grep -qx 'enable=all' .config/dotfiles/.shellcheckrc && ! grep -hE '^ *Check( \(live\))?: ' .config/dotfiles/spec/*.md | grep -oE '(shfmt|stylua) [^;&|]*' | grep -vE '^shfmt .* -d |^stylua --check '`
+- **REPO-032** Every jactionlint call in a `Check:` line passes `--no-online`: `check` never
+  queries the GitHub API for jactionlint and needs no token for it. (→ D-040)
+  Check: `! grep -hE '^ *Check( \(live\))?: ' .config/dotfiles/spec/*.md | grep -oE 'jactionlin[t] [^;&|]*' | grep -v -- '--no-online'`

@@ -33,7 +33,7 @@ Prefix: `TMPL`
   Check: `cd .config/dev-templates && for l in python rust typescript; do ls $l/github/workflows/*.yml >/dev/null 2>&1 || { echo "no workflow: $l"; exit 1; }; done`
 - **TMPL-010** Workflow templates pass jactionlint with the `pedantic` profile, and findings of
   every level fail. (→ D-036, D-037, D-039)
-  Check: `jactionlint --profile pedantic --strict-exit .config/dev-templates/*/github/workflows/*.yml`
+  Check: `jactionlint --no-online --profile pedantic --strict-exit .config/dev-templates/*/github/workflows/*.yml`
 - **TMPL-011** Shell scripts follow the Google Shell Style Guide.
   Check: `cd .config/dev-templates && f="common/scripts/* common/setup-lib.sh */scripts/* */claude/hooks/* */*.sh"; shellcheck --rcfile common/shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
 - **TMPL-012** uv is the only tool that installs and runs Python for a project: the version
@@ -62,3 +62,9 @@ Prefix: `TMPL`
   MAY stay off. Formatters (ruff format, rustfmt, oxfmt, shfmt) run in check mode and fail on
   any difference. (→ D-037, D-038)
   Check: `t=.config/dev-templates; grep -qx 'enable=all' $t/common/shellcheckrc && grep -q '^shellcheck --rcfile .shellcheckrc ' $t/common/scripts/check && grep -qx 'select = \["ALL"\]' $t/python/ruff.toml && grep -qx 'all = "error"' $t/python/ty.toml && for g in all pedantic cargo; do grep -qx "$g = { level = \"warn\", priority = -1 }" $t/rust/Cargo-lints.toml || exit 1; done && grep -q '^CARGO_BUILD_WARNINGS=deny cargo clippy' $t/rust/scripts/lint && for c in correctness suspicious pedantic perf style; do grep -q "\"$c\": \"error\"" $t/typescript/oxlintrc.json || exit 1; done && grep -q '"denyWarnings": true' $t/typescript/oxlintrc.json && grep -q '"strict": true' $t/typescript/tsconfig.json`
+- **TMPL-019** After `scripts/check`, the `check` job of each workflow template runs the
+  `jdx/jactionlint` action with jactionlint's online rules (`online: strict`,
+  `strict-exit: true`), so a finding or a skipped lookup fails the job. The action states its
+  jactionlint `version`, which matches `mise.lock` (`common/check-pins.sh` compares them).
+  `scripts/check` never runs jactionlint online. (→ D-040)
+  Check: `cd .config/dev-templates && for f in */github/workflows/*.yml; do grep -qE '^ +uses: jdx/jactionlint@[0-9a-f]{40} # v' $f && grep -qx '          online: strict' $f && grep -qx '          strict-exit: true' $f && grep -qE '^          version: "[0-9.]+"$' $f || exit 1; done && ! grep -rn -- '--online' common/scripts */scripts | grep -v -- '--no-online'`
