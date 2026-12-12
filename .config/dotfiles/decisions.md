@@ -408,3 +408,17 @@ Costs: each merge but the first in a row waits for one more `check` run. A branc
 GitHub is ahead of its worktree: a session sent back to it pulls or rebases before pushing.
 `check` sees the ruleset only through `gh api`, so it is a live-only line.
 Affects: REPO-024, REPO-025, REPO-030
+
+## D-032 · 2026-12-12 · A folder with its own allowlist may be opened whole
+The allowlist may open a whole folder that another tool also writes to, if the folder tracks
+its own `.gitignore` and that file is an allowlist (`*`, then `!` entries). Every tracked
+`.gitignore` inside an opened folder is such an allowlist.
+Why: `~/.config/claude/` holds Claude Code's config next to its state and credentials. Its
+own allowlist keeps the state out and lists the tracked files next to them, where AGENT-003
+checks them. Requiring every nested `.gitignore` to start with `*` makes that safe by
+construction: a nested ignore file can only narrow what the folder opens.
+Rejected: opening the Claude config files one by one in the main allowlist (moves the list
+away from the folder and duplicates AGENT-003's list in two allowlists).
+Costs: a folder opened this way is safe only through its nested `.gitignore`; deleting that
+file opens all of the folder's state to `status`.
+Affects: REPO-016, AGENT-003

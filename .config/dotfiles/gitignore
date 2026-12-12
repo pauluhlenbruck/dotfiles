@@ -1,7 +1,8 @@
 # Allowlist of the dotfiles repo (REPO-002, REPO-016, REPO-018). The bare repo's
 # core.excludesFile. Every block starts with a comment saying what it opens.
-# A folder is opened whole only if nothing but the dotfiles writes to it; anywhere else,
-# open single files. One machine's exceptions go in ~/.dotfiles/info/exclude (untracked).
+# A folder is opened whole only if nothing but the dotfiles writes to it, or if its own
+# tracked .gitignore is an allowlist (first rule `*`); anywhere else, open single files.
+# One machine's exceptions go in ~/.dotfiles/info/exclude (untracked).
 
 # Ignore all of $HOME; the blocks below open what may be tracked.
 /*
