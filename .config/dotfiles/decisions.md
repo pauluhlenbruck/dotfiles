@@ -849,3 +849,21 @@ machine).
 Costs: about 30 seconds per job plus the toolchain download from `static.rust-lang.org`; a
 failing Rust release server fails the required check.
 Affects: REPO-035, MISE-010
+
+## D-056 · 2026-12-13 · The global mise config's root is ~/.config/mise
+Every shell that reads `~/.bashrc` exports `MISE_GLOBAL_CONFIG_ROOT=$HOME/.config/mise`.
+Why: mise gives the global config `$HOME` as its root. For a repository under `$HOME` that has
+only an idiomatic version file (`rust-toolchain.toml`, `.node-version`), the global config is then
+the nearest config, so `mise install` there writes the repository's toolchain into the tracked
+`mise.lock` (DEV-63). With the root in `~/.config/mise`, no repository lies under it: the global
+lock records only the global tools, also when `mise lock -g` runs inside a repository. mise reads
+this setting only from the environment, so `~/.bashrc` sets it, like `CLAUDE_CONFIG_DIR`.
+Rejected: `tool_config.locked = true` in `config.toml` (installing a tool missing from the lock
+and `mise up` fail, so every upgrade becomes `mise lock -g --bump` plus `mise install`, against
+D-002); dropping `rust` from `idiomatic_version_file_enable_tools` (`.node-version` writes the
+lock the same way, mise has no rustup tool, and rustup's toolchain auto-install is deprecated);
+relocking after each repository setup.
+Costs: a mise started without `~/.bashrc` (a GUI editor, cron) still uses `$HOME` as the root and
+can write a repository's toolchain into `mise.lock`; `{{config_root}}` in `config.toml` would
+mean `~/.config/mise` (none is used).
+Affects: SHELL-003, MISE-016, REPO-035

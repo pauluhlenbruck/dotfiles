@@ -205,9 +205,10 @@ Prefix: `REPO`
   in a login shell, with no `~/.rustup`, in a new directory holding a copy of
   `.config/dev-templates/rust/rust-toolchain.toml`, it runs `mise install`, creates a crate with
   `cargo init`, and runs `cargo clippy -- -D warnings`, `cargo fmt --check` and
-  `rust-analyzer --version`; the job fails if any of them fails (MISE-010). The workflow passes jactionlint
-  with the `pedantic` profile. Each job of its matrix is a required status check of REPO-030.
-  (→ D-051, D-055)
+  `rust-analyzer --version`; the job fails if any of them fails (MISE-010), or if
+  `~/.config/mise/mise.lock` changed (MISE-016). The workflow passes jactionlint with the
+  `pedantic` profile. Each job of its matrix is a required status check of REPO-030.
+  (→ D-051, D-055, D-056)
   Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && for t in pull_request push schedule workflow_dispatch; do grep -q "^  $t:" $w || exit 1; done && grep -qF "'ubuntu:26.04'" $w && grep -qF "'archlinux:latest'" $w && grep -q 'MISE_GITHUB_TOKEN: \${{ github.token }}' $w && grep -qF 'cp ~/.config/dev-templates/rust/rust-toolchain.toml .' $w && grep -qF '.github/workflows/fresh.yml' .github/workflows/check.yml && ! grep -qE '^\s*-? *uses:' $w && for s in $(sed -nE "s/^ *system: \[(.*)\].*/\1/p" $w | tr -d "' " | tr , ' '); do grep -qF "{\"context\": \"install ($s)\", \"integration_id\": 15368}" .config/dotfiles/spec/repo.md || exit 1; done`
 - **REPO-036** `~/.github/README.md` is written for someone who uses the dotfiles or considers
   it: what they are and the approach behind them, installing them from a fork, everyday use,

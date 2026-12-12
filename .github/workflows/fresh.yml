@@ -117,8 +117,8 @@ jobs:
             *) exit "${rc}" ;;
           esac
       # MISE-010: on a machine with no ~/.rustup, mise install in a repository with the Rust
-      # template's rust-toolchain.toml installs rustup and that toolchain. After check, because
-      # it adds rust to the global mise.lock.
+      # template's rust-toolchain.toml installs rustup and that toolchain. MISE-016: it leaves the
+      # global mise.lock unchanged (D-056).
       - name: Set up Rust from rust-toolchain.toml
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
@@ -126,10 +126,15 @@ jobs:
           sudo -u "${TEST_USER}" -H --preserve-env=MISE_GITHUB_TOKEN bash -lc '
             set -euo pipefail
             test ! -e ~/.rustup
+            lock_before="$(cksum < ~/.config/mise/mise.lock)"
             mkdir ~/rust-bootstrap
             cd ~/rust-bootstrap
             cp ~/.config/dev-templates/rust/rust-toolchain.toml .
             mise install
+            if [[ "$(cksum < ~/.config/mise/mise.lock)" != "${lock_before}" ]]; then
+              echo "mise.lock changed: mise install in a Rust repository wrote to the global lock (MISE-016)" >&2
+              exit 1
+            fi
             cargo init --quiet --name rust-bootstrap
             cargo clippy --quiet -- -D warnings
             cargo fmt --check

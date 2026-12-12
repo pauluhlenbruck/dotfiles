@@ -9,9 +9,10 @@ Prefix: `SHELL`
   `PATH`; interactive shells also get full `mise activate bash`. A clean login shell finds the
   mise tools.
   Check (live): `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc 'command -v uv nvim' >/dev/null`
-- **SHELL-003** Every shell that reads `~/.bashrc` exports `CLAUDE_CONFIG_DIR=$HOME/.config/claude`
-  and `INPUTRC=$HOME/.config/readline/inputrc`.
-  Check (live): `test "$(env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc 'echo "$CLAUDE_CONFIG_DIR"')" = "$HOME/.config/claude" && test "$(env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'echo "$CLAUDE_CONFIG_DIR"' </dev/null 2>/dev/null)" = "$HOME/.config/claude"`
+- **SHELL-003** Every shell that reads `~/.bashrc` exports `CLAUDE_CONFIG_DIR=$HOME/.config/claude`,
+  `INPUTRC=$HOME/.config/readline/inputrc` and `MISE_GLOBAL_CONFIG_ROOT=$HOME/.config/mise`.
+  (→ D-056)
+  Check (live): `test "$(env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc 'echo "$CLAUDE_CONFIG_DIR"')" = "$HOME/.config/claude" && test "$(env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'echo "$CLAUDE_CONFIG_DIR"' </dev/null 2>/dev/null)" = "$HOME/.config/claude" && test "$(env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc 'echo "$MISE_GLOBAL_CONFIG_ROOT"')" = "$HOME/.config/mise"`
 - **SHELL-004** Interactive shells load `~/.config/bash/aliases.bash`, then
   `~/.config/bash/prompt.bash`, then `~/.bashrc.local` last if it exists.
   Check (live): `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'complete -p dotfiles && bind -q menu-complete' </dev/null >/dev/null 2>&1`

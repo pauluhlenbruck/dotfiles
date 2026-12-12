@@ -11,6 +11,12 @@ export INPUTRC="${HOME}/.config/readline/inputrc"
 # https://code.claude.com/docs/en/claude-directory#directory-locations
 export CLAUDE_CONFIG_DIR="${HOME}/.config/claude"
 
+# mise: the global config's root is its own folder, not $HOME, so a repository
+# under $HOME with only rust-toolchain.toml or .node-version never writes its
+# toolchain into the global mise.lock (D-056). mise reads it only from the
+# environment. https://mise.jdx.dev/configuration/settings.html#global_config_root
+export MISE_GLOBAL_CONFIG_ROOT="${HOME}/.config/mise"
+
 # mise: runtimes and CLI tools (pins in ~/.config/mise/config.toml; installed by
 # ~/.config/dotfiles/install). Shims go on PATH for every shell that reads this
 # file, including non-interactive ones (scripts, editors, agents), which never
