@@ -62,9 +62,12 @@ Prefix: `REPO`
   missing. (→ D-014)
   Check: `.config/dotfiles/diagrams/render --check`
 - **REPO-016** The allowlist opens a whole folder only if nothing but the dotfiles writes to
-  it, and single files anywhere else. It ignores `*.local` and `*.local.*` everywhere. One
-  machine's exceptions go in the untracked `~/.dotfiles/info/exclude`. (→ D-015)
+  it, or if the folder's own tracked `.gitignore` is an allowlist; single files anywhere else.
+  Every tracked `.gitignore` inside an opened folder is an allowlist: its first rule is `*`.
+  It ignores `*.local` and `*.local.*` everywhere. One machine's exceptions go in the
+  untracked `~/.dotfiles/info/exclude`. (→ D-015, D-032)
   Check: `grep -qx '\*\.local' .config/dotfiles/gitignore && grep -qx '\*\.local\.\*' .config/dotfiles/gitignore`
+  Check: `for f in $($DOTFILES_GIT ls-files | grep -E '(^|/)\.gitignore$'); do test "$(grep -vE '^[[:space:]]*(#|$)' "$f" | head -n 1)" = '*' || { echo "$f: first rule is not *"; exit 1; }; done`
 - **REPO-017** No tracked file is ignored, and `status` lists no untracked file.
   Check (live): `test -z "$($DOTFILES_GIT ls-files -ci --exclude-standard)" && ! $DOTFILES_GIT status --porcelain | grep -q '^??'`
 - **REPO-018** Every block of the allowlist (lines separated by blank lines) starts with a
