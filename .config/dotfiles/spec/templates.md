@@ -7,8 +7,11 @@ Prefix: `TMPL`
   `common/`. Each language folder holds an executable `setup-project.sh`, `scripts/`,
   `claude/settings.json` and `claude/hooks/`.
   Check: `cd .config/dev-templates && for l in python rust typescript; do test -x $l/setup-project.sh && test -d $l/scripts && test -d $l/claude/hooks && jq -e . $l/claude/settings.json >/dev/null || exit 1; done`
-- **TMPL-002** `setup-project.sh` runs in a project's root, copies templates in and never
-  overwrites a file the project has. A second run changes nothing.
+- **TMPL-002** `setup-project.sh` runs in a project's root. It copies a template only where
+  the project has no such file, and changes an existing file only by adding what it lacks
+  (dependencies, config tables, hook entries, `publish = false`, `packageManager`) and by
+  sorting `package.json` with oxfmt; it never changes or removes an existing entry. A second
+  run changes nothing.
 - **TMPL-003** Templates are copied once and never used in place: nothing in a project reads
   `~/.config/dev-templates/`.
 - **TMPL-004** A project set up from the templates passes its `scripts/check` with nothing from
@@ -34,8 +37,9 @@ Prefix: `TMPL`
 - **TMPL-010** Workflow templates pass jactionlint with the `pedantic` profile, and findings of
   every level fail. (→ D-036, D-037, D-039)
   Check: `jactionlint --no-online --profile pedantic --strict-exit .config/dev-templates/*/github/workflows/*.yml`
-- **TMPL-011** Shell scripts follow the Google Shell Style Guide.
-  Check: `cd .config/dev-templates && f="common/scripts/* common/setup-lib.sh */scripts/* */claude/hooks/* */*.sh"; shellcheck --rcfile common/shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
+- **TMPL-011** Shell scripts follow the Google Shell Style Guide. `dev-templates/.shellcheckrc`
+  is a symlink to `common/shellcheckrc`. (→ D-038)
+  Check: `cd .config/dev-templates && test "$(readlink .shellcheckrc)" = common/shellcheckrc && f="common/scripts/* common/setup-lib.sh */scripts/* */claude/hooks/* */*.sh"; shellcheck --rcfile common/shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
 - **TMPL-012** uv is the only tool that installs and runs Python for a project: the version
   comes from `.python-version` and `requires-python`, the virtualenv and dev tools from
   `uv.lock`. (→ D-009)
@@ -74,3 +78,6 @@ Prefix: `TMPL`
   `jactionlint --no-online --profile pedantic --strict-exit`, after the shell gates. A missing
   jactionlint, or a repository without workflows, fails the check. (→ D-042)
   Check: `grep -qx 'jactionlint --no-online --profile pedantic --strict-exit' .config/dev-templates/common/scripts/check`
+- **TMPL-021** `dev-templates/AGENTS.md` is the agents' guide to the templates (usage, layout,
+  hooks, how to test a change); `~/.config/agents/AGENTS.md` points to it.
+  Check: `test -f .config/dev-templates/AGENTS.md && grep -qF '~/.config/dev-templates/AGENTS.md' .config/agents/AGENTS.md`
