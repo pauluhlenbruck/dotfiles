@@ -47,9 +47,11 @@ Prefix: `TMPL`
   rust-analyzer as components, in `rust-toolchain.toml`; rustup installs it on first use.
   (→ D-008)
   Check: `f=.config/dev-templates/rust/rust-toolchain.toml; grep -qE '^channel = "[0-9]+\.[0-9]+\.[0-9]+"$' $f && grep -qx 'components = \["clippy", "rustfmt", "rust-analyzer"\]' $f`
-- **TMPL-014** A repository pins each tool outside a language ecosystem (just, terraform,
-  protoc, cargo-nextest, ...) itself, in this order of preference: as a language dev dependency,
-  in its committed CI config, or by stating the version in its README. (→ D-003)
+- **TMPL-014** Each workflow template pins by exact version the tools that a project's scripts
+  run from `PATH`: cargo-nextest, cargo-deny, shellcheck and shfmt in
+  `taiki-e/install-action`'s `tool:`, and jactionlint in the `jdx/jactionlint` action's
+  `version`. (→ D-003)
+  Check: `cd .config/dev-templates && for f in */github/workflows/*.yml; do for t in shellcheck cargo-nextest cargo-deny shfmt; do grep -qE "^ +tool: ([^ ]+,)?$t@[0-9]+\.[0-9]+\.[0-9]+(,|$)" $f || { echo "$f: unpinned $t"; exit 1; }; done; grep -A3 'uses: jdx/jactionlint@' $f | grep -qE '^ +version: "[0-9]+\.[0-9]+\.[0-9]+"$' || { echo "$f: unpinned jdx/jactionlint"; exit 1; }; done`
 - **TMPL-015** Projects contain no `mise.toml` and use no `mise.local.toml`; the templates
   create neither.
   Check: `! grep -rlE 'mise(\.local)?\.toml' .config/dev-templates --include=setup-project.sh --include=setup-lib.sh`
