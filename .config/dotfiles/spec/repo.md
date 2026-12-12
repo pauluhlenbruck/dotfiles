@@ -87,7 +87,7 @@ Prefix: `REPO`
 - **REPO-021** The `commit-msg` hook in `~/.config/dotfiles/hooks/` rejects a message without a
   REPO-020 line and says what to add. (→ D-018)
   Check: `h=.config/dotfiles/hooks/commit-msg; d=$(mktemp -d); printf 'x\n' >$d/a; printf 'x\n\nPart of DEV-1\n' >$d/b; ! $h $d/a 2>/dev/null && $h $d/b; r=$?; rm -r $d; exit $r`
-- **REPO-022** An issue's lane is `fresh-machine` if it touches `.config/mise/bootstrap.sh` or
+- **REPO-022** An issue's lane is `fresh-machine` if it touches `.config/dotfiles/install` or
   can only be tested on a clean machine (container or VM). Otherwise it is `live` if what it
   changes is only read from `$HOME` or has no file to branch, so a worktree can't hold it:
   `.config/dotfiles/hooks/**`, `.config/dotfiles/gitignore`, `.config/agents/**`,
@@ -167,3 +167,24 @@ Prefix: `REPO`
   `.config/dev-templates/common/jactionlint.yaml` (TMPL-022), and the online jactionlint step
   of `check.yml` (REPO-029) selects `action-release-cooldown` and `unused-ignore`. (→ D-048)
   Check: `w=.github/workflows/check.yml; test "$(readlink .github/jactionlint.yaml)" = ../.config/dev-templates/common/jactionlint.yaml && grep -qE -- '--select=([a-z-]+,)*action-release-cooldown(,|$)' $w && grep -qE -- '--select=([a-z-]+,)*unused-ignore(,|$)' $w`
+- **REPO-034** `.config/dotfiles/install` sets up a machine with one command,
+  `curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh`.
+  It is POSIX sh, asks nothing but `sudo`'s password, and exits non-zero with a message on any
+  failure. In order, it:
+  installs the packages MISE-001 names with `apt` (`ID` or `ID_LIKE` in `/etc/os-release` names
+  `debian` or `ubuntu`) or `pacman` (`arch`), only when one is missing, through `sudo` unless it
+  runs as root; on any other system it stops and names the supported ones;
+  clones `$DOTFILES_REPO` (default `https://github.com/pauluhlenbruck/dotfiles.git`) bare into
+  `~/.dotfiles`, sets the bare repo's `core.excludesFile`, `remote.origin.fetch` and
+  `core.hooksPath` (REPO-002, REPO-012), moves every path in `$HOME` that the checkout would
+  replace, and `~/.gitconfig`, into a new `~/.dotfiles-backup/<timestamp>/`, lists them, and
+  checks out `$DOTFILES_REF` (default `main`);
+  installs mise with the `mise.run` installer when it is missing, runs `mise install`, then
+  `mise doctor` with mise's own directory and its shims directory on `PATH`, and fails on every
+  problem doctor reports;
+  prints the commands that set this machine's git identity in `~/.config/git/config.local`
+  when that file sets none.
+  When `~/.dotfiles` is a bare clone of the same repo with a checkout, it neither clones nor
+  checks out; when it is anything else, it stops before changing anything. A second run
+  changes no file. (→ D-049, D-050)
+  Check: `f=.config/dotfiles/install; test -x $f && shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`

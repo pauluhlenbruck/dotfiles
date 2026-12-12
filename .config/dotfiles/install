@@ -1,0 +1,188 @@
+#!/bin/sh
+# Set up a machine with the dotfiles in one command (REPO-034, D-050):
+#   curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh
+# Installs the system packages (MISE-001), clones the bare repo ~/.dotfiles, configures and
+# checks it out (moving what it would replace into ~/.dotfiles-backup/<timestamp>/), installs
+# mise and every tool in mise.lock, and runs mise doctor (D-049).
+# Overrides, e.g. for CI: DOTFILES_REPO (clone URL), DOTFILES_REF (branch, tag or commit).
+# POSIX sh on purpose: it runs before anything else is installed, and BSD and macOS ship no
+# bash. Asks nothing but sudo's password: stdin is the piped script. Safe to re-run.
+# Everything is inside main, so sh has read the whole script before any command can read stdin.
+set -eu
+
+readonly DEFAULT_REPO='https://github.com/pauluhlenbruck/dotfiles.git'
+readonly APT_PACKAGES='git curl ca-certificates build-essential libssl-dev pkg-config'
+readonly PACMAN_PACKAGES='git curl base-devel openssl'
+
+die() {
+  printf 'install: %s\n' "${1}" >&2
+  exit 1
+}
+
+say() {
+  printf 'install: %s\n' "${1}"
+}
+
+# Runs a command as root: directly when already root, else through sudo.
+as_root() {
+  uid=$(id -u) || die "id -u failed"
+  if [ "${uid}" = 0 ]; then
+    "$@"
+  elif command -v sudo >/dev/null 2>&1; then
+    sudo "$@"
+  else
+    die "not root and sudo is missing; install sudo or run as root: $*"
+  fi
+}
+
+# Prints the package manager for this system (apt or pacman), from /etc/os-release.
+package_manager() {
+  [ -r /etc/os-release ] || die "/etc/os-release is missing; supported: Debian, Ubuntu, Arch"
+  # shellcheck disable=SC1091 # a system file, not part of the dotfiles
+  ids=$(. /etc/os-release && printf '%s %s' "${ID:-}" "${ID_LIKE:-}")
+  for id in ${ids}; do
+    case "${id}" in
+      debian | ubuntu)
+        echo apt
+        return
+        ;;
+      arch)
+        echo pacman
+        return
+        ;;
+      *) ;;
+    esac
+  done
+  die "unsupported system (${ids}); supported: Debian, Ubuntu, Arch and their derivatives"
+}
+
+install_packages() {
+  pm=$(package_manager)
+  missing=''
+  if [ "${pm}" = apt ]; then
+    for p in ${APT_PACKAGES}; do
+      status=$(dpkg-query -W -f '${db:Status-Abbrev}' "${p}" 2>/dev/null) || status=''
+      [ "${status}" = 'ii ' ] || missing="${missing} ${p}"
+    done
+    [ -n "${missing}" ] || return 0
+    say "installing with apt:${missing}"
+    as_root apt-get update </dev/null || die "apt-get update failed"
+    # shellcheck disable=SC2086 # word splitting is the point: one argument per package
+    as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y ${missing} </dev/null \
+      || die "apt-get install failed"
+  else
+    for p in ${PACMAN_PACKAGES}; do
+      pacman -T "${p}" >/dev/null 2>&1 || missing="${missing} ${p}"
+    done
+    [ -n "${missing}" ] || return 0
+    say "installing with pacman:${missing}"
+    # -Syu: Arch supports no partial upgrades, and a fresh system has no package databases.
+    # shellcheck disable=SC2086 # word splitting is the point: one argument per package
+    as_root pacman -Syu --needed --noconfirm ${missing} </dev/null || die "pacman failed"
+  fi
+}
+
+# Moves every path the checkout of ${ref} would replace, and ~/.gitconfig, into a new backup
+# folder, and lists them.
+back_up_blocking_files() {
+  paths=$(git -c core.quotePath=false --git-dir="${git_dir}" ls-tree -r --name-only "${ref}") \
+    || die "cannot list the files of ${ref}"
+  backup="${HOME}/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+  moved=''
+  # One path per line, taken literally: split on newlines only, no globbing.
+  set -f
+  saved_ifs="${IFS}"
+  IFS='
+'
+  for p in ${paths} .gitconfig; do
+    [ -e "${HOME}/${p}" ] || [ -L "${HOME}/${p}" ] || continue
+    if [ -z "${moved}" ]; then
+      mkdir -p "${HOME}/.dotfiles-backup" || die "cannot create ${HOME}/.dotfiles-backup"
+      mkdir "${backup}" || die "cannot create ${backup}"
+    fi
+    case "${p}" in
+      */*) mkdir -p "${backup}/${p%/*}" || die "cannot create ${backup}/${p%/*}" ;;
+      *) ;;
+    esac
+    mv "${HOME}/${p}" "${backup}/${p}" || die "cannot move ${HOME}/${p} to ${backup}"
+    moved="${moved}
+  ~/${p}"
+  done
+  IFS="${saved_ifs}"
+  set +f
+  [ -z "${moved}" ] || say "moved into ${backup}:${moved}"
+}
+
+set_up_repo() {
+  repo="${DOTFILES_REPO:-${DEFAULT_REPO}}"
+  ref="${DOTFILES_REF:-main}"
+  git_dir="${HOME}/.dotfiles"
+
+  if [ -e "${git_dir}" ] || [ -L "${git_dir}" ]; then
+    bare=$(git --git-dir="${git_dir}" config --get core.bare 2>/dev/null) || bare=''
+    url=$(git --git-dir="${git_dir}" config --get remote.origin.url 2>/dev/null) || url=''
+    [ "${bare}" = true ] && [ "${url}" = "${repo}" ] \
+      || die "${git_dir} exists but is not a bare clone of ${repo}; move it aside and re-run"
+  else
+    say "cloning ${repo} into ${git_dir}"
+    git clone --bare --quiet "${repo}" "${git_dir}" </dev/null || die "git clone failed"
+  fi
+
+  # The same values on every run: setting them again changes nothing.
+  # shellcheck disable=SC2088 # the tilde is stored literally; git expands it when reading
+  git --git-dir="${git_dir}" config core.excludesFile '~/.config/dotfiles/gitignore'
+  git --git-dir="${git_dir}" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+  # shellcheck disable=SC2088 # as above
+  git --git-dir="${git_dir}" config core.hooksPath '~/.config/dotfiles/hooks'
+
+  # An index means an earlier run checked out; from then on the tree is the user's.
+  [ ! -e "${git_dir}/index" ] || return 0
+  git --git-dir="${git_dir}" rev-parse --quiet --verify "${ref}^{commit}" >/dev/null \
+    || die "${ref} is not a branch, tag or commit of ${repo}"
+  back_up_blocking_files
+  say "checking out ${ref}"
+  git --git-dir="${git_dir}" --work-tree="${HOME}" checkout --quiet "${ref}" </dev/null \
+    || die "git checkout ${ref} failed"
+}
+
+install_tools() {
+  mise_bin="${HOME}/.local/bin/mise"
+  if command -v mise >/dev/null 2>&1; then
+    mise_bin=$(command -v mise)
+  elif [ ! -x "${mise_bin}" ]; then
+    say "installing mise"
+    installer=$(mktemp) || die "mktemp failed"
+    trap 'rm -f "${installer}"' EXIT
+    curl -fsSL https://mise.run -o "${installer}" || die "downloading the mise installer failed"
+    sh "${installer}" </dev/null || die "the mise installer failed"
+  fi
+  [ -x "${mise_bin}" ] || die "mise not found at ${mise_bin} after install"
+
+  cd "${HOME}" || die "cannot cd to ${HOME}"
+  "${mise_bin}" install </dev/null || die "mise install failed"
+
+  # This shell predates mise: doctor would report it as not activated, and fail to spawn
+  # `mise settings` with mise not on PATH. A non-interactive shell with mise and its shims on
+  # PATH is what doctor recommends (D-049).
+  shims="${MISE_DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/mise}/shims"
+  PATH="${mise_bin%/*}:${shims}:${PATH}"
+  export PATH
+  "${mise_bin}" doctor >/dev/null </dev/null \
+    || die "mise doctor reported problems; run: ${mise_bin} doctor"
+}
+
+main() {
+  install_packages
+  set_up_repo
+  install_tools
+
+  local_config="${HOME}/.config/git/config.local"
+  if ! git config --file "${local_config}" --get user.email >/dev/null 2>&1; then
+    say "set this machine's git identity:"
+    printf '  git config --file %s user.name "..."\n' "${local_config}"
+    printf '  git config --file %s user.email "..."\n' "${local_config}"
+  fi
+  say 'done. Start a new shell: exec bash -l'
+}
+
+main "$@"

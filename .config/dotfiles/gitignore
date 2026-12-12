@@ -18,7 +18,7 @@
 !/.config/bash/
 !/.config/readline/
 
-# Toolchain: mise tool pins, lockfiles, the new-machine bootstrap script.
+# Toolchain: mise tool pins and lockfiles.
 !/.config/mise/
 
 # Git: global git config and ignore; identity stays in the untracked config.local.

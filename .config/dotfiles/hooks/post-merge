@@ -5,7 +5,7 @@
 set -eu
 
 if ! command -v mise >/dev/null 2>&1; then
-  printf 'dotfiles hook: mise is not on PATH; run ~/.config/mise/bootstrap.sh\n' >&2
+  printf 'dotfiles hook: mise is not on PATH; run ~/.config/dotfiles/install\n' >&2
   exit 1
 fi
 cd "${HOME}"

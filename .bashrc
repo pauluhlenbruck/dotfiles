@@ -11,8 +11,8 @@ export INPUTRC="${HOME}/.config/readline/inputrc"
 # https://code.claude.com/docs/en/claude-directory#directory-locations
 export CLAUDE_CONFIG_DIR="${HOME}/.config/claude"
 
-# mise: runtimes and CLI tools (pins in ~/.config/mise/config.toml; install with
-# ~/.config/mise/bootstrap.sh). Shims go on PATH for every shell that reads this
+# mise: runtimes and CLI tools (pins in ~/.config/mise/config.toml; installed by
+# ~/.config/dotfiles/install). Shims go on PATH for every shell that reads this
 # file, including non-interactive ones (scripts, editors, agents), which never
 # show a prompt and so never run the prompt hook of `mise activate`.
 # Interactive shells add full activation further down; it keeps the shims on

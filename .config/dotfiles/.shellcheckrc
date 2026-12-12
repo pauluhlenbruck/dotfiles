@@ -1,5 +1,5 @@
 # shellcheck config for the dotfiles' own scripts. The Check: lines of SHELL-010, REPO-014 and
-# MISE-002 pass it with --rcfile (a missing file fails them); shellcheck also finds it on its own
+# REPO-034 pass it with --rcfile (a missing file fails them); shellcheck also finds it on its own
 # for files under .config/dotfiles/. Not ~/.shellcheckrc: that would be the fallback for every
 # project under $HOME (D-038).
 # Every optional check is on (REPO-031, D-037); each one turned off below says why.

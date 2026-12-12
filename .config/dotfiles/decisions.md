@@ -736,4 +736,29 @@ the settings failure anyway): a pattern list could hide a real problem and break
 rewords one; ignoring doctor's exit status (MISE-002 would check nothing).
 Costs: doctor no longer catches a `~/.bashrc` that fails to activate mise; MISE-012's live
 check does, in an activated shell.
-Affects: MISE-002
+Affects: MISE-002 (moved into REPO-034 by D-050)
+
+## D-050 · 2026-12-12 · One install script sets up a machine
+`.config/dotfiles/install`, run with `curl … | sh`, does every step a new machine needs:
+packages, bare clone, the repo's config, checkout, mise and its tools. It replaces the README's
+step-by-step list and `.config/mise/bootstrap.sh`, whose contract (MISE-002) moved into
+REPO-034 unchanged. The package list lives only in the script. Paths the checkout would
+replace, and `~/.gitconfig`, move into a new timestamped folder under `~/.dotfiles-backup/`.
+The paths come from `git ls-tree` of the ref to check out, not from `checkout`'s error
+message. An existing `~/.dotfiles` that is a bare clone of the same repo is reused; one that is
+not stops the script. `DOTFILES_REPO` and `DOTFILES_REF` let CI install a branch or a fork.
+Why: the README's steps were slow and easy to get wrong, and its package list could drift
+from what the tools need. One script can be tested end to end in a clean container (DEV-54).
+Two scripts would split one sequence that only makes sense in order, and the install has to
+run before anything but `sh`, `curl` and `sudo` exists anyway; `.config/dotfiles/` holds it
+because most of the work is the repo's own setup, and `.config/dotfiles/**` already holds
+the repo's tooling. A new timestamped folder per run never overwrites an earlier backup.
+`checkout`'s message is translated with the locale and may change wording; `ls-tree` is
+neither. POSIX sh keeps BSD and macOS open, which ship no bash.
+Rejected: keeping `bootstrap.sh` as a separate step the script calls (two entry points for
+one setup); deleting blocking files (Omarchy's `.bash_profile` or a mise config may hold
+something worth keeping); prompting before moving (stdin is the piped script).
+Costs: a rerun after the checkout never switches branches or restores files; that stays with
+`dotfiles` itself. Supported systems are Debian, Ubuntu and Arch derivatives only; any other
+stops with a message.
+Affects: MISE-002, REPO-022, REPO-034

@@ -7,55 +7,27 @@ tools. Machine-specific configs stay untracked.
 
 ## Installation
 
-### Prerequisites
-
-mise installs everything else. These must come from the system package manager: git and curl
-(to fetch the repo and mise), a C toolchain with headers (tree-sitter parsers, crates that
-build C code such as `openssl-sys`) and make (nvim's telescope-fzf-native).
-
-```sh
-sudo apt install git curl build-essential libssl-dev pkg-config   # Ubuntu
-sudo pacman -S --needed git curl base-devel openssl               # Arch / Omarchy
-```
-
-Install them before the first nvim start: plugin builds run only on install.
-
 ### New machine
 
+On Ubuntu, Debian, Arch or Omarchy, as your own user (it uses `sudo` for system packages):
+
 ```sh
-git clone --bare https://github.com/pauluhlenbruck/dotfiles.git "$HOME/.dotfiles"
-alias dotfiles='/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME'
-dotfiles config core.excludesFile '~/.config/dotfiles/gitignore'  # allowlist of what may be tracked
-dotfiles config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'  # bare clones lack it
-dotfiles config core.hooksPath '~/.config/dotfiles/hooks'  # mise install after pull, commit-msg check
-dotfiles checkout
+curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh
 ```
 
-`checkout` refuses to overwrite existing files and lists them (on a fresh Ubuntu, at least
-`.bashrc`; on Omarchy also `.bash_profile`: check it for anything worth keeping). Move
-each aside, then run `dotfiles checkout` again:
+It installs the system packages the tools need, clones the repo bare into `~/.dotfiles`,
+checks it out, and installs mise and every tool at its locked version. Files the checkout
+would replace (on a fresh Ubuntu at least `.bashrc`; on Omarchy also `.bash_profile` and
+`~/.config/mise/config.toml`), and `~/.gitconfig` (git would read it before
+`~/.config/git/config`), move into `~/.dotfiles-backup/<timestamp>/`, and it lists them: check
+them for anything worth keeping. Running it again changes nothing.
+
+Then put this machine's identity and credential helpers in the untracked
+`~/.config/git/config.local`, and start a new shell:
 
 ```sh
-mkdir -p ~/.dotfiles-backup && mv ~/.bashrc ~/.dotfiles-backup/
-```
-
-On Omarchy, check whether `~/.config/mise/config.toml` holds anything worth keeping before
-moving it aside: the tracked one replaces it.
-
-Move an existing `~/.gitconfig` aside too (git would read it before `~/.config/git/config`),
-and put this machine's identity and credential helpers in the untracked
-`~/.config/git/config.local`:
-
-```sh
-mv ~/.gitconfig ~/.gitconfig.pre-dotfiles
 git config --file ~/.config/git/config.local user.name "..."
 git config --file ~/.config/git/config.local user.email "..."
-```
-
-Then install mise and every tool at its locked version, and start a new shell:
-
-```sh
-sh ~/.config/mise/bootstrap.sh
 exec bash -l
 ```
 

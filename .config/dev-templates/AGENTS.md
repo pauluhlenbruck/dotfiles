@@ -4,7 +4,7 @@ Per-language project templates for Python, Rust and TypeScript tooling. No globa
 Stack: Python (uv, Ruff, ty, pytest), Rust (rustup toolchain, cargo, clippy,
 rustfmt, cargo-nextest, cargo-deny), TypeScript (Node, pnpm,
 TypeScript 7, Oxlint, Oxfmt, Vitest). No plain JS. User-scope CLIs come from mise: `latest` in
-`~/.config/mise/config.toml` (resolved in `mise.lock`), new machines via `~/.config/mise/bootstrap.sh`. Anything whose
+`~/.config/mise/config.toml` (resolved in `mise.lock`), new machines via `~/.config/dotfiles/install`. Anything whose
 version changes a result is pinned in the project, never in mise: Python via `requires-python`
 and `.python-version` (uv installs it on first use), Rust via `rust-toolchain.toml`, Node via
 `.node-version` and `packageManager`, and ruff, ty, typescript, oxlint and oxfmt via the lockfile.
