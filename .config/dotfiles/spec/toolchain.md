@@ -6,8 +6,9 @@ Prefix: `MISE`
 - **MISE-001** On the system scope, mise is the only tool installed outside a package manager.
   git, curl, make and a C toolchain with headers come from the OS package manager.
 - **MISE-002** `~/.config/mise/bootstrap.sh` installs mise with the `mise.run` installer when
-  missing, then runs `mise install` and `mise doctor`. It is POSIX sh, idempotent, and exits
-  non-zero with a message on any failure.
+  missing, then runs `mise install`, and `mise doctor` with mise's own directory and its shims
+  directory on `PATH`. Every problem doctor reports is a failure. It is POSIX sh, idempotent,
+  and exits non-zero with a message on any failure. (→ D-049)
   Check: `shellcheck --rcfile .config/dotfiles/.shellcheckrc .config/mise/bootstrap.sh && shfmt -i 2 -ci -bn -d .config/mise/bootstrap.sh`
 - **MISE-003** mise updates itself.
   Check: `grep -qx 'self_update.auto = true' .config/mise/config.toml`

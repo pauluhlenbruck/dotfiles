@@ -29,6 +29,13 @@ fi
 
 cd "${HOME}" || die "cannot cd to ${HOME}"
 "${mise_bin}" install || die "mise install failed"
+
+# This shell predates mise: doctor would report it as not activated, and fail to spawn
+# `mise settings` with mise not on PATH. A non-interactive shell with mise and its shims on
+# PATH is what doctor recommends (MISE-002, D-049).
+shims="${MISE_DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/mise}/shims"
+PATH="${mise_bin%/*}:${shims}:${PATH}"
+export PATH
 "${mise_bin}" doctor >/dev/null || die "mise doctor reported problems; run: ${mise_bin} doctor"
 
 printf 'bootstrap: done. ~/.bashrc activates mise if it is on PATH (%s).\n' "${mise_bin}"

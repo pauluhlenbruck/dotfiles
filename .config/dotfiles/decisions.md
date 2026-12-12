@@ -717,3 +717,23 @@ Costs: an action update reaches CI a week later; a project created from the temp
 at least 7 days old (D-043), so it passes this cooldown too.
 Supersedes D-040 in part: its rejection of `action-release-cooldown`.
 Affects: REPO-029, REPO-033, TMPL-019, TMPL-022
+
+## D-049 · 2026-12-12 · bootstrap.sh runs mise doctor with mise and its shims on PATH
+`bootstrap.sh` puts mise's own directory and its shims directory
+(`$MISE_DATA_DIR`, else `$XDG_DATA_HOME/mise`, else `~/.local/share/mise`, plus `/shims`) at
+the front of `PATH` for its own process before it runs `mise doctor`. Every problem doctor then
+reports fails the bootstrap.
+Why: on a first install `bootstrap.sh` runs in a shell from before mise existed, and doctor
+reports two problems that are always true there. mise is not activated, which the shims
+directory on `PATH` satisfies; doctor suggests the shims itself for non-interactive setups. And
+doctor runs `mise settings` as a subprocess found on `PATH`; with `~/.local/bin` not on it yet,
+the spawn fails and doctor reports "failed to load settings: No such file or directory". Both
+were found with `MISE_DEBUG=1` and a `HOME` holding only `.config/mise`; neither depends on
+other parts of the dotfiles. With both directories on `PATH`, doctor checks what a new shell
+after activation will see.
+Rejected: filtering doctor's problems (e.g. from `mise doctor --json`; its `errors` leave out
+the settings failure anyway): a pattern list could hide a real problem and breaks when mise
+rewords one; ignoring doctor's exit status (MISE-002 would check nothing).
+Costs: doctor no longer catches a `~/.bashrc` that fails to activate mise; MISE-012's live
+check does, in an activated shell.
+Affects: MISE-002
