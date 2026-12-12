@@ -32,10 +32,10 @@ Prefix: `AGENT`
   `../../agents/skills/<name>`. (→ D-010)
   Check: `for d in .config/agents/skills/*/; do n=$(basename "$d"); test "$(readlink ".config/claude/skills/$n")" = "../../agents/skills/$n" && $DOTFILES_GIT ls-files --error-unmatch ".config/claude/skills/$n" >/dev/null || exit 1; done`
 - **AGENT-007** The `dotfiles-change` skill holds the steps for changing the dotfiles: the
-  Linear issue first, then the spec, staging by explicit path, `~/.config/dotfiles/check`, the slow checks that apply
-  (mise lock, dev-templates, nvim health), a commit message naming the rule IDs, and last the
-  outcome comment (AGENT-011). `~/.config/AGENTS.md` keeps the rules and points to the skill
-  for the steps. (→ D-013, D-023)
+  Linear issue first, then the spec, `~/.config/dotfiles/check`, the slow checks that apply
+  (mise lock, dev-templates, nvim health), staging by explicit path, a commit message naming
+  the rule IDs, and last the outcome comment (AGENT-011). `~/.config/AGENTS.md` keeps the
+  rules and points to the skill for the steps. (→ D-013, D-023)
   Check: `grep -q 'dotfiles-change' .config/AGENTS.md && grep -q 'AGENT-011' .config/agents/skills/dotfiles-change/SKILL.md`
 - **AGENT-008** Before editing a tracked dotfile, an agent names the `DEV` issue the work
   belongs to: an open `dotfiles` issue that covers it, or a new one it proposed and the user
@@ -80,3 +80,7 @@ Prefix: `AGENT`
   there, and then `worktree finish` cleans up. `dotfiles-change` and `dotfiles-worktree` hold
   these steps. (→ D-027)
   Check: `c=.config/agents/skills/dotfiles-change/SKILL.md; w=.config/agents/skills/dotfiles-worktree/SKILL.md; grep -q 'gh pr create' $c && grep -q 'origin/main' $c && grep -q 'never merge' $c && grep -q 'pull --ff-only' $w`
+- **AGENT-014** `~/.config/claude/settings.json` sets, for every project, the permission mode
+  `auto`, auto memory off, remote control at startup off, the model `opus` and the theme
+  `dark`.
+  Check: `jq -e '.permissions.defaultMode == "auto" and .autoMemoryEnabled == false and .remoteControlAtStartup == false and .model == "opus" and .theme == "dark"' .config/claude/settings.json >/dev/null`

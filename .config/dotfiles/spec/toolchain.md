@@ -36,3 +36,7 @@ Prefix: `MISE`
   Check: `MISE_GLOBAL_CONFIG_FILE=.config/mise/config.toml .config/dev-templates/common/check-pins.sh >/dev/null`
 - **MISE-012** `mise doctor` reports no problems.
   Check (live): `mise doctor >/dev/null 2>&1`
+- **MISE-013** `config.toml` sets `min_version`, no newer than the running mise. When
+  `mise.lock` is regenerated on a newer mise, or a change relies on a newer mise feature,
+  `min_version` is raised to the running mise's version.
+  Check (live): `v="$(sed -n 's/^min_version = "\(.*\)"$/\1/p' .config/mise/config.toml)"; r="$(mise version | cut -d' ' -f1)"; test -n "$v" && test "$(printf '%s\n' "$v" "$r" | sort -V | tail -n1)" = "$r"`

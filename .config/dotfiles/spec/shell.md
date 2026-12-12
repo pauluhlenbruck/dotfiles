@@ -17,6 +17,7 @@ Prefix: `SHELL`
   Check (live): `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'complete -p dotfiles && bind -q menu-complete' </dev/null >/dev/null 2>&1`
 - **SHELL-005** The `dotfiles` alias runs `/usr/bin/git --git-dir=$HOME/.dotfiles
   --work-tree=$HOME` and completes like `git`.
+  Check (live): `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'complete -p dotfiles' </dev/null 2>/dev/null | grep -q -- '-F __git_wrap__git_main dotfiles$'`
 - **SHELL-006** Interactive shells append each command to `~/.bash_history` as soon as it
   finishes, with a timestamp.
 - **SHELL-007** A `TERM` without a terminfo entry falls back to `screen-256color` (for `tmux*`
@@ -27,3 +28,6 @@ Prefix: `SHELL`
   `$` on its own line.
 - **SHELL-010** Bash dotfiles follow the Google Shell Style Guide.
   Check: `f=".bashrc .bash_profile .config/bash/*.bash"; shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f && for x in $f; do bash -n "$x" || exit 1; done`
+- **SHELL-011** Interactive shells not in POSIX mode load the system's bash-completion
+  (`/usr/share/bash-completion/bash_completion`, else `/etc/bash_completion`) when one exists.
+  Check (live): `test ! -f /usr/share/bash-completion/bash_completion -a ! -f /etc/bash_completion || env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'test -n "${BASH_COMPLETION_VERSINFO[0]}"' </dev/null >/dev/null 2>&1`
