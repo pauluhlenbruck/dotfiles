@@ -14,3 +14,6 @@ Prefix: `MUX`
   and new panes and tabs open in the current directory.
   Check: `test -f .config/herdr/config.toml && out=$(HERDR_CONFIG_PATH=.config/herdr/config.toml herdr config check) && test "$out" = "config: ok"`
   Check: `for b in 'new_tab = "prefix+c"' 'next_tab = "prefix+n"' 'previous_tab = "prefix+p"' 'switch_tab = "prefix+1..9"' 'rename_tab = "prefix+comma"' 'close_tab = "prefix+ampersand"' 'close_pane = "prefix+x"' 'zoom = "prefix+z"' 'split_vertical = "prefix+%"' 'split_horizontal = "prefix+\""' 'last_pane = "prefix+;"' 'cycle_pane_next = "prefix+o"' 'copy_mode = "prefix+["' 'help = "prefix+?"' 'detach = "prefix+d"' 'workspace_picker = "prefix+w"' 'rename_workspace = "prefix+$"' 'previous_workspace = "prefix+("' 'next_workspace = "prefix+)"' 'new_cwd = "follow"'; do grep -qF "$b" .config/herdr/config.toml || { echo "missing: $b"; exit 1; }; done`
+- **MUX-007** tmux numbers windows from 1, so `prefix+1..9` selects the same window in tmux as
+  the same tab in herdr.
+  Check: `out=$(tmux -L check -f /dev/null start-server \; source-file .config/tmux/tmux.conf \; show -gv base-index \; kill-server 2>&1) && test "$out" = 1`
