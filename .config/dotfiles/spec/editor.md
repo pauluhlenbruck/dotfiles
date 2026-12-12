@@ -19,10 +19,11 @@ Prefix: `NVIM`
   clipboard is never read with OSC 52.
 - **NVIM-006** Lua follows `stylua.toml`.
   Check: `stylua --check .config/nvim/lua .config/nvim/init.lua`
-- **NVIM-007** A headless start prints nothing once the plugins are installed from the
-  lockfile. In `$HOME` it runs `nvim`; in a worktree or clone, `.config/dotfiles/try nvim`
-  (REPO-026). (→ D-035)
-  Check: `r=$(pwd -P); if [ "$r" = "$(cd ~ && pwd -P)" ]; then n=(nvim); else n=(.config/dotfiles/try nvim); fi; timeout 600 "${n[@]}" --headless +qa >/dev/null 2>&1; test -z "$(timeout 60 "${n[@]}" --headless +qa 2>&1)"`
+- **NVIM-007** A headless start that installs the plugins from the lockfile leaves the
+  lockfile unchanged, and a headless start prints nothing once the plugins are installed. In
+  `$HOME` it runs `nvim`; in a worktree or clone, `.config/dotfiles/try nvim` (REPO-026).
+  (→ D-035, D-046)
+  Check: `r=$(pwd -P); if [ "$r" = "$(cd ~ && pwd -P)" ]; then n=(nvim); else n=(.config/dotfiles/try nvim); fi; l=.config/nvim/nvim-pack-lock.json; c=$(mktemp); trap 'rm -f "$c"' EXIT; cp "$l" "$c"; timeout 600 "${n[@]}" --headless +qa >/dev/null 2>&1; o=$(timeout 60 "${n[@]}" --headless +qa 2>&1); test -z "$o" && diff -u "$c" "$l"`
 - **NVIM-008** Saving a file formats it only with the formatter its project config selects
   (ruff, rustfmt through rust-analyzer, oxfmt, stylua); a file without that config is saved
   unformatted.
