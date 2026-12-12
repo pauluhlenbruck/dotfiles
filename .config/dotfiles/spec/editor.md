@@ -38,3 +38,9 @@ Prefix: `NVIM`
   empty `+` register keeps tmux's buffers, and `+` reads empty until tmux has a new buffer.
   `vim.g.remote_clipboard_osc52 = false` turns off reading and writing tmux's buffer.
   Check: `d=$(mktemp -d); trap 'tmux -S "$d/s" kill-server 2>/dev/null; rm -rf "$d"' EXIT; t() { tmux -S "$d/s" -f /dev/null "$@"; }; r() { TMUX="$d/s,1,0" WAYLAND_DISPLAY= SSH_TTY= SSH_CONNECTION= HERDR_PANE_ID= nvim --clean --headless --cmd 'set rtp^=.config/nvim' -c 'lua require("remote_clipboard").setup()' -c "$1" +qa 2>&1; }; g='lua io.write(vim.fn.getreg("+"))'; t new-session -d && t set-buffer one && a=$(r "$g") && r 'call setreg("+", "")' && b=$(r "$g") && c=$(t show-buffer) && t set-buffer two && e=$(r "$g") && test "$a/$b/$c/$e" = one//one/two`
+- **NVIM-011** Plugins are updated only by `:packupdate` without `!`, its confirmation buffer
+  reviewed and confirmed with `:write`, in `.config/dotfiles/try nvim` in the worktree of a `DEV`
+  issue that does nothing else. A commit whose lockfile change touches only `rev` fields changes
+  no file outside `.config/nvim/**`. No other start of Neovim changes the lockfile, apart from
+  plugin changes (NVIM-001). (→ D-047)
+  Check: `l=.config/nvim/nvim-pack-lock.json; for c in $($DOTFILES_GIT log --format=%H -- $l); do $DOTFILES_GIT show --format= $c -- $l | grep '^[-+] ' | grep -qv '"rev":' && continue; o=$($DOTFILES_GIT diff-tree --root --no-commit-id --name-only -r $c | grep -v '^\.config/nvim/'); [ -z "$o" ] || { printf '%s: %s\n' $c "$o"; exit 1; }; done`

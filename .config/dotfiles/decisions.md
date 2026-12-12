@@ -670,3 +670,22 @@ update would fail the check); changing `pack.lua` to refuse installs without a l
 Costs: an intended `vim.pack.update()` run inside the check's starts would also fail it; such
 updates happen interactively, not in a headless `+qa`.
 Affects: NVIM-007
+
+## D-047 · 2026-12-12 · Plugins are updated in a worktree, one issue per update
+Plugin updates run `:packupdate` in `.config/dotfiles/try nvim` in the worktree of a `DEV`
+issue of their own, reviewed in the confirmation buffer and confirmed with `:write`. The commit
+changes the lockfile and only such config under `.config/nvim/` as the new versions require.
+After the merge, the live Neovim takes the new revisions with `:packupdate ++lockfile`: a start
+installs only missing plugins from the lockfile and leaves installed ones where they are.
+Why: an update moves code that runs in the editor; in a worktree it is tried, checked by
+NVIM-007 in CI and reviewed as a pull request before `$HOME` sees it, and reverting it reverts
+one squash commit. An issue of its own keeps the update's diff free of unrelated changes, so
+a broken plugin is traced to one commit. The check tells an update from a plugin change by the
+lockfile diff: an update moves only `rev` fields, a plugin change also touches `src` or
+`version` and may need spec or README changes.
+Rejected: updating live in `$HOME` and committing to `main` (untested code in the working
+editor, no CI before it lands); `:packupdate!` (skips the review of what changed).
+Costs: the review and the `try` worktree are not checked mechanically; the check reads history,
+so in the shallow CI clone it sees only the merge commit and enforces nothing; one issue and
+pull request per update.
+Affects: NVIM-011

@@ -158,7 +158,11 @@ time) and that toolchain. A new Rust project starts with
   the `dotfiles` alias, `~/.ssh`, the git identity and `~/.bashrc.local` are missing there.
   All of them use the live mise. Claude Code can't be tried this way: agent changes take
   effect only in `$HOME`.
-- Upgrade nvim plugins: `:lua vim.pack.update()`, then commit `nvim-pack-lock.json`.
+- Update nvim plugins under a `DEV` issue of their own, in its worktree: run
+  `.config/dotfiles/try nvim`, then `:packupdate`, review the changes and confirm with `:write`
+  (`:quit` discards them). Commit `nvim-pack-lock.json`, plus only the config under
+  `.config/nvim/` the new versions need. After the merge and the pull in `$HOME`, run
+  `:packupdate ++lockfile` in nvim and confirm with `:write` to move the live plugins too.
 - New uv project: `mise trust` it once so mise activates its `.venv`.
 - Repository environment variables go in a `.env` the repository's own tooling loads, e.g.
   `uv run --env-file .env`.
