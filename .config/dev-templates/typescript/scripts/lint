@@ -10,6 +10,5 @@ for config in tsconfig.json .oxlintrc.json; do
     exit 1
   }
 done
-scripts/typescript/deps
-pnpm exec tsc --noEmit
-pnpm exec oxlint
+scripts/typescript/dev-tool tsc --noEmit
+scripts/typescript/dev-tool oxlint

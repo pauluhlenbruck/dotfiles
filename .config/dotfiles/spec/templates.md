@@ -27,6 +27,7 @@ Prefix: `TMPL`
   committed CI config (TMPL-014: cargo-nextest, cargo-deny, shellcheck, shfmt, jactionlint)
   MAY come from `PATH`. A hook skips quietly only when its language's marker file is absent.
   (→ D-004, D-028, D-042)
+  Check: `! grep -rnE 'pnpm exec [a-z]' .config/dev-templates/typescript`
 - **TMPL-007** Claude Code hooks exit 2 with the problem on stderr. Stop hooks block once; on
   the retry they report what remains as a `systemMessage` and exit 0. A Stop hook that finds
   jq missing exits 1 with the problem on stderr. (→ D-028)

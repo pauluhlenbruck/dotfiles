@@ -19,5 +19,4 @@ case ${1-} in
     exit 2
     ;;
 esac
-scripts/typescript/deps
-pnpm exec oxfmt "${flags[@]}"
+scripts/typescript/dev-tool oxfmt "${flags[@]}"
