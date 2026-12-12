@@ -194,9 +194,10 @@ a file you forgot to add shows up. Files named `*.local` or `*.local.*` are igno
 ### Per-machine differences
 
 Put what is true of one machine only in `*.local` files, which the allowlist ignores: today
-`~/.bashrc.local` and `~/.config/git/config.local` (identity, credential helpers). For a
-difference the tracked files should carry, use the tool's own conditionals, such as git
-`includeIf` or a `uname` check in `.bashrc`.
+`~/.bashrc.local`, `~/.config/git/config.local` (identity, credential helpers) and
+`~/.config/claude/AGENTS.local.md` (agent instructions about this machine; optional, so it may
+not exist on every machine). For a difference the tracked files should carry, use the tool's
+own conditionals, such as git `includeIf` or a `uname` check in `.bashrc`.
 
 ### Secrets
 
