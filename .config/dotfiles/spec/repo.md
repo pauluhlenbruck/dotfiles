@@ -47,6 +47,7 @@ Prefix: `REPO`
   `$HOME` it runs no `Check (live):` line and prints `live` for each; it exits 3 when nothing
   failed but a live line was not run. (→ D-012, D-021)
   Check: `test -x .config/dotfiles/check && { .config/dotfiles/check --no-checks no-such-spec >/dev/null 2>&1; test $? = 2; } && d=$(mktemp -d) && $DOTFILES_GIT worktree add -q --detach "$d/w" HEAD && { "$d/w/.config/dotfiles/check" --no-checks >/dev/null; r=$?; $DOTFILES_GIT worktree remove --force "$d/w"; rm -rf "$d"; test $r = 0; }`
+  Check: `d=$(mktemp -d) && $DOTFILES_GIT worktree add -q --detach "$d/w" HEAD && { cp .config/dotfiles/check "$d/w/.config/dotfiles/check"; printf -- '- **MUX-999** t\n  Check: \x60false\x60' >>"$d/w/.config/dotfiles/spec/multiplexers.md"; "$d/w/.config/dotfiles/check" multiplexers | grep -qx 'FAIL  check: MUX-999: false'; r=$?; $DOTFILES_GIT worktree remove --force "$d/w"; rm -rf "$d"; test $r = 0; }`
 - **REPO-012** The bare repo's own config sets `core.hooksPath` to `~/.config/dotfiles/hooks`;
   `~/.config/git/config` does not set it, so project repos keep their own hooks.
   Check (live): `test "$($DOTFILES_GIT config --local --get core.hooksPath)" = '~/.config/dotfiles/hooks' && ! git config --file .config/git/config --get core.hooksPath`
