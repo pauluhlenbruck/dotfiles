@@ -52,3 +52,12 @@ Prefix: `TMPL`
   Check: `cd .config/dev-templates && j() { awk '/^  check:/ { f = 1 } f && /^  [^ ]/ && !/^  check:/ { exit } f && NF' "$1"; }; test -n "$(j python/github/workflows/python.yml)" && for l in rust typescript; do diff <(j python/github/workflows/python.yml) <(j $l/github/workflows/$l.yml) || exit 1; done`
 - **TMPL-017** Each action is pinned to the same commit in every workflow template. (→ D-029)
   Check: `! grep -hoE 'uses: [^ ]+@[0-9a-f]+' .config/dev-templates/*/github/workflows/*.yml | sort -u | sed 's/@.*//' | uniq -d | grep .`
+- **TMPL-018** Every linter and type checker the templates set up (ruff, ty, rustc and clippy
+  lints, oxlint, tsc, shellcheck, jactionlint) runs at its strictest: every stable rule, group
+  and strictness option it offers is on, and any finding fails the check, warnings included.
+  Each one left off is named in the tool's config with a comment giving the reason; a group
+  whose rules contradict each other (clippy and oxlint `restriction`) is such an exception, with
+  rules picked from it one by one. Unstable groups (clippy and oxlint `nursery`, ruff preview)
+  MAY stay off. Formatters (ruff format, rustfmt, oxfmt, shfmt) run in check mode and fail on
+  any difference. (→ D-037)
+  Check: `t=.config/dev-templates; grep -qx 'select = \["ALL"\]' $t/python/ruff.toml && grep -qx 'all = "error"' $t/python/ty.toml && for g in all pedantic cargo; do grep -qx "$g = { level = \"warn\", priority = -1 }" $t/rust/Cargo-lints.toml || exit 1; done && grep -q '^CARGO_BUILD_WARNINGS=deny cargo clippy' $t/rust/scripts/lint && for c in correctness suspicious pedantic perf style; do grep -q "\"$c\": \"error\"" $t/typescript/oxlintrc.json || exit 1; done && grep -q '"denyWarnings": true' $t/typescript/oxlintrc.json && grep -q '"strict": true' $t/typescript/tsconfig.json`

@@ -471,4 +471,23 @@ Rejected: the `default` profile in the same change (the tool swap and new requir
 commit); `pedantic` (style rules such as `require-shell` and `require-expression-wrapping` that
 the spec doesn't ask for, 53 findings).
 Costs: the security rules of `default` don't run until a later change adopts them.
+Superseded in part by D-037 (the rejection of `pedantic`).
 Affects: TMPL-010, REPO-029
+
+## D-037 · 2026-12-12 · Every linter runs at its strictest; exceptions are explicit
+Every linter and type checker, in the templates and in the dotfiles' own checks, runs with every
+stable rule, group and strictness option on, and warnings fail. What stays off is named in the
+tool's config with its reason (for an option of a spec `Check:` line, in that rule's decision).
+Groups whose rules contradict each other are never enabled whole; their rules are picked. Unstable
+groups (`nursery`, ruff preview) may stay off. Formatters have no strictness level: they run in
+check mode. The agent principles state the same.
+Supersedes D-036 in part: its rejection of jactionlint's `pedantic` profile no longer holds.
+Why: a milder profile chosen per tool lets rules lapse unnoticed (D-036 picked `correctness`
+without breaking any rule), and an agent cannot tell a deliberate gap from a forgotten one. With
+everything on, each gap is written down where the tool reads it. Unstable groups change between
+releases and report false positives, so requiring them would turn tool upgrades into lint work.
+Rejected: "strictest practical", decided per tool (that is what let D-036 happen); requiring
+unstable groups too.
+Costs: more findings to fix and exceptions to maintain; on adoption, shellcheck's optional checks
+alone report about 230 findings in the dotfiles and templates.
+Affects: TMPL-018, REPO-031, TMPL-010, REPO-029

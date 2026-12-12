@@ -25,7 +25,8 @@ install them any way.
 - Then `scripts/check` is the one gate for people, agents and CI.
 
 ## Principles
-- Strictest practical setup: everything on, then explicit, commented exclusions.
+- Strictest setup (TMPL-018): every stable rule on, warnings fail, then explicit, commented
+  exclusions.
 - Rules as lint errors: a linter enforces what an instruction file only suggests.
 - This folder is the source of truth; projects get copies, nothing here is used in place.
 - Everything for one language lives in its folder; `common/` holds only what is

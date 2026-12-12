@@ -8,6 +8,9 @@ through `~/.config/claude/CLAUDE.md`, which imports it). Machine-specific facts 
 - Enforce quality with deterministic checks (formatters, linters, type checkers, tests,
   hooks), so agent-produced code and system changes can be trusted and errors do not
   compound.
+- Every linter and type checker, for every language, runs at its strictest: every stable rule,
+  group and strictness option on, warnings fail. Formatters run in check mode. Every exception
+  is explicit, with its reason in a comment.
 - Do not loosen a check to make something pass. Fix the code, or add an explicit,
   commented exclusion.
 - Say how a change can be verified mechanically.

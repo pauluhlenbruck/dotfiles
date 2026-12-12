@@ -147,3 +147,9 @@ Prefix: `REPO`
   admin role in mode `always`, so `live` and `fresh-machine` commits are pushed to `main` from
   `$HOME`. The repository offers "Update branch" on pull requests. (→ D-031)
   Check (live): `r=repos/pauluhlenbruck/dotfiles; id=$(gh api $r/rulesets --jq '[.[] | select(.target == "branch")] | if length == 1 and .[0].name == "main" then .[0].id else empty end') && gh api $r/rulesets/$id | jq -e '.enforcement == "active" and .conditions.ref_name.include == ["~DEFAULT_BRANCH"] and .bypass_actors == [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}] and any(.rules[]; .type == "pull_request" and .parameters.allowed_merge_methods == ["squash"]) and any(.rules[]; .type == "required_status_checks" and .parameters.strict_required_status_checks_policy and .parameters.required_status_checks == [{"context": "check", "integration_id": 15368}])' >/dev/null && gh api $r --jq .allow_update_branch | grep -qx true`
+- **REPO-031** Every linter the dotfiles' own checks run (the spec's `Check:` lines and
+  `.github/workflows/check.yml`: shellcheck, jactionlint) runs at its strictest as TMPL-018
+  defines it. Each exception is named with its reason in the tool's config file, or, for an
+  option left off in a `Check:` line, in the decision that rule links. Formatters (shfmt,
+  stylua) run in check mode. (→ D-037)
+  Check: `! grep -hE '^ *Check( \(live\))?: ' .config/dotfiles/spec/*.md | grep -oE '(shfmt|stylua) [^;&|]*' | grep -vE '^shfmt .* -d |^stylua --check '`
