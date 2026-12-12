@@ -606,3 +606,23 @@ first (the check still runs). If the action's output were empty after a failed l
 Supersedes D-040 in part: the online step's place after the check, and its note that nothing
 lints projects' workflows offline.
 Affects: TMPL-006, TMPL-019, TMPL-020
+
+## D-043 · 2026-12-12 · mise installs only releases at least 7 days old
+`config.toml` sets `minimum_release_age = "7d"` and `self_update.minimum_release_age = "7d"`:
+`mise up`, `mise install` and `mise lock` pick for `latest` and `lts` only releases at least
+7 days old, and mise updates itself only to such a release. The exception is an exact version
+with `# pin: <reason>` naming why it can't wait (e.g. a security fix); mise never filters
+exact versions. The pin goes back to `latest` once that release is 7 days old.
+Why: the same 7 days as jactionlint's `action-release-cooldown` for actions. A compromised or
+broken release is usually found and pulled within days, and once in `mise.lock` it reaches every
+machine. With one number for both, the jactionlint that `mise.lock` holds, and so the templates' `jdx/jactionlint`
+`version` (TMPL-019, `check-pins.sh`), is always old enough for CI's cooldown.
+`minimum_release_age` is mise's setting for this; `install_before` is its deprecated alias.
+Every tool's backend here gives release dates (checked with `mise ls-remote --json`), so none
+is exempted silently.
+Rejected: `minimum_release_age_excludes` for the exception (it exempts a tool for good and
+leaves no reason on the tool's line); no cooldown for mise itself (it installs every other
+tool).
+Costs: every upgrade arrives a week late, a fix too unless it is pinned. `mise lock` keeps
+existing entries, so turning the cooldown on downgrades nothing already locked.
+Affects: MISE-003, MISE-005, MISE-014

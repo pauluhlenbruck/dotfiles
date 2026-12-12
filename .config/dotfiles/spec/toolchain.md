@@ -40,3 +40,8 @@ Prefix: `MISE`
   `mise.lock` is regenerated on a newer mise, or a change relies on a newer mise feature,
   `min_version` is raised to the running mise's version.
   Check (live): `v="$(sed -n 's/^min_version = "\(.*\)"$/\1/p' .config/mise/config.toml)"; r="$(mise version | cut -d' ' -f1)"; test -n "$v" && test "$(printf '%s\n' "$v" "$r" | sort -V | tail -n1)" = "$r"`
+- **MISE-014** `mise up`, `mise install` and `mise lock` resolve `latest` and `lts` only to
+  releases at least 7 days old, and mise updates itself only to such a release. A tool that
+  needs a younger release (e.g. a security fix) MAY have its exact version, with a
+  `# pin: <reason>` comment, until that release is 7 days old. (→ D-043)
+  Check: `grep -qx 'minimum_release_age = "7d"' .config/mise/config.toml && grep -qx 'self_update.minimum_release_age = "7d"' .config/mise/config.toml && ! grep -qE '^(install_before|minimum_release_age_excludes) =' .config/mise/config.toml`

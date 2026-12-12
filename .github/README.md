@@ -110,7 +110,7 @@ time) and that toolchain. A new Rust project starts with
   `main` or its pull request merges. Pushing an issue's branch or opening a draft pull
   request sets it In Progress. When an agent finishes an issue, it leaves a `## Outcome`
   comment on it saying what was done.
-- Upgrade tools: `mise up`, then `mise lock -g -p linux-x64,linux-arm64` and
+- Upgrade tools: `mise up` (it picks only releases at least 7 days old), then `mise lock -g -p linux-x64,linux-arm64` and
   `~/.config/dev-templates/common/check-pins.sh` (update the CI workflow templates if it fails); raise
   `min_version` in `config.toml` to `mise version` if mise itself changed. Commit
   `mise.lock` and `locks/` (and `config.toml` if it changed) together. If `check` then
@@ -120,6 +120,8 @@ time) and that toolchain. A new Rust project starts with
   commit both files.
 - Hold a tool back (e.g. when a neovim release would need config changes first): give it an
   exact version in `config.toml`, ending the line with `# pin: <reason>`.
+- Need a release younger than 7 days (e.g. a security fix): pin that exact version the same
+  way, with the reason, and put the tool back to `"latest"` once the release is 7 days old.
 - After any change: `~/.config/dotfiles/check` checks the spec's mechanical rules;
   `~/.config/dotfiles/check agents` runs only one spec file's checks. In a worktree or a
   clone, run that checkout's own `.config/dotfiles/check`: it checks the checkout's files,

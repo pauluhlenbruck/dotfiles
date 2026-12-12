@@ -76,3 +76,9 @@ python.uv_venv_auto = true
 # in CI, offline, non-interactive shells and package-manager installs (e.g. pacman). After an
 # update, raise min_version above when relocking (see ~/.config/AGENTS.md).
 self_update.auto = true
+# Release cooldown (MISE-014, D-043): "latest" and "lts" resolve only to releases at least 7
+# days old, for tools and for mise itself. A tool that needs a younger release (a security
+# fix) gets its exact version with "# pin: <reason>" until that release is 7 days old; mise
+# never filters exact versions.
+minimum_release_age = "7d"
+self_update.minimum_release_age = "7d"
