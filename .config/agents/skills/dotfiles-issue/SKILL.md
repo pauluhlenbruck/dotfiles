@@ -41,7 +41,7 @@ Without one, stop and ask the user to connect it. Never skip this step silently.
    the user's agreement. Never drop a label silently because it is missing.
 4. Lane: exactly one label of the group `lane`, from the paths the work touches
    (REPO-022 in `~/.config/dotfiles/spec/repo.md`). Several lanes: the most restrictive wins,
-   `fresh-machine` over `live` over `worktree`. Name the paths that decided it; the user may
+   `live` over `worktree`. Name the paths that decided it; the user may
    override the lane.
 
 ## 3. Proposal

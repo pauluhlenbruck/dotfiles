@@ -87,16 +87,15 @@ Prefix: `REPO`
 - **REPO-021** The `commit-msg` hook in `~/.config/dotfiles/hooks/` rejects a message without a
   REPO-020 line and says what to add. (→ D-018)
   Check: `h=.config/dotfiles/hooks/commit-msg; d=$(mktemp -d); printf 'x\n' >$d/a; printf 'x\n\nPart of DEV-1\n' >$d/b; ! $h $d/a 2>/dev/null && $h $d/b; r=$?; rm -r $d; exit $r`
-- **REPO-022** An issue's lane is `fresh-machine` if it touches `.config/dotfiles/install` or
-  can only be tested on a clean machine (container or VM). Otherwise it is `live` if what it
-  changes is only read from `$HOME` or has no file to branch, so a worktree can't hold it:
-  `.config/dotfiles/hooks/**`, `.config/dotfiles/gitignore`, `.config/agents/**`,
-  `.config/claude/**`, `.config/mise/**`, or settings in an external service (Linear, GitHub).
-  Otherwise it is `worktree`. (→ D-020)
+- **REPO-022** An issue's lane is `live` if what it changes is only read from `$HOME` or has
+  no file to branch, so a worktree can't hold it: `.config/dotfiles/hooks/**`,
+  `.config/dotfiles/gitignore`, `.config/agents/**`, `.config/claude/**`, `.config/mise/**`,
+  or settings in an external service (Linear, GitHub). Otherwise it is `worktree`.
+  (→ D-020, D-052)
 - **REPO-023** `$HOME` has `main` checked out. A `worktree` issue is built on its own branch,
   named by Linear's `gitBranchName`, in its own git worktree at `~/wt/<gitBranchName>`, which
-  the allowlist ignores, and reaches `main` only through a GitHub pull request. `live` and
-  `fresh-machine` issues are committed to `main` in `$HOME`, one at a time. (→ D-020, D-026)
+  the allowlist ignores, and reaches `main` only through a GitHub pull request. `live` issues
+  are committed to `main` in `$HOME`, one at a time. (→ D-020, D-026, D-052)
   Check (live): `test "$($DOTFILES_GIT symbolic-ref --short HEAD)" = main`
 - **REPO-024** A pull request is squash-merged, and GitHub deletes its branch on merge. Its
   title follows the commit format (`<component>: <what> (<RULE-IDs>)`) and its description has
@@ -150,8 +149,7 @@ Prefix: `REPO`
   It requires a pull request merged by squash only and the status checks `check`,
   `install (ubuntu:26.04)` and `install (archlinux:latest)` (REPO-035) from GitHub Actions,
   passing on a branch up to date with `main`. Its one bypass actor is the Repository admin
-  role in mode `always`, so `live` and `fresh-machine` commits are pushed to `main` from
-  `$HOME`. The repository offers "Update branch" on pull requests. (→ D-031, D-051)
+  role in mode `always`, so `live` commits are pushed to `main` from `$HOME`. The repository offers "Update branch" on pull requests. (→ D-031, D-051)
   Check (live): `r=repos/pauluhlenbruck/dotfiles; id=$(gh api $r/rulesets --jq '[.[] | select(.target == "branch")] | if length == 1 and .[0].name == "main" then .[0].id else empty end') && gh api $r/rulesets/$id | jq -e '.enforcement == "active" and .conditions.ref_name.include == ["~DEFAULT_BRANCH"] and .bypass_actors == [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}] and any(.rules[]; .type == "pull_request" and .parameters.allowed_merge_methods == ["squash"]) and any(.rules[]; .type == "required_status_checks" and .parameters.strict_required_status_checks_policy and (.parameters.required_status_checks | sort_by(.context)) == [{"context": "check", "integration_id": 15368}, {"context": "install (archlinux:latest)", "integration_id": 15368}, {"context": "install (ubuntu:26.04)", "integration_id": 15368}])' >/dev/null && gh api $r --jq .allow_update_branch | grep -qx true`
 - **REPO-031** Every linter the dotfiles' own checks run (the spec's `Check:` lines and
   `.github/workflows/check.yml`: shellcheck, jactionlint) runs at its strictest as TMPL-018

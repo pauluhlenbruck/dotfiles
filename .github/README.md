@@ -108,8 +108,8 @@ time) and that toolchain. A new Rust project starts with
   Claude Code, the `dotfiles-change` skill walks through a change up to the commit, the
   `dotfiles-issue` skill finds or proposes its Linear issue, and the `dotfiles-drift` skill
   adds a rule-by-rule report.
-- An issue's lane decides where it is done. `live` and `fresh-machine` issues are committed
-  to `main` in `$HOME`. A `worktree` issue is done on its own branch in `~/wt/<branch>`; when
+- An issue's lane decides where it is done. `live` issues are committed to `main` in
+  `$HOME`. A `worktree` issue is done on its own branch in `~/wt/<branch>`; when
   you ask its session to commit, it rebases the branch on `origin/main`, runs `check`, pushes
   the branch and opens a pull request. GitHub Actions runs `check` on it (and on every push
   to `main`); the job summary names the live-only checks it could not run. GitHub merges a

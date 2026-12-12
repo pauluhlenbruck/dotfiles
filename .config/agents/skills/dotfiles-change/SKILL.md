@@ -62,7 +62,7 @@ path below means that checkout's file, and git is the checkout's own `git` (AGEN
 
 Commit only when the user asks. Where you commit depends on the issue's lane (REPO-023):
 
-- `live`, `fresh-machine`: in `$HOME`, on `main`, with the `dotfiles` alias.
+- `live`: in `$HOME`, on `main`, with the `dotfiles` alias.
 - `worktree`: in the issue's worktree (`~/wt/<gitBranchName>`), on the issue's branch, with
   that checkout's own `git` (run from its root; the `dotfiles` alias would act on `$HOME`).
   The user's request to commit also covers steps 4 to 6: rebase, push and the pull request
@@ -78,7 +78,7 @@ Commit only when the user asks. Where you commit depends on the issue's lane (RE
    `Part of DEV-N` (advances it) (REPO-020); the `commit-msg` hook rejects it otherwise
    (REPO-021). Never pass `--no-verify`: that escape is the user's.
 
-`live` and `fresh-machine` issues end here; push `main` when the user asks. `worktree`
+`live` issues end here; push `main` when the user asks. `worktree`
 issues go on:
 
 4. Rebase and check: `git fetch origin`, `git rebase origin/main`, then run the worktree's
@@ -103,7 +103,7 @@ issues go on:
 ## 4. Finishing the issue
 
 1. Write the outcome comment (AGENT-011): one top-level comment on the issue, after the
-   closing commit (`live`, `fresh-machine`) or when the pull request is opened
+   closing commit (`live`) or when the pull request is opened
    (`worktree`). Its first line is `## Outcome`; then, short:
    - the commit (`<hash>` on `main`, pushed or not) or the pull request; or `No commit` and
      why (e.g. only settings in Linear or GitHub changed);

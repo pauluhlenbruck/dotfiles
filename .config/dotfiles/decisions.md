@@ -194,6 +194,7 @@ Rejected: rebase-merge (keeps hook-checked messages, but commits between pull re
 never ran `check`); merge commits (history no longer linear).
 Costs: GitHub writes the squash commit, so the `commit-msg` hook never sees its message; the
 pull request title and description must carry it. `live` issues stay serial.
+Superseded in part by D-052 (the lane `fresh-machine`).
 Affects: REPO-019, REPO-022, REPO-023, REPO-024, AGENT-005, AGENT-009
 
 ## D-021 · 2026-12-11 · `check` checks the checkout it lies in; live-only checks are marked
@@ -780,3 +781,17 @@ Costs: about a minute of runner time per container job per pull request. GitHub 
 scheduled workflow off after 60 days without repository activity. The jobs' names carry the
 image (`install (ubuntu:26.04)`), so adding a system changes the list of required checks.
 Affects: REPO-035, REPO-030
+
+## D-052 · 2026-12-13 · Clean-machine changes go through a pull request
+The lane `fresh-machine` is dropped. A change to the install script, or one that needs a clean
+machine to test, is in the `worktree` lane, unless something else makes it `live`.
+Supersedes D-020 in part: its lane `fresh-machine`.
+Why: D-020 committed these changes straight to `main` because nothing could test them before
+they went live. Since D-051 every pull request runs the install script on clean systems, as
+required checks (REPO-035, REPO-030), so a pull request tests exactly these changes before they
+reach `main`; committing them straight to `main` would skip the only test they have. The
+install script is an ordinary tracked file: nothing reads it from `$HOME`.
+Rejected: keeping the lane but sending it through a pull request (two names for one workflow).
+Costs: a clean-machine change goes live only after the install jobs pass (about a minute) and
+the user merges it. A system outside the job matrix stays untested.
+Affects: REPO-022, REPO-023, REPO-030, AGENT-011

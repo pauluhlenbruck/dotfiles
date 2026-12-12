@@ -70,8 +70,8 @@ Prefix: `AGENT`
   request (or says `No commit` and why), the decision and the rules added or changed (marking
   those the user approved), differences from the issue's description, how the work was
   tested, and what later issues need to know; for a small issue three lines are enough. It is
-  written after the closing commit (`live`, `fresh-machine`) or when the pull request is
-  opened (`worktree`). Every Done `dotfiles` issue has one. (→ D-023)
+  written after the closing commit (`live`) or when the pull request is opened
+  (`worktree`). Every Done `dotfiles` issue has one. (→ D-023)
   Check: `grep -q '## Outcome' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'AGENT-011' .config/AGENTS.md`
 - **AGENT-012** The `dotfiles-worktree` skill starts and finishes a `worktree` issue: it reads
   the issue's `gitBranchName`, title and labels from Linear; it refuses, saying why, unless
