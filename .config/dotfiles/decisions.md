@@ -643,3 +643,17 @@ Linear).
 Costs: the links are only as good as the proposal; issues created before this rule, or edited
 later, may lack them. `live` issues are worked one at a time in `$HOME` and are not refused.
 Affects: AGENT-009, AGENT-012
+
+## D-045 · 2026-12-12 · Drift reports missing blocking links and offers the link itself
+`dotfiles-drift` reads every open `dotfiles` issue and reports as Missing each pair that should
+block each other by D-044 but has no link either way. For such a row it offers the link, not
+a `DEV` issue, and after the report adds each link the user agrees to with `save_issue`.
+Why: links go missing for issues created before D-044, edited later, or created by hand, and
+`dotfiles-issue` only checks at creation. A link is a setting in Linear, not a dotfiles change:
+an issue to add it would be one more issue to close for a one-field edit. The criterion stays
+in `dotfiles-issue` step 1.4, so both skills apply the same one.
+Rejected: a `DEV` issue per missing link (overhead with no change to the dotfiles); adding
+links without asking (the criterion is a judgment, and a wrong link refuses a worktree start).
+Costs: the report reads every open issue's body, one call each; the judgment of which issues
+conflict is the agent's and can miss a pair or propose a wrong one.
+Affects: AGENT-005

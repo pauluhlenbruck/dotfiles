@@ -1,7 +1,7 @@
 ---
 name: dotfiles-drift
 description: Compare the dotfiles spec (~/.config/dotfiles/spec/) with the tracked files and report drift as one table. Use when asked to check the dotfiles for drift, audit them against the spec, or before committing a larger dotfiles change. Reports only; never edits.
-allowed-tools: Bash(~/.config/dotfiles/check *), mcp__claude_ai_Linear__list_issues, mcp__claude_ai_Linear__list_issue_labels, mcp__claude_ai_Linear__list_comments
+allowed-tools: Bash(~/.config/dotfiles/check *), mcp__claude_ai_Linear__list_issues, mcp__claude_ai_Linear__list_issue_labels, mcp__claude_ai_Linear__list_comments, mcp__claude_ai_Linear__get_issue
 ---
 
 # Dotfiles drift check
@@ -46,11 +46,20 @@ Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracke
      and its outcome comment does not say `No commit`. This is how an issue set to Done
      before its work reached `origin/main` shows (AGENT-010).
 
+   Then read each open `dotfiles` issue with `get_issue` and `includeRelations`: its body for
+   the spec rules and files it changes, its `relations` for `blocks` and `blockedBy`. Each
+   pair that should block each other by the criterion of `dotfiles-issue` step 1.4 and has no
+   link in either direction is a row with status **Missing** (AGENT-005, D-045): name both
+   issues, which one blocks which, and the reason (the result it needs, or the shared rule or
+   part of a file).
+
    Without a connection, say this step was skipped.
 6. **Issues.** Every change needs a `DEV` issue (AGENT-008), so offer to file one for every row
    that is not OK, whether the user fixes it now or later. Rows that share one fix become one
    issue. Filing happens only after the report, when the user asks; the `dotfiles-issue` skill
-   has the steps.
+   has the steps. A pair of issues without a blocking link is the exception: offer the link
+   itself, not an issue. After the report, add each link the user agrees to with `save_issue`
+   on the blocked issue (`blockedBy`), one at a time, and nothing else.
 7. **Decisions.** Read `~/.config/dotfiles/decisions.md` only for rules that link one, or if a
    proposed action depends on why a rule exists.
 
@@ -60,4 +69,4 @@ One Markdown table, columns **Rule or file · Status · Evidence · Proposed act
 by spec file; list OK rules in one line per spec file (`OK: SHELL-001, SHELL-002, ...`) instead
 of one row each, so the table shows what needs attention. End with the counts per status, the
 exit code of `check`, and an offer to file an issue for every row that is not OK, naming the
-rows that would share one.
+rows that would share one, and the links it would add for missing blocking links.
