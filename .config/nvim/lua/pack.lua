@@ -65,7 +65,12 @@ local ts_languages = {
   "diff",
   "html",
 }
-require("nvim-treesitter").install(ts_languages)
+local ts_install = require("nvim-treesitter").install(ts_languages)
+-- A headless start (fresh-machine install, the NVIM-007 check) waits for the parsers;
+-- otherwise +qa ends the downloads and the next start begins them again.
+if vim.list_contains(vim.v.argv, "--headless") then
+  ts_install:wait(300000)
+end
 vim.api.nvim_create_autocmd("FileType", {
   pattern = ts_languages,
   callback = function()
