@@ -62,6 +62,7 @@ time) and that toolchain. A new Rust project starts with
 | What | How |
 | --- | --- |
 | git, curl, make, C toolchain | The system package manager |
+| Optional system tools (MISE-015), e.g. Podman | The system package manager, on machines that use them |
 | mise | Updates itself, or `mise self-update` |
 | Every other user-level tool | `mise up` (see [Day to day](#day-to-day)) |
 | rustup | Updates itself during toolchain installs, or `rustup self update` |
