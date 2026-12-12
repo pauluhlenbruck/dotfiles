@@ -34,10 +34,10 @@ Prefix: `MISE`
 - **MISE-010** rustup is installed by mise the first time a repository with `rust-toolchain.toml`
   needs it, and from then on updates itself. (→ D-008, D-055)
   Check: `grep -qF 'dev-templates/rust/rust-toolchain.toml' .github/workflows/fresh.yml`
-- **MISE-016** `mise install` in a repository under `$HOME` follows its version files (MISE-009)
-  and leaves `mise.lock` unchanged: the global config's root is `~/.config/mise`, not `$HOME`.
-  (→ D-056)
-  Check: `grep -qF 'mise.lock changed' .github/workflows/fresh.yml`
+- **MISE-016** `mise install` in a Rust or TypeScript repository under `$HOME` follows its
+  version files (MISE-009) and leaves `mise.lock` unchanged: the global config's root is
+  `~/.config/mise`, not `$HOME`. (→ D-056)
+  Check: `w=.github/workflows/fresh.yml; grep -qF 'mise.lock changed: mise install in a Rust repository' $w && grep -qF 'mise.lock changed: mise install in a TypeScript repository' $w`
 - **MISE-011** The cargo-nextest, cargo-deny, shellcheck, shfmt and uv versions in `mise.lock`
   equal those pinned in the CI workflow templates.
   Check: `MISE_GLOBAL_CONFIG_FILE=.config/mise/config.toml .config/dev-templates/common/check-pins.sh >/dev/null`

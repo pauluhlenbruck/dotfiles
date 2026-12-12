@@ -2,7 +2,8 @@
 # image in the matrix; add a system with one more entry. Each job does what a user does: it
 # brings only curl and sudo, and as a user with sudo pipes the install script of the commit
 # under test to sh, then sets a git identity as the README says and runs check in $HOME.
-# Last, it sets up Rust as a Rust repository does (MISE-010, D-055).
+# Last, it sets up Rust as a Rust repository does (MISE-010, D-055), and Node and pnpm as a
+# TypeScript repository does; neither may change the global mise.lock (MISE-016, D-056).
 # No checkout and no action: the install script clones what it installs, so the job runs what a
 # user runs.
 # The branch under test is installed by name (DOTFILES_REF), so HEAD is a branch as on a real
@@ -139,3 +140,25 @@ jobs:
             cargo clippy --quiet -- -D warnings
             cargo fmt --check
             rust-analyzer --version'
+      # MISE-016: mise install in a TypeScript repository follows its .node-version and its
+      # packageManager (MISE-009) and leaves the global mise.lock unchanged (D-056). Both
+      # versions are older than the global node (lts) and pnpm (latest), so a lock that records
+      # the repository's tools differs from the global one.
+      - name: Set up Node and pnpm from .node-version and packageManager
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          sudo -u "${TEST_USER}" -H --preserve-env=MISE_GITHUB_TOKEN bash -lc '
+            set -euo pipefail
+            lock_before="$(cksum < ~/.config/mise/mise.lock)"
+            mkdir ~/typescript-bootstrap
+            cd ~/typescript-bootstrap
+            echo 22.11.0 > .node-version
+            printf "{\n  \"name\": \"typescript-bootstrap\",\n  \"packageManager\": \"pnpm@10.0.0\"\n}\n" > package.json
+            mise install
+            if [[ "$(cksum < ~/.config/mise/mise.lock)" != "${lock_before}" ]]; then
+              echo "mise.lock changed: mise install in a TypeScript repository wrote to the global lock (MISE-016)" >&2
+              exit 1
+            fi
+            test "$(node --version)" = v22.11.0
+            test "$(pnpm --version)" = 10.0.0'
