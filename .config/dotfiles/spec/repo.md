@@ -147,11 +147,12 @@ Prefix: `REPO`
   profile, findings of every level failing. (→ D-030, D-036, D-037, D-039, D-040, D-041)
   Check: `w=.github/workflows/check.yml; jactionlint --no-online --profile pedantic --strict-exit $w && grep -q -- '--online=strict' $w && grep -q -- '--online-token-env=GITHUB_TOKEN' $w && grep -q -- '--strict-exit' $w && ! grep -E '^\s*-? *uses:' $w | grep -vqE '@[0-9a-f]{40} # v' && grep -qF "version: $(sed -nE 's/^min_version = "(.*)"$/\1/p' .config/mise/config.toml)" $w && grep -q -- '--locked' $w`
 - **REPO-030** `pauluhlenbruck/dotfiles` has one active ruleset, `main`, on the default branch.
-  It requires a pull request merged by squash only and the status check `check` from GitHub
-  Actions, passing on a branch up to date with `main`. Its one bypass actor is the Repository
-  admin role in mode `always`, so `live` and `fresh-machine` commits are pushed to `main` from
-  `$HOME`. The repository offers "Update branch" on pull requests. (→ D-031)
-  Check (live): `r=repos/pauluhlenbruck/dotfiles; id=$(gh api $r/rulesets --jq '[.[] | select(.target == "branch")] | if length == 1 and .[0].name == "main" then .[0].id else empty end') && gh api $r/rulesets/$id | jq -e '.enforcement == "active" and .conditions.ref_name.include == ["~DEFAULT_BRANCH"] and .bypass_actors == [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}] and any(.rules[]; .type == "pull_request" and .parameters.allowed_merge_methods == ["squash"]) and any(.rules[]; .type == "required_status_checks" and .parameters.strict_required_status_checks_policy and .parameters.required_status_checks == [{"context": "check", "integration_id": 15368}])' >/dev/null && gh api $r --jq .allow_update_branch | grep -qx true`
+  It requires a pull request merged by squash only and the status checks `check`,
+  `install (ubuntu:26.04)` and `install (archlinux:latest)` (REPO-035) from GitHub Actions,
+  passing on a branch up to date with `main`. Its one bypass actor is the Repository admin
+  role in mode `always`, so `live` and `fresh-machine` commits are pushed to `main` from
+  `$HOME`. The repository offers "Update branch" on pull requests. (→ D-031, D-051)
+  Check (live): `r=repos/pauluhlenbruck/dotfiles; id=$(gh api $r/rulesets --jq '[.[] | select(.target == "branch")] | if length == 1 and .[0].name == "main" then .[0].id else empty end') && gh api $r/rulesets/$id | jq -e '.enforcement == "active" and .conditions.ref_name.include == ["~DEFAULT_BRANCH"] and .bypass_actors == [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}] and any(.rules[]; .type == "pull_request" and .parameters.allowed_merge_methods == ["squash"]) and any(.rules[]; .type == "required_status_checks" and .parameters.strict_required_status_checks_policy and (.parameters.required_status_checks | sort_by(.context)) == [{"context": "check", "integration_id": 15368}, {"context": "install (archlinux:latest)", "integration_id": 15368}, {"context": "install (ubuntu:26.04)", "integration_id": 15368}])' >/dev/null && gh api $r --jq .allow_update_branch | grep -qx true`
 - **REPO-031** Every linter the dotfiles' own checks run (the spec's `Check:` lines and
   `.github/workflows/check.yml`: shellcheck, jactionlint) runs at its strictest as TMPL-018
   defines it. Each exception is named with its reason in the tool's config file, or, for an
@@ -202,5 +203,6 @@ Prefix: `REPO`
   `~/.config/git/config.local` and runs `~/.config/dotfiles/check`; the job fails on every
   `FAIL` line except REPO-030's (its fields need admin access) and, when the branch under test
   is not `main`, REPO-023's, and on exit 3. Its summary lists the failures. The workflow passes jactionlint
-  with the `pedantic` profile. (→ D-051)
-  Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && for t in pull_request push schedule workflow_dispatch; do grep -q "^  $t:" $w || exit 1; done && grep -qF "'ubuntu:26.04'" $w && grep -qF "'archlinux:latest'" $w && grep -q 'MISE_GITHUB_TOKEN: \${{ github.token }}' $w && grep -qF '.github/workflows/fresh.yml' .github/workflows/check.yml && ! grep -qE '^\s*-? *uses:' $w`
+  with the `pedantic` profile. Each job of its matrix is a required status check of REPO-030.
+  (→ D-051)
+  Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && for t in pull_request push schedule workflow_dispatch; do grep -q "^  $t:" $w || exit 1; done && grep -qF "'ubuntu:26.04'" $w && grep -qF "'archlinux:latest'" $w && grep -q 'MISE_GITHUB_TOKEN: \${{ github.token }}' $w && grep -qF '.github/workflows/fresh.yml' .github/workflows/check.yml && ! grep -qE '^\s*-? *uses:' $w && for s in $(sed -nE "s/^ *system: \[(.*)\].*/\1/p" $w | tr -d "' " | tr , ' '); do grep -qF "{\"context\": \"install ($s)\", \"integration_id\": 15368}" .config/dotfiles/spec/repo.md || exit 1; done`

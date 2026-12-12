@@ -779,4 +779,4 @@ change is found after the merge).
 Costs: about a minute of runner time per container job per pull request. GitHub turns a
 scheduled workflow off after 60 days without repository activity. The jobs' names carry the
 image (`install (ubuntu:26.04)`), so adding a system changes the list of required checks.
-Affects: REPO-035
+Affects: REPO-035, REPO-030
