@@ -29,10 +29,11 @@ Prefix: `REPO`
   files that only import them, and skill `SKILL.md` files. (→ D-011)
   Check: `! $DOTFILES_GIT ls-files '*.md' | grep -vE '^\.github/README\.md$|^\.config/dotfiles/|(^|/)(AGENTS|CLAUDE|SKILL)\.md$'`
 - **REPO-007** Rules live in `~/.config/dotfiles/spec/`, reasons in
-  `~/.config/dotfiles/decisions.md`, usage in `~/.github/README.md`, a visual overview in
-  `~/.config/dotfiles/diagrams/`, open work in Linear (REPO-019). The README describes in
-  plain words and does not restate spec rules. Where a diagram and the spec disagree, the spec
-  holds. (→ D-007, D-011, D-014, D-017)
+  `~/.config/dotfiles/decisions.md`, usage in `~/.github/README.md`, the maintenance workflow
+  in `~/.config/dotfiles/maintaining.md` (REPO-036), a visual overview in
+  `~/.config/dotfiles/diagrams/`, open work in Linear (REPO-019). The README and
+  `maintaining.md` describe in plain words and do not restate spec rules. Where a diagram and
+  the spec disagree, the spec holds. (→ D-007, D-011, D-014, D-017, D-054)
 - **REPO-008** Every tracked file falls in exactly one spec Scope; every Scope glob matches at
   least one tracked file.
 - **REPO-009** Rule IDs are unique across the spec and use their file's Prefix; decision IDs
@@ -204,3 +205,9 @@ Prefix: `REPO`
   with the `pedantic` profile. Each job of its matrix is a required status check of REPO-030.
   (→ D-051)
   Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && for t in pull_request push schedule workflow_dispatch; do grep -q "^  $t:" $w || exit 1; done && grep -qF "'ubuntu:26.04'" $w && grep -qF "'archlinux:latest'" $w && grep -q 'MISE_GITHUB_TOKEN: \${{ github.token }}' $w && grep -qF '.github/workflows/fresh.yml' .github/workflows/check.yml && ! grep -qE '^\s*-? *uses:' $w && for s in $(sed -nE "s/^ *system: \[(.*)\].*/\1/p" $w | tr -d "' " | tr , ' '); do grep -qF "{\"context\": \"install ($s)\", \"integration_id\": 15368}" .config/dotfiles/spec/repo.md || exit 1; done`
+- **REPO-036** `~/.github/README.md` is written for someone who uses the dotfiles or considers
+  it: what they are and the approach behind them, installing them from a fork, everyday use,
+  adapting them, and known limitations. How the owner maintains them (issues, lanes,
+  worktrees, pull requests, the `commit-msg` hook, agent skills) is in
+  `~/.config/dotfiles/maintaining.md`, which the README links. (→ D-054)
+  Check: `! grep -qE 'DEV-|\blanes?\b|worktree|Linear' .github/README.md && grep -qF '](../.config/dotfiles/maintaining.md)' .github/README.md && test -f .config/dotfiles/maintaining.md`

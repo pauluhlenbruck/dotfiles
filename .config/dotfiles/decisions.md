@@ -79,7 +79,7 @@ keeps only the README.
 Why: everything that describes or checks the repo sits in one visible folder under `~/.config`,
 next to the script that reads it. The README stays in `~/.github/` because GitHub shows it as
 the repository's front page from there without a README in `$HOME`.
-Affects: REPO-006, REPO-007
+Affects: REPO-006, REPO-007, REPO-036
 
 ## D-012 · 2026-12-10 · `check` is the gate, drift is the review
 The script is `~/.config/dotfiles/check` (was `drift-check.sh`) and takes an optional spec
@@ -814,3 +814,22 @@ clean containers, would get a container engine it may not use); recording them o
 Costs: an optional tool is installed and upgraded by hand, and nothing checks that a machine
 has it. Package names are recorded for apt only until a pacman machine uses the tool.
 Affects: MISE-001, MISE-004, MISE-015
+
+## D-054 · 2026-12-13 · The README is for users; the maintenance workflow is in maintaining.md
+The README's reader is someone who uses the dotfiles or considers it: the owner, or a stranger
+who wants to manage their dotfiles the same way. It says what they are, how to install them
+from a fork, how to use and adapt them, and what they cannot do. How the owner maintains them
+(Linear issues, lanes, worktrees, pull requests, the `commit-msg` hook, agent skills, the
+upgrade steps for `mise.lock`, pins and diagrams) moves to `~/.config/dotfiles/maintaining.md`,
+which the README links.
+Why: the README is the repository's front page, but it had grown into the owner's maintenance
+manual, and a stranger had to read past the workflow to find what the dotfiles offer. The
+workflow is not part of using the dotfiles: a fork brings its own tracker and review. Keeping
+it in `~/.config/dotfiles/` puts it next to the spec, the decisions and the scripts it
+describes (D-011). A check on the workflow's words (`DEV-`, lanes, worktrees, Linear) keeps it
+from drifting back.
+Rejected: a section at the end of the README (it stays the first thing a stranger scrolls
+through); putting the workflow into `.config/AGENTS.md` (that is agent input, and the owner
+reads the workflow too).
+Costs: two documents to keep current; the owner looks up the workflow outside the front page.
+Affects: REPO-007, REPO-036
