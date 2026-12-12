@@ -122,9 +122,26 @@ local function node_server(tool, args)
   end
 end
 
+-- rust-analyzer through rustup's proxy is the copy in the project's toolchain; the proxy fails
+-- when that toolchain lacks the component, so probe it once per root before attaching
+local rust_ok = {}
+local function rust_server(root)
+  if rust_ok[root] == nil then
+    local ok, res = pcall(function()
+      return vim.system({ "rust-analyzer", "--version" }, { cwd = root }):wait(10000)
+    end)
+    rust_ok[root] = ok and res.code == 0
+  end
+  if rust_ok[root] then
+    return { "rust-analyzer" }
+  end
+  return nil, "rust-analyzer is not in the project's toolchain (add it to components in rust-toolchain.toml)"
+end
+
 local server_cmds = {
   ruff = python_server("ruff"),
   ty = python_server("ty"),
+  rust = rust_server,
   tsc = node_server("tsc", { "--lsp", "--stdio" }),
   oxlint = node_server("oxlint", { "--lsp" }),
 }
@@ -223,7 +240,7 @@ vim.lsp.config("ruff", {
 })
 
 vim.lsp.config("rust_analyzer", {
-  cmd = { "rust-analyzer" },
+  cmd = project_cmd("rust"),
   filetypes = { "rust" },
   root_dir = config_root("rust"),
   settings = {
@@ -391,7 +408,7 @@ format_on_save("oxfmt", {
   format_stdin(buf, { bin, "--stdin-filepath", file }, dir)
 end)
 
--- stylua for Lua, only under a project stylua.toml
+-- stylua for Lua, only under a project stylua.toml; mise's copy, as Lua has no project lockfile
 format_on_save("stylua", { "lua" }, function(buf, file, dir)
   if not configs.stylua.find(file) then
     return -- the FileType warning already said so
@@ -402,6 +419,102 @@ format_on_save("stylua", { "lua" }, function(buf, file, dir)
   end
   format_stdin(buf, { "stylua", "--search-parent-directories", "--stdin-filepath", file, "-" }, dir)
 end)
+
+-- Colour column one past the line limit in the project config of the filetype's formatter.
+-- A config without one gives a warning and no column; a missing config is warned about above.
+local function first_file(dir, names)
+  for _, name in ipairs(names) do
+    local file = dir .. "/" .. name
+    if vim.uv.fs_stat(file) then
+      return file
+    end
+  end
+end
+
+-- Integer `key` in table `tbl` ("" for the top level) of a TOML file, or nil
+local function toml_int(file, tbl, key)
+  local f = io.open(file)
+  if not f then
+    return nil
+  end
+  local current = ""
+  for line in f:lines() do
+    local header = line:match("^%s*%[([^%]]+)%]")
+    if header then
+      current = vim.trim(header)
+    elseif current == tbl then
+      local value = line:match("^%s*" .. vim.pesc(key) .. "%s*=%s*(%d+)")
+      if value then
+        f:close()
+        return tonumber(value)
+      end
+    end
+  end
+  f:close()
+end
+
+-- Per formatter: fn(dir) returning the limit (or nil) and the file read,
+-- in the formatter's own lookup order
+local line_limit = {
+  ruff = function(dir)
+    local file = first_file(dir, { ".ruff.toml", "ruff.toml" })
+    if file then
+      return toml_int(file, "", "line-length"), file
+    end
+    file = dir .. "/pyproject.toml"
+    return toml_int(file, "tool.ruff", "line-length"), file
+  end,
+  rust = function(dir)
+    local file = assert(first_file(dir, { "rustfmt.toml", ".rustfmt.toml" }))
+    return toml_int(file, "", "max_width"), file
+  end,
+  oxfmt = function(dir)
+    local file = first_file(dir, { ".oxfmtrc.json", ".oxfmtrc.jsonc" })
+      or vim.fn.glob(dir .. "/oxfmt.config.*", false, true)[1]
+    local f = assert(io.open(file))
+    local text = f:read("*a")
+    f:close()
+    return tonumber(text:match("printWidth[\"']?%s*:%s*(%d+)")), file
+  end,
+  stylua = function(dir)
+    local file = assert(first_file(dir, { "stylua.toml", ".stylua.toml" }))
+    return toml_int(file, "", "column_width"), file
+  end,
+}
+local limit_key = { ruff = "line-length", rust = "max_width", oxfmt = "printWidth", stylua = "column_width" }
+local formatter_of = {
+  python = "ruff",
+  rust = "rust",
+  javascript = "oxfmt",
+  javascriptreact = "oxfmt",
+  typescript = "oxfmt",
+  typescriptreact = "oxfmt",
+  json = "oxfmt",
+  jsonc = "oxfmt",
+  lua = "stylua",
+}
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("colorcolumn", { clear = true }),
+  callback = function(args)
+    vim.opt_local.colorcolumn = ""
+    local name = formatter_of[args.match]
+    local path = vim.api.nvim_buf_get_name(args.buf)
+    if not name or vim.bo[args.buf].buftype ~= "" then
+      return
+    end
+    local dir = configs[name].find(path)
+    if not dir then
+      return
+    end
+    local limit, file = line_limit[name](dir)
+    if limit then
+      vim.opt_local.colorcolumn = tostring(limit + 1)
+    elseif not vim.b[args.buf].line_limit_warned then
+      vim.b[args.buf].line_limit_warned = true
+      vim.notify("No " .. limit_key[name] .. " in " .. file .. ". No colour column.", vim.log.levels.WARN)
+    end
+  end,
+})
 
 -- Diagnostics
 vim.diagnostic.config({

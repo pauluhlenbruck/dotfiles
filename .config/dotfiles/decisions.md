@@ -422,3 +422,22 @@ away from the folder and duplicates AGENT-003's list in two allowlists).
 Costs: a folder opened this way is safe only through its nested `.gitignore`; deleting that
 file opens all of the folder's state to `status`.
 Affects: REPO-016, AGENT-003
+
+## D-033 · 2026-12-12 · Neovim runs stylua from mise
+Neovim formats Lua with the stylua that mise installs, not with a copy in the project; it still
+formats only under a project `stylua.toml`.
+Why: Lua projects have no lockfile or standard place for their own tools, so nothing in the
+project could say which stylua to run; the Lua these dotfiles format is Neovim's own config, and
+`mise.lock` pins the stylua that NVIM-006's check runs.
+Rejected: a project-local stylua (each Lua project would have to vendor a binary).
+Costs: a Lua project outside the dotfiles is formatted with mise's stylua, which may differ from
+the version its CI runs.
+Affects: NVIM-003
+
+## D-034 · 2026-12-12 · The colour column shows the project's line limit
+Neovim reads each line limit from the open project's formatter config, not from copies of the
+dev-templates' values.
+Why: the column marks where the formatter that runs on save will wrap, and that formatter reads
+the project's config; copies drift from it. A config without a limit falls back to the
+formatter's built-in default, so the warning points at a config that is incomplete.
+Affects: NVIM-009
