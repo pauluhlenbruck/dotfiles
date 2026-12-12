@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fails if the pins in the CI workflow templates drift: every tool@version they install, and
-# setup-uv's version, must match the global mise lockfile, and each action must be pinned to
+# setup-uv's and jdx/jactionlint's version, must match the global mise lockfile, and each action must be pinned to
 # the same commit in every template. The global mise config asks for "latest", so run this
 # after every `mise up`. Toolchains are pinned only in each project (rust-toolchain.toml,
 # .python-version, .node-version, packageManager).
@@ -51,6 +51,11 @@ for wf in "${workflows[@]}"; do
     mise_version=$(mise_pin uv)
     wf_versions=$(grep -A2 'astral-sh/setup-uv@' "${wf}" | search -oE 'version: "[^"]*"' | cut -d'"' -f2)
     same "uv in ${name}" "${mise_version}" "${wf_versions}"
+  fi
+  if grep -q 'jdx/jactionlint@' "${wf}"; then
+    mise_version=$(mise_pin jactionlint)
+    wf_versions=$(grep -A3 'jdx/jactionlint@' "${wf}" | search -oE 'version: "[^"]*"' | cut -d'"' -f2)
+    same "jactionlint in ${name}" "${mise_version}" "${wf_versions}"
   fi
 done
 

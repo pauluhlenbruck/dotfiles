@@ -534,3 +534,28 @@ Rejected: ignore comments for the findings (each is fixed instead); pinning `ubu
 (the issue's suggestion: it would move CI to an older image than it ran on).
 Costs: the runner image is upgraded by hand; every project copies the timeouts.
 Affects: TMPL-010, REPO-029
+
+## D-040 · 2026-12-12 · jactionlint's online rules run in CI only
+The dotfiles' `check.yml` and the workflow templates' `check` job run jactionlint's online rules
+(`--select` of the eight rules of the `online` profile that need no config) with
+`--online=strict`, `--strict-exit` and the job's `GITHUB_TOKEN`, as a step after the check. The `Check:` lines pass `--no-online`.
+Why: the online rules catch what no local lint can see (published advisories, commits that live
+only in a fork, version comments that don't match the commit, archived or renamed repositories),
+but they need the GitHub API and a token, and the dotfiles use SSH locally and keep no GitHub
+token there. `--no-online` is needed because jactionlint goes online whenever
+`JACTIONLINT_ONLINE` is set, and then takes `gh`'s token. `strict` makes a skipped lookup fail
+instead of passing silently. The step is in the `check` job, not a job of its own, so the one
+required status check (REPO-030) covers it and TMPL-016 keeps it the same in every template.
+`--select` keeps the offline rules to `check` (dotfiles) and out of projects' CI, where nothing
+lints workflows offline yet; `--profile pedantic` turns on `unpinnable-action`'s pedantic checks
+(TMPL-018, REPO-031). The templates use the `jdx/jactionlint` action, which downloads the version
+it is given, because projects don't use mise (TMPL-015).
+Rejected: online rules in `check` with a token from `gh` (every machine would need a GitHub
+token, and a check would depend on the network and the rate limit); a separate job (not covered
+by the required status check); `action-release-cooldown` with a cooldown and an Actions lock file
+for `actions-lock-drift` in the same change (each a new requirement; selecting
+`action-release-cooldown` alone turns on a 7-day cooldown, so neither is selected).
+Costs: a finding can appear without a change in the repository (a new advisory, an archived
+repository), and fails the next run; a GitHub API outage or rate limit fails the job.
+Carries out what D-039 left to its own change: the `online` rules.
+Affects: REPO-029, REPO-032, TMPL-010, TMPL-019

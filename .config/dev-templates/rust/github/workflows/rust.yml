@@ -69,6 +69,20 @@ jobs:
         with:
           tool: cargo-nextest@0.9.152,cargo-deny@0.22.3
       - run: scripts/check
+      # jactionlint's online rules (TMPL-019, D-040): GitHub's view of every action the repository
+      # uses (advisories, impostor commits, version comments, archived or renamed repositories).
+      # Only CI runs them, with the job's token; scripts/check never queries GitHub. --select
+      # names the eight online rules that need no config: selecting action-release-cooldown would
+      # turn on a cooldown, actions-lock-drift needs an Actions lock file. The pedantic profile
+      # turns on unpinnable-action's pedantic checks.
+      - if: ${{ !cancelled() }}
+        uses: jdx/jactionlint@78d575f30adb2ba976bff105df28d1c152f2b14e # v2.7.1
+        with:
+          version: "2.7.1"
+          profile: pedantic
+          online: strict
+          strict-exit: true
+          args: --select=archived-uses,impostor-commit,known-vulnerable-actions,ref-confusion,ref-version-mismatch,repojacking,stale-action-refs,unpinnable-action
 
   # Libraries only (delete for applications): build with the oldest supported Rust, the
   # `rust-version` in Cargo.toml. Not --all-targets: dev-dependencies may need newer Rust.
