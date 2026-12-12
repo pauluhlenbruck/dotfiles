@@ -68,14 +68,15 @@ jobs:
         uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest@0.9.152,cargo-deny@0.22.3
-      - run: scripts/check
       # jactionlint's online rules (TMPL-019, D-040): GitHub's view of every action the repository
       # uses (advisories, impostor commits, version comments, archived or renamed repositories).
       # Only CI runs them, with the job's token; scripts/check never queries GitHub. --select
       # names the eight online rules that need no config: selecting action-release-cooldown would
       # turn on a cooldown, actions-lock-drift needs an Actions lock file, which the templates
       # don't use (D-041). The pedantic profile turns on unpinnable-action's pedantic checks.
-      - if: ${{ !cancelled() }}
+      # The version here is the project's jactionlint pin: scripts/check runs the offline rules
+      # with this download (D-042).
+      - id: jactionlint
         uses: jdx/jactionlint@78d575f30adb2ba976bff105df28d1c152f2b14e # v2.7.1
         with:
           version: "2.7.1"
@@ -83,6 +84,15 @@ jobs:
           online: strict
           strict-exit: true
           args: --select=archived-uses,impostor-commit,known-vulnerable-actions,ref-confusion,ref-version-mismatch,repojacking,stale-action-refs,unpinnable-action
+      # Also after a finding of the online rules, but not when the download or an earlier step
+      # failed: the action's output is then empty.
+      - if: ${{ !cancelled() && steps.jactionlint.outputs.executable != '' }}
+        name: Put jactionlint on PATH
+        env:
+          JACTIONLINT: ${{ steps.jactionlint.outputs.executable }}
+        run: dirname -- "${JACTIONLINT}" >>"${GITHUB_PATH}"
+      - if: ${{ !cancelled() && steps.jactionlint.outputs.executable != '' }}
+        run: scripts/check
 
   # Libraries only (delete for applications): build with the oldest supported Rust, the
   # `rust-version` in Cargo.toml. Not --all-targets: dev-dependencies may need newer Rust.

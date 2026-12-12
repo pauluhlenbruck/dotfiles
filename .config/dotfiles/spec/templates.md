@@ -21,9 +21,9 @@ Prefix: `TMPL`
   missing, and never fall back to a global config or built-in defaults. A tool the project
   pins in a lockfile or toolchain file (ruff, ty, typescript, oxlint, oxfmt, the Rust
   toolchain) runs only from the project, never from `PATH`. A tool pinned only in the
-  committed CI config (TMPL-014: cargo-nextest, cargo-deny, shellcheck, shfmt) MAY come from
-  `PATH`. A hook skips quietly only when its language's marker file is absent.
-  (→ D-004, D-028)
+  committed CI config (TMPL-014: cargo-nextest, cargo-deny, shellcheck, shfmt, jactionlint)
+  MAY come from `PATH`. A hook skips quietly only when its language's marker file is absent.
+  (→ D-004, D-028, D-042)
 - **TMPL-007** Claude Code hooks exit 2 with the problem on stderr. Stop hooks block once; on
   the retry they report what remains as a `systemMessage` and exit 0. A Stop hook that finds
   jq missing exits 1 with the problem on stderr. (→ D-028)
@@ -62,9 +62,15 @@ Prefix: `TMPL`
   MAY stay off. Formatters (ruff format, rustfmt, oxfmt, shfmt) run in check mode and fail on
   any difference. (→ D-037, D-038)
   Check: `t=.config/dev-templates; grep -qx 'enable=all' $t/common/shellcheckrc && grep -q '^shellcheck --rcfile .shellcheckrc ' $t/common/scripts/check && grep -qx 'select = \["ALL"\]' $t/python/ruff.toml && grep -qx 'all = "error"' $t/python/ty.toml && for g in all pedantic cargo; do grep -qx "$g = { level = \"warn\", priority = -1 }" $t/rust/Cargo-lints.toml || exit 1; done && grep -q '^CARGO_BUILD_WARNINGS=deny cargo clippy' $t/rust/scripts/lint && for c in correctness suspicious pedantic perf style; do grep -q "\"$c\": \"error\"" $t/typescript/oxlintrc.json || exit 1; done && grep -q '"denyWarnings": true' $t/typescript/oxlintrc.json && grep -q '"strict": true' $t/typescript/tsconfig.json && for o in '"allowUnreachableCode": false' '"allowUnusedLabels": false' '"isolatedDeclarations": true' '"skipLibCheck": false'; do grep -qF "$o" $t/typescript/tsconfig.json || exit 1; done && grep -qx '    "jsdoc",' $t/typescript/oxlintrc.json && grep -qx 'respect-type-ignore-comments = false' $t/python/ty.toml && for o in 'check-typed-exception = true' 'strict-checking = true' 'strict = true'; do grep -q "^$o" $t/python/ruff.toml || exit 1; done && for g in rust_2018_idioms future_incompatible rust_2018_compatibility rust_2021_compatibility rust_2024_compatibility; do grep -qx "$g = { level = \"warn\", priority = -1 }" $t/rust/Cargo-lints.toml || exit 1; done`
-- **TMPL-019** After `scripts/check`, the `check` job of each workflow template runs the
-  `jdx/jactionlint` action with jactionlint's online rules (`online: strict`,
-  `strict-exit: true`), so a finding or a skipped lookup fails the job. The action states its
-  jactionlint `version`, which matches `mise.lock` (`common/check-pins.sh` compares them).
-  `scripts/check` never runs jactionlint online. (→ D-040, D-041)
-  Check: `cd .config/dev-templates && for f in */github/workflows/*.yml; do grep -qE '^ +uses: jdx/jactionlint@[0-9a-f]{40} # v' $f && grep -qx '          online: strict' $f && grep -qx '          strict-exit: true' $f && grep -qE '^          version: "[0-9.]+"$' $f || exit 1; done && ! grep -rn -- '--online' common/scripts */scripts | grep -v -- '--no-online'`
+- **TMPL-019** Before `scripts/check`, the `check` job of each workflow template runs the
+  `jdx/jactionlint` action (step `id: jactionlint`) with jactionlint's online rules
+  (`online: strict`, `strict-exit: true`), so a finding or a skipped lookup fails the job. The
+  action states its jactionlint `version`, which matches `mise.lock` (`common/check-pins.sh`
+  compares them). A following step puts the directory of the action's `executable` output on
+  `GITHUB_PATH`; it and the `scripts/check` step run when the job is not cancelled and that
+  output is set. `scripts/check` never runs jactionlint online. (→ D-040, D-041, D-042)
+  Check: `cd .config/dev-templates && for f in */github/workflows/*.yml; do grep -qE '^ +uses: jdx/jactionlint@[0-9a-f]{40} # v' $f && grep -qx '      - id: jactionlint' $f && grep -qx '          online: strict' $f && grep -qx '          strict-exit: true' $f && grep -qE '^          version: "[0-9.]+"$' $f && grep -q 'GITHUB_PATH' $f && test "$(grep -c "^      - if: \${{ !cancelled() && steps.jactionlint.outputs.executable != '' }}\$" $f)" = 2 && test "$(grep -n 'uses: jdx/jactionlint@' $f | cut -d: -f1)" -lt "$(grep -n '^        run: scripts/check$' $f | cut -d: -f1)" || exit 1; done && ! grep -rn -- '--online' common/scripts */scripts | grep -v -- '--no-online'`
+- **TMPL-020** `scripts/check` lints the repository's workflows offline with
+  `jactionlint --no-online --profile pedantic --strict-exit`, after the shell gates. A missing
+  jactionlint, or a repository without workflows, fails the check. (→ D-042)
+  Check: `grep -qx 'jactionlint --no-online --profile pedantic --strict-exit' .config/dev-templates/common/scripts/check`
