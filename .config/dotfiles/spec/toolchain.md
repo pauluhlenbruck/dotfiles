@@ -8,7 +8,7 @@ Prefix: `MISE`
 - **MISE-002** `~/.config/mise/bootstrap.sh` installs mise with the `mise.run` installer when
   missing, then runs `mise install` and `mise doctor`. It is POSIX sh, idempotent, and exits
   non-zero with a message on any failure.
-  Check: `shellcheck .config/mise/bootstrap.sh && shfmt -i 2 -ci -bn -d .config/mise/bootstrap.sh`
+  Check: `shellcheck --rcfile .config/dotfiles/.shellcheckrc .config/mise/bootstrap.sh && shfmt -i 2 -ci -bn -d .config/mise/bootstrap.sh`
 - **MISE-003** mise updates itself.
   Check: `grep -qx 'self_update.auto = true' .config/mise/config.toml`
 - **MISE-004** Every user-level binary (base tools of each language, editor and its language
