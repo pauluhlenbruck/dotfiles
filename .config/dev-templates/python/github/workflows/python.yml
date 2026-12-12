@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+      - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
         with:
           tool: shellcheck@0.12.0,shfmt@3.15.0
       # Python: uv installs the Python that .python-version asks for.
@@ -62,15 +62,16 @@ jobs:
       - if: ${{ hashFiles('Cargo.toml') != '' }}
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - if: ${{ hashFiles('Cargo.toml') != '' }}
-        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
         with:
           tool: cargo-nextest@0.9.152,cargo-deny@0.22.3
       # jactionlint's online rules (TMPL-019, D-040): GitHub's view of every action the repository
       # uses (advisories, impostor commits, version comments, archived or renamed repositories).
       # Only CI runs them, with the job's token; scripts/check never queries GitHub. --select
-      # names the eight online rules that need no config: selecting action-release-cooldown would
-      # turn on a cooldown, actions-lock-drift needs an Actions lock file, which the templates
-      # don't use (D-041). The pedantic profile turns on unpinnable-action's pedantic checks.
+      # names every online rule but actions-lock-drift, which needs an Actions lock file the
+      # templates don't use (D-041), plus unused-ignore, so an action-release-cooldown exception
+      # is reported once its release has aged. The cooldown is in .github/jactionlint.yaml
+      # (TMPL-022, D-048). The pedantic profile turns on unpinnable-action's pedantic checks.
       # The version here is the project's jactionlint pin: scripts/check runs the offline rules
       # with this download (D-042).
       - id: jactionlint
@@ -80,7 +81,7 @@ jobs:
           profile: pedantic
           online: strict
           strict-exit: true
-          args: --select=archived-uses,impostor-commit,known-vulnerable-actions,ref-confusion,ref-version-mismatch,repojacking,stale-action-refs,unpinnable-action
+          args: --select=action-release-cooldown,archived-uses,impostor-commit,known-vulnerable-actions,ref-confusion,ref-version-mismatch,repojacking,stale-action-refs,unpinnable-action,unused-ignore
       # Also after a finding of the online rules, but not when the download or an earlier step
       # failed: the action's output is then empty.
       - if: ${{ !cancelled() && steps.jactionlint.outputs.executable != '' }}

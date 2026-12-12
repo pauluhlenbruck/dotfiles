@@ -3,7 +3,8 @@
 # clone (D-021); its live-only lines print `live` and are not run, so exit 3 passes and the job
 # summary names those rules.
 # Tools come from the checkout's mise.lock; mise itself is the min_version of
-# .config/mise/config.toml. Actions are pinned by commit SHA, the comment names the release.
+# .config/mise/config.toml. Actions are pinned by commit SHA, the comment names the release, and
+# the release is at least 7 days old (REPO-033, D-048).
 name: check
 
 on:
@@ -36,7 +37,7 @@ jobs:
           persist-credentials: false
       # Only the tools the Check: lines call; add one here when a new Check: line needs it.
       # NVIM-007 installs the nvim plugins and parsers itself (D-035): network, make and gcc.
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           version: 2026.12.5
           install_args: --locked d2 herdr jactionlint jq neovim shellcheck shfmt stylua tmux tree-sitter
@@ -69,10 +70,11 @@ jobs:
           esac
       # jactionlint's online rules (REPO-029, D-040) on this workflow and the workflow templates:
       # GitHub's view of every pinned action. Only CI runs them, with the job's token; the
-      # Check: lines pass --no-online (REPO-032). --select names the eight online rules that need
-      # no config (not action-release-cooldown, D-040, and not actions-lock-drift: no Actions lock
-      # file, D-041); the offline rules stay with check. The pedantic profile turns on
-      # unpinnable-action's pedantic checks.
+      # Check: lines pass --no-online (REPO-032). --select names every online rule but
+      # actions-lock-drift (no Actions lock file, D-041), plus unused-ignore, so an
+      # action-release-cooldown exception is reported once its release has aged; the cooldown is
+      # in .github/jactionlint.yaml (REPO-033, D-048). The offline rules stay with check. The
+      # pedantic profile turns on unpinnable-action's pedantic checks.
       - name: Run jactionlint's online rules
         if: ${{ !cancelled() }}
         env:
@@ -80,5 +82,5 @@ jobs:
         run: >-
           jactionlint --format github --profile pedantic --online=strict
           --online-token-env=GITHUB_TOKEN --strict-exit
-          --select=archived-uses,impostor-commit,known-vulnerable-actions,ref-confusion,ref-version-mismatch,repojacking,stale-action-refs,unpinnable-action
+          --select=action-release-cooldown,archived-uses,impostor-commit,known-vulnerable-actions,ref-confusion,ref-version-mismatch,repojacking,stale-action-refs,unpinnable-action,unused-ignore
           .github/workflows/check.yml .config/dev-templates/*/github/workflows/*.yml

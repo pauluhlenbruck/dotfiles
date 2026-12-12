@@ -15,9 +15,11 @@ copy_if_missing() { # copy_if_missing <template> <target>
   fi
 }
 
-install_scripts() { # install_scripts <language>: scripts/{check,fmt,lint,test} + scripts/<language>/
+install_scripts() { # install_scripts <language>: scripts/{check,fmt,lint,test} + scripts/<language>/,
+  # .shellcheckrc and .github/jactionlint.yaml
   local f
   copy_if_missing "${common}/shellcheckrc" .shellcheckrc
+  copy_if_missing "${common}/jactionlint.yaml" .github/jactionlint.yaml
   for f in "${common}"/scripts/*; do
     copy_if_missing "${f}" "scripts/$(basename "${f}")"
   done
