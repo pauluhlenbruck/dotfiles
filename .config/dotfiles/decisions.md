@@ -559,3 +559,26 @@ Costs: a finding can appear without a change in the repository (a new advisory, 
 repository), and fails the next run; a GitHub API outage or rate limit fails the job.
 Carries out what D-039 left to its own change: the `online` rules.
 Affects: REPO-029, REPO-032, TMPL-010, TMPL-019
+
+## D-041 · 2026-12-12 · No Actions lock file
+The dotfiles and the workflow templates have no Actions lock file
+(`.github/workflows/actions.lock`), and the online step does not select `actions-lock-drift`.
+Why: the lock file is GitHub's alternative to a commit SHA in `uses:`. It keeps a tag in the
+workflow and holds the commit beside it. Every action here is already pinned by its full commit
+SHA with a version comment (REPO-029, TMPL-017), and the YAML line is that lock. The online rules
+selected by D-040 already check that pin against GitHub: `impostor-commit` (the commit left the
+history), `ref-version-mismatch` (the tag no longer names the commit), `repojacking` and
+`archived-uses` (the repository changed owner, was renamed or taken over). A repository deleted
+and created again under its name, which only the lock file's `repo_id` catches, can serve a
+pinned commit only with the same content. The lock file also pins the actions that composite
+actions use. Of the actions used here, only `jdx/jactionlint` and `taiki-e/install-action` are
+composite: the first pins its one action by SHA, the second uses none.
+Rejected: the lock file with `actions-lock-drift`. Its format is a GitHub technical preview,
+pre-1.0, that may change without notice, and jactionlint reads only versions `v0.0.2` and
+`v0.0.3`. Only the `gh actions-lock` extension writes it (jactionlint only prunes entries,
+`jactionlint update` leaves it alone), so it would need a `gh` extension outside mise, and every
+action bump would need two tools. It lies at the repository's root and lists that repository's
+workflow paths, so the workflow templates cannot be locked where they are, and every project would
+need `gh actions-lock` without mise (TMPL-015).
+Revisit when the format reaches 1.x, or when an action used here runs another action by tag.
+Affects: REPO-029, TMPL-019

@@ -70,8 +70,9 @@ jobs:
       # jactionlint's online rules (REPO-029, D-040) on this workflow and the workflow templates:
       # GitHub's view of every pinned action. Only CI runs them, with the job's token; the
       # Check: lines pass --no-online (REPO-032). --select names the eight online rules that need
-      # no config (not action-release-cooldown and actions-lock-drift, D-040); the offline rules
-      # stay with check. The pedantic profile turns on unpinnable-action's pedantic checks.
+      # no config (not action-release-cooldown, D-040, and not actions-lock-drift: no Actions lock
+      # file, D-041); the offline rules stay with check. The pedantic profile turns on
+      # unpinnable-action's pedantic checks.
       - name: Run jactionlint's online rules
         if: ${{ !cancelled() }}
         env:
