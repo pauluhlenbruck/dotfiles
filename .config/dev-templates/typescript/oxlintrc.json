@@ -1,4 +1,4 @@
-// Strictest practical setup. Copy into the project as .oxlintrc.json.
+// Strictest setup (TMPL-018). Copy into the project as .oxlintrc.json.
 // Every category but `nursery` and `restriction` is an error. `restriction` holds rules
 // that contradict each other (no-default-export vs prefer-default-export) or ban whole
 // language features (no-async-await), so it is never enabled whole: rules are picked below.
@@ -8,7 +8,19 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   // Explicit, so lint stays fast without a .gitignore (oxlint otherwise walks node_modules)
   "ignorePatterns": ["node_modules/", "dist/"],
-  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "node", "vitest"],
+  // Every plugin but those for other stacks: jest (vitest is the test runner), react,
+  // react-perf, jsx-a11y, nextjs and vue (add the ones a project uses).
+  "plugins": [
+    "eslint",
+    "typescript",
+    "unicorn",
+    "oxc",
+    "import",
+    "jsdoc",
+    "promise",
+    "node",
+    "vitest"
+  ],
   "categories": {
     "correctness": "error",
     "suspicious": "error",
@@ -20,6 +32,7 @@
     "typeAware": true,
     "denyWarnings": true,
     "reportUnusedDisableDirectives": "error"
+    // typeCheck stays off: scripts/typescript/lint runs tsc itself, with tsconfig.json.
   },
   "rules": {
     // Picked from `restriction`
@@ -79,6 +92,12 @@
     // Excluded: contradicts vitest/valid-title, which rejects a function as describe title
     "vitest/prefer-describe-function-title": "off",
     // Excluded from `style`: fires on commented-out code and URLs
-    "eslint/capitalized-comments": "off"
+    "eslint/capitalized-comments": "off",
+    // Excluded: TypeScript supplies the types; JSDoc types would repeat them
+    "jsdoc/require-param-type": "off",
+    "jsdoc/require-property-type": "off",
+    "jsdoc/require-returns-type": "off",
+    "jsdoc/require-throws-type": "off",
+    "jsdoc/require-yields-type": "off"
   }
 }

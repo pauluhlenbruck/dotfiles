@@ -1,4 +1,4 @@
-# Strictest practical setup: every stable rule on, then explicit exclusions.
+# Strictest setup (TMPL-018): every stable rule on, then explicit exclusions.
 # Template only: python/setup-project.sh writes it into pyproject.toml as [tool.ruff]. There is
 # no user-level fallback; the scripts, hooks and nvim refuse to run ruff without a project config.
 line-length = 88
@@ -28,7 +28,23 @@ ignore = [
   "INP001",  # tests/ usually has no __init__.py
 ]
 
+# Strictness options that are off by default
+[lint.flake8-bandit]
+check-typed-exception = true # S110/S112 also on `except SomeError: pass`
+
+[lint.flake8-builtins]
+strict-checking = true # A005 compares the full module path, not just the last part
+
+[lint.flake8-type-checking]
+strict = true # TC001-TC003 even when the module has runtime imports too
+
+# Left at its default: flake8-implicit-str-concat's `allow-multiline = true`. Setting it to
+# false forbids implicit concatenation of multiline strings and turns off ISC003, which forbids
+# the explicit `+`: the two rules contradict each other, so one must give way.
+
 [lint.pydocstyle]
+# The Google convention turns off the D rules that contradict Google style: D203, D204, D213,
+# D215, D400 (D415 checks the summary's punctuation), D401, D404, D406, D407, D408, D409, D413.
 convention = "google"
 
 [format]
