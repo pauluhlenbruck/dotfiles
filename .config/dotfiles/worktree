@@ -52,6 +52,28 @@ check_branch() {
     || usage "not a valid branch name: $1"
 }
 
+# Prints the JSON of the agent herdr detects in pane $1 (empty if none).
+agent_in_pane() {
+  hd agent list 2>/dev/null | jq -c --arg p "$1" \
+    '.result.agents[] | select(.pane_id == $p)' | head -n 1
+}
+
+# Prints the pane of a Claude Code agent in workspace $1 whose cwd is $2 (empty if none).
+claude_pane_in() {
+  hd agent list 2>/dev/null | jq -r --arg w "$1" --arg c "$2" \
+    '.result.agents[] | select(.workspace_id == $w and .agent == "claude" and .cwd == $c)
+     | .pane_id' | head -n 1
+}
+
+# Names the agent in pane $1 $2 unless it has that name; warns if herdr refuses.
+name_agent() {
+  local name
+  name="$(agent_in_pane "$1" | jq -r '.name // empty')"
+  [[ "${name}" == "$2" ]] && return 0
+  hd agent rename "$1" "$2" >/dev/null 2>&1 \
+    || printf 'worktree: could not name the agent in %s %s\n' "$1" "$2" >&2
+}
+
 # True if $1 is a worktree of the repo with branch $2 checked out.
 is_worktree_of() {
   git_repo worktree list --porcelain \
@@ -95,16 +117,29 @@ cmd_start() {
       | jq -r '.result.workspace.workspace_id')"
   fi
   local ws
-  ws="$(hd worktree open --workspace "${parent}" --path "${path}" --label "${label}" \
-    --no-focus | jq -r '.result.workspace.workspace_id')"
-  [[ -n "${ws}" && "${ws}" != null ]] || die "herdr did not open a workspace for ${path}"
+  ws="$(workspace_for "${path}")"
+  if [[ -n "${ws}" ]]; then
+    printf 'worktree: reusing workspace %s\n' "${ws}"
+  else
+    ws="$(hd worktree open --workspace "${parent}" --path "${path}" --label "${label}" \
+      --no-focus | jq -r '.result.workspace.workspace_id')"
+    [[ -n "${ws}" && "${ws}" != null ]] || die "herdr did not open a workspace for ${path}"
+  fi
 
-  # Claude Code, once per issue.
+  # Claude Code, once per issue. herdr may have detected a session it never named (a timed
+  # out `agent start`): that one counts, and gets the name now.
   if hd agent get "${agent}" >/dev/null 2>&1; then
     printf 'worktree: agent %s runs already in workspace %s\n' "${agent}" "${ws}"
     return 0
   fi
   local pane
+  pane="$(claude_pane_in "${ws}" "${path}/.config")"
+  if [[ -n "${pane}" ]]; then
+    name_agent "${pane}" "${agent}"
+    printf 'worktree: agent %s runs already in pane %s of workspace %s\n' "${agent}" \
+      "${pane}" "${ws}"
+    return 0
+  fi
   pane="$(hd tab create --workspace "${ws}" --cwd "${path}/.config" --label claude \
     --no-focus | jq -r '.result.root_pane.pane_id')"
   local out code
@@ -115,6 +150,24 @@ cmd_start() {
     return 0
   fi
   code="$(jq -r '.error.code // empty' <<<"${out}" 2>/dev/null || true)"
+  # herdr may give up while Claude Code still starts: look for it in the pane a while.
+  local found='' i
+  for ((i = 0; i < 15; i++)); do
+    found="$(agent_in_pane "${pane}")"
+    [[ -n "${found}" ]] && break
+    sleep 1
+  done
+  if [[ -n "${found}" ]]; then
+    name_agent "${pane}" "${agent}"
+    if [[ "$(jq -r '.agent_status' <<<"${found}")" == blocked ]]; then
+      printf 'worktree: %s waits for an answer in workspace %s (%s); answer it there\n' \
+        "${agent}" "${ws}" "${label}"
+    else
+      printf 'worktree: %s started in workspace %s (%s), %s (herdr: %s)\n' "${agent}" \
+        "${ws}" "${label}" "${path}" "${code:-error}"
+    fi
+    return 0
+  fi
   if [[ "${code}" == agent_not_ready ]]; then
     printf 'worktree: %s waits for an answer in workspace %s (%s); answer it there\n' \
       "${agent}" "${ws}" "${label}"
