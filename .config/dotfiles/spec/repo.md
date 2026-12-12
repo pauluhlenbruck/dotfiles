@@ -55,7 +55,7 @@ Prefix: `REPO`
   to run.
 - **REPO-014** The hooks are POSIX sh; `check` is bash. All scripts under
   `~/.config/dotfiles/` follow the Google Shell Style Guide.
-  Check: `f=".config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/try .config/dotfiles/worktree .config/dotfiles/diagrams/render"; shellcheck $f && shfmt -i 2 -ci -bn -d $f`
+  Check: `f=".config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/try .config/dotfiles/worktree .config/dotfiles/diagrams/render"; shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
 - **REPO-015** `~/.config/dotfiles/diagrams/` holds D2 sources (`*.d2`) and, for each, the SVG
   of the same name. `diagrams/render` renders every source with `d2`; `render --check` exits 1
   when an SVG is missing, extra or differs from its source's rendering, and 2 when `d2` is
@@ -151,5 +151,5 @@ Prefix: `REPO`
   `.github/workflows/check.yml`: shellcheck, jactionlint) runs at its strictest as TMPL-018
   defines it. Each exception is named with its reason in the tool's config file, or, for an
   option left off in a `Check:` line, in the decision that rule links. Formatters (shfmt,
-  stylua) run in check mode. (→ D-037)
-  Check: `! grep -hE '^ *Check( \(live\))?: ' .config/dotfiles/spec/*.md | grep -oE '(shfmt|stylua) [^;&|]*' | grep -vE '^shfmt .* -d |^stylua --check '`
+  stylua) run in check mode. (→ D-037, D-038)
+  Check: `grep -qx 'enable=all' .config/dotfiles/.shellcheckrc && ! grep -hE '^ *Check( \(live\))?: ' .config/dotfiles/spec/*.md | grep -oE '(shfmt|stylua) [^;&|]*' | grep -vE '^shfmt .* -d |^stylua --check '`

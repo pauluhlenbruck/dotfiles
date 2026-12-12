@@ -18,4 +18,5 @@ PS1='\[\e[01;32m\]\u@\h\[\e[00m\]:\[\e[01;34m\]\w'
 PS1+='\[\e[33m\]$(git_branch_suffix)\[\e[0m\]\n\$ '
 case "${TERM}" in
   xterm* | rxvt*) PS1="\[\e]0;\u@\h: \w\a\]${PS1}" ;;
+  *) ;; # other terminals get no window title
 esac

@@ -24,7 +24,7 @@ if [[ ! -f tsconfig.json ]]; then
 elif [[ -x node_modules/.bin/tsc ]]; then
   out=$(node_modules/.bin/tsc --noEmit --pretty false 2>&1) || {
     fail=1
-    report+=$'tsc:\n'"$out"$'\n'
+    report+=$'tsc:\n'"${out}"$'\n'
   }
 else
   fail=1
@@ -36,17 +36,17 @@ if [[ ! -f .oxlintrc.json ]]; then
 elif [[ -x node_modules/.bin/oxlint ]]; then
   out=$(node_modules/.bin/oxlint -f unix 2>&1) || {
     fail=1
-    report+=$'oxlint:\n'"$out"$'\n'
+    report+=$'oxlint:\n'"${out}"$'\n'
   }
 else
   fail=1
   report+=$'.oxlintrc.json exists but oxlint is not installed locally, so lint did NOT run. Tell the user.\n'
 fi
 ((fail)) || exit 0
-if [[ $retried == true ]]; then
-  jq -n --arg m "typescript-typecheck: errors remain after Claude's retry; not blocking again:"$'\n'"$report" \
+if [[ ${retried} == true ]]; then
+  jq -n --arg m "typescript-typecheck: errors remain after Claude's retry; not blocking again:"$'\n'"${report}" \
     '{systemMessage: $m}'
   exit 0
 fi
-printf '%s' "$report" >&2
+printf '%s' "${report}" >&2
 exit 2

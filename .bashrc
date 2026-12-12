@@ -23,9 +23,11 @@ if command -v mise >/dev/null 2>&1; then
 elif [[ -x "${HOME}/.local/bin/mise" ]]; then
   mise_bin="${HOME}/.local/bin/mise"
 fi
-if [[ -n "${mise_bin:-}" ]]; then
-  eval "$("${mise_bin}" activate bash --shims)"
+# Each init script is run only if the command that prints it succeeds.
+if [[ -n "${mise_bin:-}" ]] && shell_init="$("${mise_bin}" activate bash --shims)"; then
+  eval "${shell_init}"
 fi
+unset shell_init
 
 # Everything below is for interactive shells only.
 case $- in
@@ -54,9 +56,10 @@ HISTTIMEFORMAT='%F %T ' # timestamps in `history` and in the file
 shopt -s histappend
 shopt -s checkwinsize
 
-if command -v dircolors >/dev/null 2>&1; then
-  eval "$(dircolors -b)"
+if command -v dircolors >/dev/null 2>&1 && shell_init="$(dircolors -b)"; then
+  eval "${shell_init}"
 fi
+unset shell_init
 
 # Completion. Tab and Shift-Tab behaviour is set in the inputrc (see top).
 if ! shopt -oq posix; then
@@ -71,10 +74,10 @@ fi
 
 # mise: full activation for interactive shells (updates PATH and [env] at each
 # prompt).
-if [[ -n "${mise_bin:-}" ]]; then
-  eval "$("${mise_bin}" activate bash)"
+if [[ -n "${mise_bin:-}" ]] && shell_init="$("${mise_bin}" activate bash)"; then
+  eval "${shell_init}"
 fi
-unset mise_bin
+unset mise_bin shell_init
 
 # Runs after mise's prompt hook, which `mise activate` put into PROMPT_COMMAND.
 PROMPT_COMMAND="${PROMPT_COMMAND:+${PROMPT_COMMAND};}history -a"

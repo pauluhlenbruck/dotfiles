@@ -1,0 +1,14 @@
+# shellcheck config for the dotfiles' own scripts. The Check: lines of SHELL-010 and REPO-014
+# pass it with --rcfile (a missing file fails them); shellcheck also finds it on its own for
+# files under .config/dotfiles/. Not ~/.shellcheckrc: that would be the fallback for every
+# project under $HOME (D-038).
+# Every optional check is on (REPO-031, D-037); each one turned off below says why.
+enable=all
+
+# Follow `source`d files and check them together with each script (stricter, not looser).
+external-sources=true
+
+# SC2310: a function called in an `if`, `&&` or `||` runs without set -e. The scripts call only
+# predicates and one-command wrappers (git_repo, hd, is_worktree_of) there, where set -e has
+# nothing to stop; rewriting each call to run outside the condition would only add lines.
+disable=SC2310

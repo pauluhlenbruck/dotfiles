@@ -26,4 +26,4 @@ Prefix: `SHELL`
 - **SHELL-009** The prompt shows `user@host:dir`, the git branch (short hash when detached), and
   `$` on its own line.
 - **SHELL-010** Bash dotfiles follow the Google Shell Style Guide.
-  Check: `f=".bashrc .bash_profile .config/bash/*.bash"; shellcheck $f && shfmt -i 2 -ci -bn -d $f && for x in $f; do bash -n "$x" || exit 1; done`
+  Check: `f=".bashrc .bash_profile .config/bash/*.bash"; shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f && for x in $f; do bash -n "$x" || exit 1; done`

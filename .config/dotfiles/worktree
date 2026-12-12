@@ -9,6 +9,7 @@
 #   --session  the herdr session to drive (default: the running one)
 #   --force    finish without a merged pull request, dropping uncommitted changes
 set -euo pipefail
+shopt -s inherit_errexit
 
 readonly USAGE='usage: worktree [--session <name>] start DEV-N <branch> [<title>]
        worktree [--session <name>] finish [--force] <branch>'
@@ -159,7 +160,9 @@ cmd_start() {
   done
   if [[ -n "${found}" ]]; then
     name_agent "${pane}" "${agent}"
-    if [[ "$(jq -r '.agent_status' <<<"${found}")" == blocked ]]; then
+    local status
+    status="$(jq -r '.agent_status' <<<"${found}")"
+    if [[ "${status}" == blocked ]]; then
       printf 'worktree: %s waits for an answer in workspace %s (%s); answer it there\n' \
         "${agent}" "${ws}" "${label}"
     else
@@ -194,8 +197,9 @@ cmd_finish() {
   local path="${WT_ROOT}/${branch}"
 
   if ! "${force}"; then
-    local state
-    state="$(gh pr view "${branch}" --repo "$(github_repo)" --json state -q .state 2>/dev/null)" \
+    local repo state
+    repo="$(github_repo)"
+    state="$(gh pr view "${branch}" --repo "${repo}" --json state -q .state 2>/dev/null)" \
       || die "no pull request found for ${branch}; --force finishes without one"
     [[ "${state}" == MERGED ]] \
       || die "the pull request of ${branch} is ${state}, not merged; --force finishes anyway"

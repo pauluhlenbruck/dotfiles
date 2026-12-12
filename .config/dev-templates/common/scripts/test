@@ -13,5 +13,5 @@ langs=(scripts/*/test)
   exit 1
 }
 for script in "${langs[@]}"; do
-  "$script" "$@"
+  "${script}" "$@"
 done

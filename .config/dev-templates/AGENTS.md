@@ -30,7 +30,8 @@ install them any way.
 - Rules as lint errors: a linter enforces what an instruction file only suggests.
 - This folder is the source of truth; projects get copies, nothing here is used in place.
 - Everything for one language lives in its folder; `common/` holds only what is
-  language-agnostic and never edited per project.
+  language-agnostic and never edited per project, except `shellcheckrc`, which holds the
+  project's own exceptions too.
 - Setup scripts never overwrite a file the project has; they are safe to rerun. Template
   updates therefore do not reach existing projects on rerun.
 - Hooks are project-level only. Never add them to `~/.config/claude/settings.json`.
@@ -51,13 +52,17 @@ Each `<language>/` folder holds `setup-project.sh`, its config templates, `scrip
 the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged into the repo's
 `.claude/settings.json`) and `claude/hooks/` (copied to `.claude/hooks/`).
 
-- `common/scripts/{check,fmt,lint,test}`: copied to the repo's `scripts/`. `check` = shellcheck +
-  shfmt on everything under `scripts/`, then `fmt --check`, `lint`, `test`. `fmt`, `lint`,
+- `common/scripts/{check,fmt,lint,test}`: copied to the repo's `scripts/`. `check` = shellcheck
+  (`--rcfile .shellcheckrc`, so a project without it fails) + shfmt on everything under `scripts/`, then `fmt --check`, `lint`, `test`. `fmt`, `lint`,
   `test` run `scripts/<language>/<same name>` for each language present, passing arguments on;
   none present = failure. Identical in every repo.
-- `common/setup-lib.sh`: sourced by the setup scripts: `copy_if_missing`, `install_scripts`,
-  `install_claude` (adds the language's hook entries to an existing `.claude/settings.json`
-  with `jq`, skipping entries already there). `.shellcheckrc` lets shellcheck follow it.
+- `common/setup-lib.sh`: sourced by the setup scripts: `copy_if_missing`, `install_scripts`
+  (also copies `.shellcheckrc`), `install_claude` (adds the language's hook entries to an
+  existing `.claude/settings.json` with `jq`, skipping entries already there).
+- `common/shellcheckrc`: copied as `.shellcheckrc`. `enable=all` (every optional check),
+  `external-sources=true`, and each check turned off with its reason. `.shellcheckrc` here
+  links to it, so the templates are checked with the file their projects get, and shellcheck
+  follows `setup-lib.sh` from the setup scripts.
 - `<language>/scripts/{fmt,lint,test}`: assume their language; no detection. A missing config
   or tool fails loudly. Bash with `set -euo pipefail`; past ~30 lines, move logic to Python
   run with uv.
@@ -101,7 +106,7 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 - Not in the stack: cargo-audit (cargo-deny covers advisories), cargo-udeps (nightly), cargo-machete and cargo-shear (cargo's built-in `unused_dependencies` caught more in tests), bacon (no prebuilt binaries; hooks cover the loop), miri (nightly; `unsafe_code` is forbidden by default).
 
 ## Testing changes here
-- `shellcheck` and `shfmt -i 2 -ci -bn -d` (Google Shell Style Guide) on `common/scripts/*`, `common/setup-lib.sh` and every language's `scripts/*`, `setup-project.sh`, `claude/hooks/*` (and `common/check-pins.sh`): both silent.
+- `shellcheck --rcfile common/shellcheckrc` and `shfmt -i 2 -ci -bn -d` (Google Shell Style Guide) on `common/scripts/*`, `common/setup-lib.sh` and every language's `scripts/*`, `setup-project.sh`, `claude/hooks/*` (and `common/check-pins.sh`): both silent.
 - Run the changed language's `setup-project.sh` in a throwaway project (e.g. under `/tmp`), then `scripts/check` there must pass; rerun the setup to confirm it changes nothing. After changing `common/`, also test a mixed repo (two setups, one pre-existing `.claude/settings.json`).
 
 ## Gotchas

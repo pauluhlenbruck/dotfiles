@@ -14,6 +14,7 @@
 #   <spec>       a spec file name, e.g. agents or agents.md: run only its Check: lines
 # The rule-by-rule review (OK, Missing, Violated, Vague, Uncovered) is the dotfiles-drift skill's.
 set -euo pipefail
+shopt -s inherit_errexit
 
 failures=0
 live_skipped=0
@@ -31,10 +32,17 @@ fail() {
 }
 
 # Prints the backticked items of the header line "<key>: `a`, `b`" in a spec file.
+# Prints nothing when the file has no such line.
 header_items() {
-  local file="$1" key="$2"
-  # shellcheck disable=SC2016 # literal backticks, not command substitution
-  grep -m1 "^${key}:" "${file}" | grep -o '`[^`]*`' | tr -d '`'
+  local file="$1" key="$2" line
+  line="$(grep -m1 "^${key}:" "${file}")" || {
+    (($? == 1)) || die "cannot read ${file}"
+    return 0
+  }
+  while [[ "${line}" =~ \`([^\`]*)\`(.*) ]]; do
+    printf '%s\n' "${BASH_REMATCH[1]}"
+    line="${BASH_REMATCH[2]}"
+  done
 }
 
 run_checks=1
@@ -53,7 +61,8 @@ done
 
 [[ -x /usr/bin/git ]] || die "/usr/bin/git is missing"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
-if [[ "${root}" == "$(cd "${HOME}" && pwd -P)" ]]; then
+home="$(cd "${HOME}" && pwd -P)"
+if [[ "${root}" == "${home}" ]]; then
   live=1
   root="${HOME}"
   [[ -d "${HOME}/.dotfiles" ]] || die "${HOME}/.dotfiles is missing"
@@ -85,14 +94,18 @@ if [[ -n "${only}" ]] && [[ "${only}" == README.md || ! -f "${SPEC_DIR}/${only}"
   die "no spec file ${only} (one of: ${names[*]})"
 fi
 
-mapfile -t tracked < <(${DOTFILES_GIT} ls-files)
+lines="$(${DOTFILES_GIT} ls-files)" || die "ls-files failed"
+tracked=()
+[[ -z "${lines}" ]] || mapfile -t tracked <<<"${lines}"
 ((${#tracked[@]} > 0)) || die "ls-files listed nothing"
 
 # Scope coverage (REPO-008).
 declare -A owners=()
 for spec in "${spec_files[@]}"; do
   name="$(basename "${spec}")"
-  mapfile -t globs < <(header_items "${spec}" Scope)
+  lines="$(header_items "${spec}" Scope)"
+  globs=()
+  [[ -z "${lines}" ]] || mapfile -t globs <<<"${lines}"
   ((${#globs[@]} > 0)) || fail "scope: ${name} has no Scope line"
   for glob in "${globs[@]}"; do
     matched=0
@@ -121,24 +134,35 @@ for spec in "${spec_files[@]}"; do
   name="$(basename "${spec}")"
   prefix="$(header_items "${spec}" Prefix)"
   [[ -n "${prefix}" ]] || fail "ids: ${name} has no Prefix line"
-  while read -r id; do
+  lines="$(sed -nE 's/^- \*\*([A-Z]+-[0-9]{3})\*\*.*/\1/p' "${spec}")"
+  ids=()
+  [[ -z "${lines}" ]] || mapfile -t ids <<<"${lines}"
+  for id in "${ids[@]}"; do
     [[ "${id%-*}" == "${prefix}" ]] || fail "ids: ${id} in ${name} does not use Prefix ${prefix}"
     [[ -z "${seen[${id}]:-}" ]] || fail "ids: ${id} in ${name} also in ${seen[${id}]}"
     seen["${id}"]="${name}"
-  done < <(sed -nE 's/^- \*\*([A-Z]+-[0-9]{3})\*\*.*/\1/p' "${spec}")
-  while read -r ref; do
+  done
+  # Every D-NNN on a line with an arrow.
+  lines="$(awk '/→/ { while (match($0, /D-[0-9][0-9][0-9]/)) {
+    print substr($0, RSTART, RLENGTH); $0 = substr($0, RSTART + RLENGTH) } }' "${spec}" | sort -u)"
+  refs=()
+  [[ -z "${lines}" ]] || mapfile -t refs <<<"${lines}"
+  for ref in "${refs[@]}"; do
     grep -q "^## ${ref} " "${DECISIONS}" || fail "decisions: ${ref} (in ${name}) is not in decisions.md"
-  done < <(grep '→' "${spec}" | grep -oE 'D-[0-9]{3}' | sort -u || true)
+  done
 done
 
-while read -r dup; do
+lines="$(sed -nE 's/^## (D-[0-9]{3}) .*/\1/p' "${DECISIONS}" | sort | uniq -d)"
+dups=()
+[[ -z "${lines}" ]] || mapfile -t dups <<<"${lines}"
+for dup in "${dups[@]}"; do
   fail "ids: ${dup} is in decisions.md more than once"
-done < <(sed -nE 's/^## (D-[0-9]{3}) .*/\1/p' "${DECISIONS}" | sort | uniq -d)
+done
 
 # Check: lines.
 if ((run_checks)); then
   for spec in "${spec_files[@]}"; do
-    [[ -z "${only}" || "$(basename "${spec}")" == "${only}" ]] || continue
+    [[ -z "${only}" || "${spec##*/}" == "${only}" ]] || continue
     rule=""
     while IFS= read -r line; do
       if [[ "${line}" =~ ^-\ \*\*([A-Z]+-[0-9]{3})\*\* ]]; then

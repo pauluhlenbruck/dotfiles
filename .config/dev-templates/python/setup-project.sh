@@ -7,9 +7,10 @@
 # Never overwrites; safe to rerun.
 set -euo pipefail
 
-python=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+python=$(readlink -f "${BASH_SOURCE[0]}")
+python=${python%/*}
 # shellcheck source=SCRIPTDIR/../common/setup-lib.sh
-source "$python/../common/setup-lib.sh"
+source "${python}/../common/setup-lib.sh"
 [[ -f pyproject.toml ]] || {
   echo "setup-project: no pyproject.toml here; run uv init first" >&2
   exit 1
@@ -25,13 +26,13 @@ add_tool_config() { # add_tool_config <template> <table>: append the template un
   {
     printf '\n# From dev-templates/python/%s\n[%s]\n' "$1" "$2"
     # Drop the template's header comment; nest its tables: [lint] -> [tool.ruff.lint].
-    awk 'body || (!/^#/ && !/^$/) { body = 1; print }' "$python/$1" | sed "s/^\[/[$2./"
+    awk 'body || (!/^#/ && !/^$/) { body = 1; print }' "${python}/$1" | sed "s/^\[/[$2./"
   } >>pyproject.toml
 }
 add_tool_config ruff.toml tool.ruff
 add_tool_config ty.toml tool.ty
 
-copy_if_missing "$python/github/workflows/python.yml" .github/workflows/python.yml
+copy_if_missing "${python}/github/workflows/python.yml" .github/workflows/python.yml
 
 install_scripts python
 install_claude python

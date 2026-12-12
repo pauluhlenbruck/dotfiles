@@ -34,7 +34,7 @@ Prefix: `TMPL`
 - **TMPL-010** Workflow templates pass jactionlint with the `correctness` profile. (→ D-036)
   Check: `jactionlint --profile correctness .config/dev-templates/*/github/workflows/*.yml`
 - **TMPL-011** Shell scripts follow the Google Shell Style Guide.
-  Check: `cd .config/dev-templates && f="common/scripts/* common/setup-lib.sh */scripts/* */claude/hooks/* */*.sh"; shellcheck $f && shfmt -i 2 -ci -bn -d $f`
+  Check: `cd .config/dev-templates && f="common/scripts/* common/setup-lib.sh */scripts/* */claude/hooks/* */*.sh"; shellcheck --rcfile common/shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
 - **TMPL-012** uv is the only tool that installs and runs Python for a project: the version
   comes from `.python-version` and `requires-python`, the virtualenv and dev tools from
   `uv.lock`. (→ D-009)
@@ -59,5 +59,5 @@ Prefix: `TMPL`
   whose rules contradict each other (clippy and oxlint `restriction`) is such an exception, with
   rules picked from it one by one. Unstable groups (clippy and oxlint `nursery`, ruff preview)
   MAY stay off. Formatters (ruff format, rustfmt, oxfmt, shfmt) run in check mode and fail on
-  any difference. (→ D-037)
-  Check: `t=.config/dev-templates; grep -qx 'select = \["ALL"\]' $t/python/ruff.toml && grep -qx 'all = "error"' $t/python/ty.toml && for g in all pedantic cargo; do grep -qx "$g = { level = \"warn\", priority = -1 }" $t/rust/Cargo-lints.toml || exit 1; done && grep -q '^CARGO_BUILD_WARNINGS=deny cargo clippy' $t/rust/scripts/lint && for c in correctness suspicious pedantic perf style; do grep -q "\"$c\": \"error\"" $t/typescript/oxlintrc.json || exit 1; done && grep -q '"denyWarnings": true' $t/typescript/oxlintrc.json && grep -q '"strict": true' $t/typescript/tsconfig.json`
+  any difference. (→ D-037, D-038)
+  Check: `t=.config/dev-templates; grep -qx 'enable=all' $t/common/shellcheckrc && grep -q '^shellcheck --rcfile .shellcheckrc ' $t/common/scripts/check && grep -qx 'select = \["ALL"\]' $t/python/ruff.toml && grep -qx 'all = "error"' $t/python/ty.toml && for g in all pedantic cargo; do grep -qx "$g = { level = \"warn\", priority = -1 }" $t/rust/Cargo-lints.toml || exit 1; done && grep -q '^CARGO_BUILD_WARNINGS=deny cargo clippy' $t/rust/scripts/lint && for c in correctness suspicious pedantic perf style; do grep -q "\"$c\": \"error\"" $t/typescript/oxlintrc.json || exit 1; done && grep -q '"denyWarnings": true' $t/typescript/oxlintrc.json && grep -q '"strict": true' $t/typescript/tsconfig.json`

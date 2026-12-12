@@ -2,8 +2,9 @@
 # Sourced by dev-templates/<language>/setup-project.sh, run from a project's root. Never
 # overwrites a file the project already has; safe to rerun.
 
-common=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
-templates=$(dirname "$common")
+common=$(readlink -f "${BASH_SOURCE[0]}")
+common=${common%/*}
+templates=$(dirname "${common}")
 
 copy_if_missing() { # copy_if_missing <template> <target>
   if [[ -e $2 ]]; then
@@ -16,25 +17,26 @@ copy_if_missing() { # copy_if_missing <template> <target>
 
 install_scripts() { # install_scripts <language>: scripts/{check,fmt,lint,test} + scripts/<language>/
   local f
-  for f in "$common"/scripts/*; do
-    copy_if_missing "$f" "scripts/$(basename "$f")"
+  copy_if_missing "${common}/shellcheckrc" .shellcheckrc
+  for f in "${common}"/scripts/*; do
+    copy_if_missing "${f}" "scripts/$(basename "${f}")"
   done
-  for f in "$templates/$1"/scripts/*; do
-    copy_if_missing "$f" "scripts/$1/$(basename "$f")"
+  for f in "${templates}/$1"/scripts/*; do
+    copy_if_missing "${f}" "scripts/$1/$(basename "${f}")"
   done
 }
 
 install_claude() { # install_claude <language>: hooks into .claude/hooks/, merged into settings
-  local f tpl=$templates/$1/claude/settings.json
-  for f in "$templates/$1"/claude/hooks/*; do
-    copy_if_missing "$f" ".claude/hooks/$(basename "$f")"
+  local f tpl=${templates}/$1/claude/settings.json
+  for f in "${templates}/$1"/claude/hooks/*; do
+    copy_if_missing "${f}" ".claude/hooks/$(basename "${f}")"
   done
   command -v jq >/dev/null || {
     echo "setup-project: jq is required to write .claude/settings.json" >&2
     return 1
   }
   if [[ ! -e .claude/settings.json ]]; then
-    cp "$tpl" .claude/settings.json
+    cp "${tpl}" .claude/settings.json
     return
   fi
   # Add the language's hook entries to each event, skipping entries already present.
@@ -45,6 +47,6 @@ install_claude() { # install_claude <language>: hooks into .claude/hooks/, merge
 		| reduce ($new | to_entries[]) as $e (.;
 			.hooks[$e.key] = reduce $e.value[] as $x (.hooks[$e.key] // [];
 				if any(.[]; . == $x) then . else . + [$x] end))
-	' .claude/settings.json "$tpl")
-  printf '%s\n' "$merged" >.claude/settings.json
+	' .claude/settings.json "${tpl}")
+  printf '%s\n' "${merged}" >.claude/settings.json
 }

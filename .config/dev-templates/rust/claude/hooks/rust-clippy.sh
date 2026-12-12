@@ -25,14 +25,14 @@ elif ! grep -qE '^\[(workspace\.)?lints' Cargo.toml; then
 elif cargo clippy --version >/dev/null 2>&1; then
   out=$(CARGO_BUILD_WARNINGS=deny cargo clippy --workspace --all-targets --keep-going \
     --quiet --color never 2>&1) && exit 0
-  out=$'cargo clippy:\n'"$out"
+  out=$'cargo clippy:\n'"${out}"
 else
   out="rust-clippy: cargo clippy is not installed, so lint did NOT run. Tell the user."
 fi
-if [[ $retried == true ]]; then
-  jq -n --arg m "rust-clippy: errors remain after Claude's retry; not blocking again:"$'\n'"$out" \
+if [[ ${retried} == true ]]; then
+  jq -n --arg m "rust-clippy: errors remain after Claude's retry; not blocking again:"$'\n'"${out}" \
     '{systemMessage: $m}'
   exit 0
 fi
-printf '%s\n' "$out" >&2
+printf '%s\n' "${out}" >&2
 exit 2

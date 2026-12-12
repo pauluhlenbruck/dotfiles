@@ -491,3 +491,18 @@ unstable groups too.
 Costs: more findings to fix and exceptions to maintain; on adoption, shellcheck's optional checks
 alone report about 230 findings in the dotfiles and templates.
 Affects: TMPL-018, REPO-031, TMPL-010, REPO-029
+
+## D-038 · 2026-12-12 · shellcheck's config is a file in the repo, passed with `--rcfile`
+shellcheck's optional checks are turned on by `enable=all` in a config file, with each check
+turned off named below it and its reason. The dotfiles' file is `.config/dotfiles/.shellcheckrc`;
+the spec's `Check:` lines pass it with `--rcfile`. The templates' file is `common/shellcheckrc`:
+`setup-project.sh` copies it to the project as `.shellcheckrc`, and `scripts/check` passes it
+with `--rcfile`. `dev-templates/.shellcheckrc` links to it, so the templates check themselves
+with the file their projects get.
+Why: with `--rcfile`, a missing file is an error; without it, shellcheck falls back to
+`~/.shellcheckrc` or its defaults without a word. A `~/.shellcheckrc`, or a `.shellcheckrc` at
+the repo's root (`$HOME`), would be found for every script under `$HOME` that has no config of
+its own, so a project would be checked differently here than in CI (D-003).
+Rejected: `-o all` in each command (the exceptions would be repeated in every command, their
+reasons in a decision instead of next to them); `~/.shellcheckrc`.
+Affects: REPO-031, SHELL-010, REPO-014, TMPL-011, TMPL-018

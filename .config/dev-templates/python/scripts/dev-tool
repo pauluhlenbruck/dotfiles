@@ -10,6 +10,7 @@ has_config() { # has_config <tool>: its own file, or [tool.<tool>] in pyproject.
   case $1 in
     ruff) [[ -f ruff.toml || -f .ruff.toml ]] ;;
     ty) [[ -f ty.toml ]] ;; # ty ignores .ty.toml
+    *) false ;;
   esac || grep -qE "^\[tool\.$1(\]|\.)" pyproject.toml 2>/dev/null
 }
 case $1 in
@@ -19,12 +20,13 @@ case $1 in
       exit 1
     }
     ;;
+  *) ;; # other tools have no config to check
 esac
 
 venv=${UV_PROJECT_ENVIRONMENT:-.venv}
 uv sync --locked --quiet
-[[ -x $venv/bin/$1 ]] || {
+[[ -x ${venv}/bin/$1 ]] || {
   echo "dev-tool: $1 is not a dev dependency; run: uv add --dev $1" >&2
   exit 1
 }
-exec uv run --locked --no-sync "$venv/bin/$1" "${@:2}"
+exec uv run --locked --no-sync "${venv}/bin/$1" "${@:2}"

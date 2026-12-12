@@ -1,0 +1,13 @@
+# shellcheck config. setup-project.sh copies it to the project's root as .shellcheckrc;
+# scripts/check passes it with --rcfile, so a project without it fails the check.
+# Every optional check is on (TMPL-018); each one turned off below says why. Add the project's
+# own exceptions here, each with its reason.
+enable=all
+
+# Follow `source`d files and check them together with each script (stricter, not looser).
+external-sources=true
+
+# SC2310: a function called in an `if`, `&&` or `||` runs without set -e. The scripts call only
+# predicates there (has_config), where set -e has nothing to stop; rewriting each call to run
+# outside the condition would only add lines.
+disable=SC2310
