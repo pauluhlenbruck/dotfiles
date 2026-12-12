@@ -12,11 +12,19 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noPropertyAccessFromIndexSignature": true,
+    // Undefined (the default) only greys the code out in editors; false makes it an error.
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    // Exports carry enough annotations to emit declarations without type inference.
+    // isolatedDeclarations requires declaration; noEmit means nothing is written.
+    "isolatedDeclarations": true,
+    "declaration": true,
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true,
-    "skipLibCheck": true,
+    // Type-check the .d.ts files of dependencies too.
+    "skipLibCheck": false,
     "noEmit": true,
     // TypeScript 7 loads no @types packages by default. List the ones the project needs,
     // e.g. ["node"] with @types/node, or ["vite/client"] for a Vite app.

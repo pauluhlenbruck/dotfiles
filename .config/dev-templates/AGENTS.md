@@ -71,13 +71,13 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 - `python/scripts/dev-tool`: runs a tool via `uv sync --locked`, then only the project venv's
   binary, so a stale or missing `uv.lock` or a tool missing from the dev dependencies fails
   loudly instead of falling back to a global copy (plain `uv run ruff` would silently use it).
-- `python/ruff.toml`: `select = ["ALL"]` + conflict list. Written into `pyproject.toml` as `[tool.ruff]`.
-- `python/ty.toml`: `all = "error"`. Written into `pyproject.toml` as `[tool.ty]`.
+- `python/ruff.toml`: `select = ["ALL"]` + conflict list, the strictness options that are off by default (flake8-bandit, flake8-builtins, flake8-type-checking) turned on. Written into `pyproject.toml` as `[tool.ruff]`.
+- `python/ty.toml`: `all = "error"`, the strict `[analysis]` options on (`respect-type-ignore-comments = false`: only `# ty: ignore[rule]` suppresses). Written into `pyproject.toml` as `[tool.ty]`.
 - `python/scripts/dev-tool` also refuses ruff or ty without their project config.
 - `rust/setup-project.sh`: run after `cargo new`/`cargo init`; copies the configs and the workflow, appends the lints (as `[workspace.lints.*]` in a workspace root), adds `publish = false`, creates `Cargo.lock`.
 - `rust/rustfmt.toml`: copied as `rustfmt.toml`; required (`scripts/rust/fmt`, the format hook and nvim refuse to run without it). Near rustfmt defaults.
-- `rust/Cargo-lints.toml`: appended to `Cargo.toml` (workspace: `[workspace.lints.*]`, members `[lints] workspace = true`, which allows no member overrides). rustc lints, cargo's built-in `unused_dependencies`, clippy `all+pedantic+nursery+cargo` + picked `restriction` lints, incl. `allow_attributes[_without_reason]`: suppressions are `#[expect(lint, reason = "...")]`. Levels stay `warn`; checks deny warnings. Never enable all of `restriction`. Required, like `clippy.toml`: `scripts/rust/lint` and the clippy hook refuse to run without them.
-- `rust/clippy.toml`: lint options (unwrap/expect/panic/print allowed in tests; `avoid-breaking-exported-api = false`). Levels never go here.
+- `rust/Cargo-lints.toml`: appended to `Cargo.toml` (workspace: `[workspace.lints.*]`, members `[lints] workspace = true`, which allows no member overrides). Every stable off-by-default rustc lint (those left off are named, with the reason; list them with `rustc -W help` inside a project), cargo's built-in `unused_dependencies`, clippy `all+pedantic+nursery+cargo` + picked `restriction` lints, incl. `allow_attributes[_without_reason]`: suppressions are `#[expect(lint, reason = "...")]`. Levels stay `warn`; checks deny warnings. Never enable all of `restriction`. Required, like `clippy.toml`: `scripts/rust/lint` and the clippy hook refuse to run without them.
+- `rust/clippy.toml`: lint options (unwrap/expect/panic/print allowed in tests; `avoid-breaking-exported-api = false`; every option that widens a lint on, the rest named with the reason). Levels never go here.
 - `rust/deny.toml`: cargo-deny policy: advisories (unmaintained, yanked), permissive licence allow list, wildcard and source bans. Unknown keys are errors, so keep it to keys the installed version knows.
 - `rust/rust-toolchain.toml`: exact channel + clippy, rustfmt, rust-analyzer (editors start it through rustup's proxy, i.e. the project toolchain's copy). MSRV goes in `Cargo.toml` `rust-version`.
 - `rust/nextest.toml`: copied as `.config/nextest.toml`. `ci` profile (no fail-fast, JUnit), selected in CI by `NEXTEST_PROFILE=ci`.
@@ -85,9 +85,9 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 - `common/check-pins.sh`: fails if a tool version in a workflow template (install-action `tool@version`, setup-uv's and jdx/jactionlint's `version`) differs from `~/.config/mise/mise.lock`, or an action is pinned to different commits across templates. Run after every `mise up`; keep the `check` job identical in all templates when changing it.
 - `typescript/setup-project.sh`: run after `pnpm init`; `pnpm add -D typescript@7 oxlint oxlint-tsgolint oxfmt vitest`, copies the three configs, sorts `package.json` with oxfmt (pnpm writes keys in an order `oxfmt --check` rejects).
 - `typescript/scripts/deps`: `pnpm install --frozen-lockfile`, run before every `pnpm exec`: a stale or missing `pnpm-lock.yaml` fails loudly, like `uv sync --locked`. `lint` requires `tsconfig.json` and `.oxlintrc.json`.
-- `typescript/oxlintrc.json`: copied as `.oxlintrc.json`. All categories but `nursery`/`restriction`, picked `restriction` rules, type-aware via `oxlint-tsgolint`. Never enable all of `restriction`: it contradicts itself. Required.
+- `typescript/oxlintrc.json`: copied as `.oxlintrc.json`. All categories but `nursery`/`restriction`, picked `restriction` rules, every plugin but those for other stacks (jsdoc without its type rules), type-aware via `oxlint-tsgolint`. Never enable all of `restriction`: it contradicts itself. Required.
 - `typescript/oxfmtrc.json`: copied as `.oxfmtrc.json`. Ignores `*.toml` (Rust/Python own it; oxfmt would restyle `Cargo.toml` and the Rust templates) and `.claude/` (Claude Code rewrites its settings). Required: `scripts/typescript/fmt`, the format hook and nvim refuse to run oxfmt without `.oxfmtrc.json`/`.oxfmtrc.jsonc`/`oxfmt.config.*` (exact names; a glob would accept backups).
-- `typescript/tsconfig.json`: strict compiler options; `types` must list the `@types` packages used.
+- `typescript/tsconfig.json`: every strictness option on (incl. `isolatedDeclarations`, `skipLibCheck: false`); `types` must list the `@types` packages used.
 - `<language>/claude/hooks/<language>-<what>.sh`: one self-contained script per job; the language prefix keeps names unique in a mixed repo's `.claude/hooks/`.
 
 ## Hooks

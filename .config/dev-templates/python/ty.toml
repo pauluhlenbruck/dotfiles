@@ -6,3 +6,13 @@
 
 [rules]
 all = "error"
+
+# Strictness options that are off by default
+[analysis]
+# Only `# ty: ignore[rule]` suppresses a diagnostic; a bare `# type: ignore` does not.
+respect-type-ignore-comments = false
+# Infer return types of unannotated functions (tests, where ruff's ANN rules are off) instead of
+# treating them as Unknown, which hides errors at the call site.
+return-type-inference = "always"
+strict-equality-semantics = true
+strict-generic-narrowing = true

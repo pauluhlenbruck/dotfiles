@@ -1,5 +1,6 @@
 # Copy to the project root (next to Cargo.toml). Sets lint *options*; lint *levels* live in
-# Cargo.toml's [lints] (see Cargo-lints.toml). Keys checked against clippy 1.100.1.
+# Cargo.toml's [lints] (see Cargo-lints.toml). Keys checked against clippy 1.100.1; an unknown
+# key makes clippy list the valid ones.
 
 # Tests may unwrap, expect, panic and print; production code may not.
 allow-unwrap-in-tests = true
@@ -10,3 +11,25 @@ allow-print-in-tests = true
 # Lint public items too (the default skips lints whose fix would change public API).
 # Set to true once a library is published and bound by semver.
 avoid-breaking-exported-api = false
+
+# Options that widen a lint, off by default.
+check-incompatible-msrv-in-tests = true
+check-inconsistent-struct-field-initializers = true
+enforce-iter-loop-reborrow = true
+lint-commented-code = true # collapsible_if/collapsible_else_if even across comments
+upper-case-acronyms-aggressive = true
+warn-on-all-wildcard-imports = true # prelude imports and `pub use` re-exports too
+warn-unsafe-macro-metavars-in-private-macros = true
+allow-mixed-uninlined-format-args = false
+
+# Options left at their defaults on purpose:
+# - check-private-items = false: rustc's missing_docs requires docs on public items only; this
+#   would demand an `# Errors` section on private functions that need no docs at all.
+# - allow-unwrap-in-consts, allow-expect-in-consts: a panic in a const is a compile error.
+# - allow-large-stack-frames-in-tests: like unwrap and panic, tests may be sloppier.
+# - accept-comment-above-attributes, accept-comment-above-statement: a `// SAFETY:` comment
+#   above the statement or attributes is the usual place.
+# - enable-raw-pointer-heuristic-for-send: avoids false positives in
+#   non_send_fields_in_send_ty, which needs `unsafe impl Send` (unsafe_code is forbidden).
+# Options of restriction lints not picked in Cargo-lints.toml (allow-comparison-to-zero,
+# allow-exact-repetitions, missing-docs-*, semicolon-*) have no effect.
