@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# dev-tool <name> [args]: run a TypeScript dev tool at the version pinned in pnpm-lock.yaml,
+# from the project's node_modules/.bin only. A stale or missing pnpm-lock.yaml, or a tool
+# missing from the devDependencies, fails loudly (`pnpm exec <name>` would silently fall back
+# to a copy on PATH).
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+scripts/typescript/deps
+[[ -x node_modules/.bin/$1 ]] || {
+  echo "dev-tool: $1 is not in node_modules/.bin; add its package with: pnpm add -D <package>" >&2
+  exit 1
+}
+exec pnpm exec "node_modules/.bin/$1" "${@:2}"
