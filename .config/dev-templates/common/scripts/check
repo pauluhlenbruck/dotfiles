@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The one check command for this repo: agents run it in their loop, CI runs the same.
-# Shell gates on everything under scripts/, then formatting, lint + type check, tests for
-# every language in scripts/<language>/. Stops at the first failure.
+# Shell gates on everything under scripts/, jactionlint on the workflows, then formatting,
+# lint + type check, tests for every language in scripts/<language>/. Stops at the first failure.
 # Copied by dev-templates/<language>/setup-project.sh; the same in every repo, never edited.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -14,6 +14,9 @@ shellcheck --rcfile .shellcheckrc "${shell_files[@]}"
 # Google Shell Style Guide formatting: 2-space indent, indented case
 # patterns, binary operators starting the continuation line.
 shfmt -i 2 -ci -bn -d "${shell_files[@]}"
+# The workflows and composite actions, offline: the online rules run only in CI (TMPL-019).
+# Without .github/workflows jactionlint finds no project and fails.
+jactionlint --no-online --profile pedantic --strict-exit
 
 scripts/fmt --check
 scripts/lint

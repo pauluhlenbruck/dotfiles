@@ -582,3 +582,27 @@ workflow paths, so the workflow templates cannot be locked where they are, and e
 need `gh actions-lock` without mise (TMPL-015).
 Revisit when the format reaches 1.x, or when an action used here runs another action by tag.
 Affects: REPO-029, TMPL-019
+
+## D-042 · 2026-12-12 · Projects lint their workflows offline in `scripts/check`
+A project's `scripts/check` runs `jactionlint --no-online --profile pedantic --strict-exit` on
+the repository, after the shell gates. In CI, the `jdx/jactionlint` action of the `check` job
+moves before `scripts/check`: it downloads the jactionlint `version` it is given and runs the
+online rules as before, a step puts the directory of its `executable` output on `GITHUB_PATH`,
+and `scripts/check` runs with `if: ${{ !cancelled() && steps.jactionlint.outputs.executable != '' }}`.
+Elsewhere jactionlint comes from `PATH` (mise on this machine), like shellcheck and shfmt.
+Why: a workflow is code that the project's own check lints, for people and agents alike, not
+only the online rules in CI. The action's `version` is the one pin in the project (TMPL-014: the
+committed CI config), already compared with `mise.lock` by `check-pins.sh`, so no second pin is
+added. The `if:` lets `scripts/check` run after a finding of the online rules, so both are
+reported in one run, but not when an earlier step failed (the action is then skipped and its
+output empty).
+Rejected: a separate download step with its own version and checksum (a second pin to keep in
+step); jactionlint as a dev dependency (only Python has one, from PyPI; Rust and TypeScript
+projects would still need the CI pin); offline rules in the action's step (`scripts/check` would
+not lint workflows, against TMPL-008).
+Costs: the online rules now run before `scripts/check`, so a GitHub API outage fails the job
+first (the check still runs). If the action's output were empty after a failed lint,
+`scripts/check` would be skipped; the job still fails.
+Supersedes D-040 in part: the online step's place after the check, and its note that nothing
+lints projects' workflows offline.
+Affects: TMPL-006, TMPL-019, TMPL-020
