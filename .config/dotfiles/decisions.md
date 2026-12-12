@@ -371,7 +371,7 @@ A GitHub Actions workflow runs the checkout's own `check` on every pull request 
 every push to `main`. It installs only the tools the `Check:` lines call, from the checkout's
 `mise.lock` with `--locked`, and runs the mise that `min_version` names. Exit 3 (nothing failed,
 live-only lines not run) passes the job; the job summary lists those rules. NVIM-007 stays
-live-only.
+live-only (superseded by D-035).
 Why: `check` already runs in any clone (D-021), so CI needs only the tools. Installing from the
 checkout's lock tests a pull request with the versions it would deploy, and pinning mise to
 `min_version` keeps the one mise version the config already names. A clone can't answer the
@@ -441,3 +441,20 @@ Why: the column marks where the formatter that runs on save will wrap, and that 
 the project's config; copies drift from it. A config without a limit falls back to the
 formatter's built-in default, so the warning points at a config that is incomplete.
 Affects: NVIM-009
+
+## D-035 · 2026-12-12 · The NVIM-007 check installs the plugins and runs everywhere
+Supersedes D-030 in part: NVIM-007 is no longer live-only. Its check starts nvim headless once
+to install the plugins and parsers from the lockfile, ignoring the output, then checks that a
+second headless start prints nothing. In `$HOME` it runs `nvim`, elsewhere `try nvim`, whose
+plugins live in the checkout. A headless start waits for the tree-sitter parser installs.
+CI installs neovim and tree-sitter.
+Why: a live-only check lets a pull request that breaks the nvim config pass CI. The check
+installs the plugins itself so a fresh worktree or CI runner needs no setup step. Without the
+wait, `+qa` ends the async parser downloads, and every later start begins them again and prints.
+Rejected: expecting the plugins installed (a fresh worktree fails until `try nvim` ran once, and
+CI needs its own install step); waiting for the parsers in the check line only (it would copy
+the language list from `pack.lua`).
+Costs: the first check in a fresh worktree or CI downloads the plugins and parsers and builds
+them (network, make, a C compiler); a headless start on a new machine blocks until the parsers
+are built.
+Affects: NVIM-002, NVIM-007
