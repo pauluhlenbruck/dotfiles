@@ -10,12 +10,15 @@
 # ruleset), whose fields GitHub's API shows only to admins, which the job's token is not.
 name: fresh
 
+# Every pull request and push to main, weekly on main, and by hand (D-051).
 on:
-  workflow_dispatch:
-  # TEMPORARY (DEV-54): measures the run times on this branch's pull request, which decide the
-  # trigger; removed before the merge.
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read

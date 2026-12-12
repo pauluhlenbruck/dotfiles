@@ -189,8 +189,9 @@ Prefix: `REPO`
   checks out; when it is anything else, it stops before changing anything. A second run
   changes no file. (→ D-049, D-050)
   Check: `f=.config/dotfiles/install; test -x $f && shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
-- **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on clean systems,
-  started by hand (`workflow_dispatch`): one job per container image in its matrix
+- **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on clean systems
+  on every pull request to `main`, every push to `main`, weekly on `main` (`schedule`) and by
+  hand (`workflow_dispatch`): one job per container image in its matrix
   (`ubuntu:26.04`, `archlinux:latest`) on the `ubuntu-26.04` runner, with no checkout and no
   action. Each job installs only `curl`, `ca-certificates` and `sudo`, adds a user with
   passwordless `sudo`, and as that user pipes the commit's install script from
@@ -201,5 +202,5 @@ Prefix: `REPO`
   `~/.config/git/config.local` and runs `~/.config/dotfiles/check`; the job fails on every
   `FAIL` line except REPO-030's (its fields need admin access) and, when the branch under test
   is not `main`, REPO-023's, and on exit 3. Its summary lists the failures. The workflow passes jactionlint
-  with the `pedantic` profile.
-  Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && grep -q '^  workflow_dispatch:' $w && grep -qF "'ubuntu:26.04'" $w && grep -qF "'archlinux:latest'" $w && grep -q 'MISE_GITHUB_TOKEN: \${{ github.token }}' $w && grep -qF '.github/workflows/fresh.yml' .github/workflows/check.yml && ! grep -qE '^\s*-? *uses:' $w`
+  with the `pedantic` profile. (→ D-051)
+  Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && for t in pull_request push schedule workflow_dispatch; do grep -q "^  $t:" $w || exit 1; done && grep -qF "'ubuntu:26.04'" $w && grep -qF "'archlinux:latest'" $w && grep -q 'MISE_GITHUB_TOKEN: \${{ github.token }}' $w && grep -qF '.github/workflows/fresh.yml' .github/workflows/check.yml && ! grep -qE '^\s*-? *uses:' $w`

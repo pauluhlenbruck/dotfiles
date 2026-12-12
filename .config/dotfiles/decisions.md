@@ -762,3 +762,21 @@ Costs: a rerun after the checkout never switches branches or restores files; tha
 `dotfiles` itself. Supported systems are Debian, Ubuntu and Arch derivatives only; any other
 stops with a message.
 Affects: MISE-002, REPO-022, REPO-034
+
+## D-051 · 2026-12-12 · The fresh install runs on every pull request and weekly
+`.github/workflows/fresh.yml` runs on every pull request to `main`, every push to `main`, once a
+week on `main`, and by hand. It is meant as a required check, like `check`.
+Why: on GitHub one job takes about a minute (ubuntu:26.04 1m9s, archlinux:latest 45s,
+measured on DEV-54's pull request), about as long as `check`, and runs in parallel with it, so
+every pull request can afford it. That tests every change on a clean machine, including the
+`fresh-machine` changes that had none to test on. A filter on paths would have to list
+everything the install reads (packages, the shell files, mise, `check` itself) and would need
+an extra always-reporting job, because a skipped required check stays pending. The weekly run
+catches `latest` tools and images breaking the install between changes.
+Rejected: only pull requests that touch certain paths, or those with the `fresh-machine` label
+(the list of paths drifts, and a required check needs a gate job); only on `main` (a breaking
+change is found after the merge).
+Costs: about a minute of runner time per container job per pull request. GitHub turns a
+scheduled workflow off after 60 days without repository activity. The jobs' names carry the
+image (`install (ubuntu:26.04)`), so adding a system changes the list of required checks.
+Affects: REPO-035
