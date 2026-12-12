@@ -68,8 +68,8 @@ jobs:
             0 | 3) exit 0 ;;
             *) exit "${rc}" ;;
           esac
-      # jactionlint's online rules (REPO-029, D-040) on this workflow and the workflow templates:
-      # GitHub's view of every pinned action. Only CI runs them, with the job's token; the
+      # jactionlint's online rules (REPO-029, D-040) on this workflow, fresh.yml (REPO-035) and
+      # the workflow templates: GitHub's view of every pinned action. Only CI runs them, with the job's token; the
       # Check: lines pass --no-online (REPO-032). --select names every online rule but
       # actions-lock-drift (no Actions lock file, D-041), plus unused-ignore, so an
       # action-release-cooldown exception is reported once its release has aged; the cooldown is
@@ -83,4 +83,5 @@ jobs:
           jactionlint --format github --profile pedantic --online=strict
           --online-token-env=GITHUB_TOKEN --strict-exit
           --select=action-release-cooldown,archived-uses,impostor-commit,known-vulnerable-actions,ref-confusion,ref-version-mismatch,repojacking,stale-action-refs,unpinnable-action,unused-ignore
-          .github/workflows/check.yml .config/dev-templates/*/github/workflows/*.yml
+          .github/workflows/check.yml .github/workflows/fresh.yml
+          .config/dev-templates/*/github/workflows/*.yml
