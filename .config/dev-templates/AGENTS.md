@@ -12,7 +12,9 @@ mise's `idiomatic_version_file_enable_tools = ["node", "pnpm", "rust"]` makes mi
 files. There is no global Rust toolchain: `cargo` exists only inside a project whose
 `rust-toolchain.toml` mise has installed (through rustup, which reads the file with or without
 mise). Projects never need mise: cargo-nextest and cargo-deny are pinned in CI, collaborators
-install them any way.
+install them any way. A project pins any other tool outside a language ecosystem (just,
+terraform, protoc, ...) itself, in this order of preference: as a language dev dependency, in
+its committed CI config, or by stating the version in its README.
 
 ## Usage
 - New project: create it (`uv init`, `mise exec rust@stable -- cargo new <name>`, `pnpm init`),

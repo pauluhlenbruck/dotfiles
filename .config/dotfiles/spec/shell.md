@@ -18,8 +18,9 @@ Prefix: `SHELL`
 - **SHELL-005** The `dotfiles` alias runs `/usr/bin/git --git-dir=$HOME/.dotfiles
   --work-tree=$HOME` and completes like `git`.
   Check (live): `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'complete -p dotfiles' </dev/null 2>/dev/null | grep -q -- '-F __git_wrap__git_main dotfiles$'`
-- **SHELL-006** Interactive shells append each command to `~/.bash_history` as soon as it
-  finishes, with a timestamp.
+- **SHELL-006** Interactive shells append each command, except repeats and commands starting
+  with a space, to `~/.bash_history` as soon as it finishes, with a timestamp.
+  Check (live): `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'test "$HISTCONTROL" = ignoreboth && test -n "$HISTTIMEFORMAT" && [[ $PROMPT_COMMAND == *"history -a" ]]' </dev/null >/dev/null 2>&1`
 - **SHELL-007** A `TERM` without a terminfo entry falls back to `screen-256color` (for `tmux*`
   and `screen*`) or `xterm-256color`.
 - **SHELL-008** In every readline program, Tab cycles through completions and Shift-Tab cycles
