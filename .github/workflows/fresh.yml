@@ -1,0 +1,114 @@
+# Tests .config/dotfiles/install on clean systems (REPO-035, REPO-034): one container job per
+# image in the matrix; add a system with one more entry. Each job does what a user does: it
+# brings only curl and sudo, and as a user with sudo pipes the install script of the commit
+# under test to sh, then sets a git identity as the README says and runs check in $HOME.
+# No checkout and no action: the install script clones what it installs, so the job runs what a
+# user runs.
+# The branch under test is installed by name (DOTFILES_REF), so HEAD is a branch as on a real
+# machine; a step then checks that it is the commit under test. The job accepts two FAIL lines
+# by design: REPO-023 (main is checked out) on a branch other than main, and REPO-030 (the
+# ruleset), whose fields GitHub's API shows only to admins, which the job's token is not.
+name: fresh
+
+on:
+  workflow_dispatch:
+  # TEMPORARY (DEV-54): measures the run times on this branch's pull request, which decide the
+  # trigger; removed before the merge.
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  install:
+    name: install (${{ matrix.system }})
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Tags, not digests: the job tests the systems a user installs on today, so each run
+        # takes the image's current release.
+        system: ['ubuntu:26.04', 'archlinux:latest'] # jactionlint ignore=unpinned-images
+    container:
+      image: ${{ matrix.system }}
+    env:
+      SYSTEM: ${{ matrix.system }}
+      TEST_USER: tester
+      DOTFILES_REPO: https://github.com/${{ github.repository }}.git
+      DOTFILES_REF: ${{ github.head_ref || github.ref_name }}
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      INSTALL_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.pull_request.head.sha || github.sha }}/.config/dotfiles/install
+    steps:
+      # Only what the README asks the user to bring; ca-certificates lets curl verify https.
+      - name: Install curl and sudo, add a user with sudo
+        run: |
+          if command -v apt-get >/dev/null; then
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y curl ca-certificates sudo
+          elif command -v pacman >/dev/null; then
+            pacman -Syu --needed --noconfirm curl ca-certificates sudo
+          else
+            echo "::error::no apt-get or pacman in ${SYSTEM}"
+            exit 1
+          fi
+          useradd --create-home --shell /bin/bash "${TEST_USER}"
+          printf '%s ALL=(ALL) NOPASSWD: ALL\n' "${TEST_USER}" >"/etc/sudoers.d/${TEST_USER}"
+          chmod 0440 "/etc/sudoers.d/${TEST_USER}"
+      # The README's one command, with pipefail so a failed download fails the step instead of
+      # piping nothing to sh. mise reads the token for GitHub's API (rate limits); it is never
+      # printed.
+      - name: Run the install script
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          sudo -u "${TEST_USER}" -H
+          --preserve-env=DOTFILES_REPO,DOTFILES_REF,MISE_GITHUB_TOKEN
+          bash -c 'set -o pipefail; cd && curl -fsSL "$1" | sh' install "${INSTALL_URL}"
+      - name: Check that the commit under test is checked out
+        run: |
+          head=$(sudo -u "${TEST_USER}" -H git --git-dir="/home/${TEST_USER}/.dotfiles" rev-parse HEAD)
+          if [[ "${head}" != "${SHA}" ]]; then
+            echo "::error::~/.dotfiles has ${head} checked out, not ${SHA}"
+            exit 1
+          fi
+      - name: Run ~/.config/dotfiles/check
+        run: |
+          out="${RUNNER_TEMP}/check.out"
+          set +e
+          sudo -u "${TEST_USER}" -H bash -lc '
+            cd &&
+              git config --file ~/.config/git/config.local user.name "fresh" &&
+              git config --file ~/.config/git/config.local user.email "fresh@example.invalid" &&
+              ~/.config/dotfiles/check' | tee "${out}"
+          rc=${PIPESTATUS[0]}
+          set -e
+          fails=$(grep '^FAIL' "${out}" | grep -v '^FAIL  check: REPO-030: ' || true)
+          if [[ "${DOTFILES_REF}" != main ]]; then
+            fails=$(grep -v '^FAIL  check: REPO-023: ' <<<"${fails}" || true)
+          fi
+          {
+            echo "## install on ${SYSTEM}"
+            echo
+            echo "\`check\` exited ${rc}: $(tail -n 1 "${out}")"
+            if [[ -n "${fails}" ]]; then
+              echo
+              echo '### Failed'
+              echo
+              while IFS= read -r line; do echo "- ${line#FAIL  }"; done <<<"${fails}"
+            fi
+          } >>"${GITHUB_STEP_SUMMARY}"
+          case "${rc}" in
+            0) exit 0 ;;
+            1) [[ -z "${fails}" ]] ;;
+            *) exit "${rc}" ;;
+          esac

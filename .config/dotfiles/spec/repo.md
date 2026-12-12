@@ -140,7 +140,8 @@ Prefix: `REPO`
   tools the `Check:` lines need from the checkout's `mise.lock` (`--locked`), with mise itself
   at the `min_version` of `.config/mise/config.toml`. The job fails unless `check` exits 0 or
   3; its summary names every rule whose line printed `live`. A step of the `check` job runs
-  jactionlint's online rules on `check.yml` and the workflow templates with the job's token,
+  jactionlint's online rules on `check.yml`, `fresh.yml` (REPO-035) and the workflow templates
+  with the job's token,
   `--online=strict` and `--strict-exit`, so a finding or a skipped lookup fails the job.
   Actions are pinned by commit SHA, and the workflow passes jactionlint with the `pedantic`
   profile, findings of every level failing. (→ D-030, D-036, D-037, D-039, D-040, D-041)
@@ -188,3 +189,17 @@ Prefix: `REPO`
   checks out; when it is anything else, it stops before changing anything. A second run
   changes no file. (→ D-049, D-050)
   Check: `f=.config/dotfiles/install; test -x $f && shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
+- **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on clean systems,
+  started by hand (`workflow_dispatch`): one job per container image in its matrix
+  (`ubuntu:26.04`, `archlinux:latest`) on the `ubuntu-26.04` runner, with no checkout and no
+  action. Each job installs only `curl`, `ca-certificates` and `sudo`, adds a user with
+  passwordless `sudo`, and as that user pipes the commit's install script from
+  `raw.githubusercontent.com` to `sh`, with `DOTFILES_REPO` set to the repository,
+  `DOTFILES_REF` to the branch under test (a pull request's head branch, else the run's branch)
+  and the job's token in `MISE_GITHUB_TOKEN`. It fails unless `HEAD` of `~/.dotfiles` is then
+  the commit under test. As that user, in a login shell, it sets a git identity in
+  `~/.config/git/config.local` and runs `~/.config/dotfiles/check`; the job fails on every
+  `FAIL` line except REPO-030's (its fields need admin access) and, when the branch under test
+  is not `main`, REPO-023's, and on exit 3. Its summary lists the failures. The workflow passes jactionlint
+  with the `pedantic` profile.
+  Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && grep -q '^  workflow_dispatch:' $w && grep -qF "'ubuntu:26.04'" $w && grep -qF "'archlinux:latest'" $w && grep -q 'MISE_GITHUB_TOKEN: \${{ github.token }}' $w && grep -qF '.github/workflows/fresh.yml' .github/workflows/check.yml && ! grep -qE '^\s*-? *uses:' $w`
