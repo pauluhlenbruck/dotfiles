@@ -135,3 +135,9 @@ Prefix: `REPO`
   3; its summary names every rule whose line printed `live`. Actions are pinned by commit SHA,
   and the workflow passes actionlint. (→ D-030)
   Check: `w=.github/workflows/check.yml; actionlint $w && ! grep -E '^\s*-? *uses:' $w | grep -vqE '@[0-9a-f]{40} # v' && grep -qF "version: $(sed -nE 's/^min_version = "(.*)"$/\1/p' .config/mise/config.toml)" $w && grep -q -- '--locked' $w`
+- **REPO-030** `pauluhlenbruck/dotfiles` has one active ruleset, `main`, on the default branch.
+  It requires a pull request merged by squash only and the status check `check` from GitHub
+  Actions, passing on a branch up to date with `main`. Its one bypass actor is the Repository
+  admin role in mode `always`, so `live` and `fresh-machine` commits are pushed to `main` from
+  `$HOME`. The repository offers "Update branch" on pull requests. (→ D-031)
+  Check (live): `r=repos/pauluhlenbruck/dotfiles; id=$(gh api $r/rulesets --jq '[.[] | select(.target == "branch")] | if length == 1 and .[0].name == "main" then .[0].id else empty end') && gh api $r/rulesets/$id | jq -e '.enforcement == "active" and .conditions.ref_name.include == ["~DEFAULT_BRANCH"] and .bypass_actors == [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}] and any(.rules[]; .type == "pull_request" and .parameters.allowed_merge_methods == ["squash"]) and any(.rules[]; .type == "required_status_checks" and .parameters.strict_required_status_checks_policy and .parameters.required_status_checks == [{"context": "check", "integration_id": 15368}])' >/dev/null && gh api $r --jq .allow_update_branch | grep -qx true`

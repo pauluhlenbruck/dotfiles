@@ -384,3 +384,27 @@ branch protection, so a red job warns but does not block the merge).
 Costs: the user must not merge a red pull request; nothing enforces it. A tool a new `Check:`
 line needs must also be added to the workflow's install list.
 Affects: REPO-029
+
+## D-031 · 2026-12-12 · A ruleset blocks merging a stale or red pull request; admins bypass it
+A ruleset on `main` requires the `check` job to pass on a branch up to date with `main`, and
+pull requests merged by squash only. The Repository admin role bypasses it in mode `always`.
+The user brings an out-of-date pull request up to date with GitHub's "Update branch" right
+before merging it; if `check` then fails, the issue's session rebases and fixes it
+(REPO-025). This reverses the rejection of branch protection in D-027 and D-030.
+Why: merging one pull request leaves the green check of the others tested against an older
+`main`, and two branches can merge cleanly in git and still break `main` together, for
+example with the same rule ID. Requiring an up-to-date branch makes GitHub rerun `check` on
+what the merge will produce. `live` and `fresh-machine` commits are pushed to `main` with no
+check status, so they need a bypass; GitHub has no bypass for pushes only, and in mode
+`always` the merge button stays blocked unless the admin chooses to bypass. The user knows
+which pull request merges next, so only that one is updated, and an idle session has nothing
+that tells it `main` moved. The merge commit "Update branch" adds disappears in the squash.
+Rejected: a merge queue (GitHub offers it only to repositories owned by an organization);
+the issue's session rebasing every open pull request after each merge (nothing starts it, and
+CI would rerun on branches not merged yet); an Action that updates every open pull request
+(code to keep, CI runs for nothing); bypass mode `exempt` (it would unblock the merge button
+silently).
+Costs: each merge but the first in a row waits for one more `check` run. A branch updated on
+GitHub is ahead of its worktree: a session sent back to it pulls or rebases before pushing.
+`check` sees the ruleset only through `gh api`, so it is a live-only line.
+Affects: REPO-024, REPO-025, REPO-030

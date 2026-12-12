@@ -131,8 +131,10 @@ time) and that toolchain. A new Rust project starts with
   to `main` in `$HOME`. A `worktree` issue is done on its own branch in `~/wt/<branch>`; when
   you ask its session to commit, it rebases the branch on `origin/main`, runs `check`, pushes
   the branch and opens a pull request. GitHub Actions runs `check` on it (and on every push
-  to `main`); the job summary names the live-only checks it could not run. Nothing blocks
-  the merge button, so merge only a green pull request. You review and merge it (squash).
+  to `main`); the job summary names the live-only checks it could not run. GitHub merges a
+  pull request only when `check` passed on a branch up to date with `main`: after another
+  merge, click "Update branch" and wait for `check` again; if it fails, ask the issue's
+  session to fix it. You review and merge it (squash); as admin you can still push to `main`.
   Then deploy from `$HOME`: `dotfiles pull --ff-only`, `~/.config/dotfiles/check`, and
   `~/.config/dotfiles/worktree finish <branch>` (or ask Claude to finish the issue).
 - Work on several issues at once: in Claude Code, ask to start a `worktree` issue (the
