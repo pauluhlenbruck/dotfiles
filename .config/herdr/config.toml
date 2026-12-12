@@ -60,7 +60,7 @@ next_workspace = "prefix+)"
 # automatic-rename gave windows a name without prompting
 # prompt_new_tab_name = false
 
-# set -g mouse on
+# set -g mouse on (MUX-009)
 mouse_capture = true
 
 # status-right had the zoom flag followed by #h
