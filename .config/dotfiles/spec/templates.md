@@ -66,5 +66,5 @@ Prefix: `TMPL`
   `jdx/jactionlint` action with jactionlint's online rules (`online: strict`,
   `strict-exit: true`), so a finding or a skipped lookup fails the job. The action states its
   jactionlint `version`, which matches `mise.lock` (`common/check-pins.sh` compares them).
-  `scripts/check` never runs jactionlint online. (→ D-040)
+  `scripts/check` never runs jactionlint online. (→ D-040, D-041)
   Check: `cd .config/dev-templates && for f in */github/workflows/*.yml; do grep -qE '^ +uses: jdx/jactionlint@[0-9a-f]{40} # v' $f && grep -qx '          online: strict' $f && grep -qx '          strict-exit: true' $f && grep -qE '^          version: "[0-9.]+"$' $f || exit 1; done && ! grep -rn -- '--online' common/scripts */scripts | grep -v -- '--no-online'`

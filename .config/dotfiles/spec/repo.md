@@ -142,7 +142,7 @@ Prefix: `REPO`
   jactionlint's online rules on `check.yml` and the workflow templates with the job's token,
   `--online=strict` and `--strict-exit`, so a finding or a skipped lookup fails the job.
   Actions are pinned by commit SHA, and the workflow passes jactionlint with the `pedantic`
-  profile, findings of every level failing. (→ D-030, D-036, D-037, D-039, D-040)
+  profile, findings of every level failing. (→ D-030, D-036, D-037, D-039, D-040, D-041)
   Check: `w=.github/workflows/check.yml; jactionlint --no-online --profile pedantic --strict-exit $w && grep -q -- '--online=strict' $w && grep -q -- '--online-token-env=GITHUB_TOKEN' $w && grep -q -- '--strict-exit' $w && ! grep -E '^\s*-? *uses:' $w | grep -vqE '@[0-9a-f]{40} # v' && grep -qF "version: $(sed -nE 's/^min_version = "(.*)"$/\1/p' .config/mise/config.toml)" $w && grep -q -- '--locked' $w`
 - **REPO-030** `pauluhlenbruck/dotfiles` has one active ruleset, `main`, on the default branch.
   It requires a pull request merged by squash only and the status check `check` from GitHub
