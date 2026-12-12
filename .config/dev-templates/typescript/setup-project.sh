@@ -32,7 +32,7 @@ pnpm add -D typescript@7 oxlint oxlint-tsgolint oxfmt vitest
 copy_if_missing "${typescript}/oxlintrc.json" .oxlintrc.json
 copy_if_missing "${typescript}/oxfmtrc.json" .oxfmtrc.json
 copy_if_missing "${typescript}/tsconfig.json" tsconfig.json
-pnpm exec oxfmt package.json # pnpm init/add write keys in an order oxfmt --check rejects
+node_modules/.bin/oxfmt package.json # pnpm init/add write keys in an order oxfmt --check rejects
 
 copy_if_missing "${typescript}/github/workflows/typescript.yml" .github/workflows/typescript.yml
 
