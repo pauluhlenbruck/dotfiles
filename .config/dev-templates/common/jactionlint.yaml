@@ -1,0 +1,14 @@
+# jactionlint config (D-048). setup-project.sh copies it to .github/jactionlint.yaml; the
+# dotfiles' own .github/jactionlint.yaml links here.
+# An action is pinned only to a release at least 7 days old: CI's online jactionlint run fails
+# a younger pin (action-release-cooldown), and `jactionlint update` picks only such releases,
+# pinned by commit SHA with the version in a comment. A pin that must be younger (a security
+# fix) carries `# jactionlint ignore=action-release-cooldown` on its `uses:` line, with the
+# reason in a comment line above it; once the release has aged, CI reports the comment as
+# unused (unused-ignore) until it is removed.
+rules:
+  action-release-cooldown:
+    days: 7
+update:
+  cooldown-days: 7
+  freeze: true

@@ -689,3 +689,31 @@ Costs: the review and the `try` worktree are not checked mechanically; the check
 so in the shallow CI clone it sees only the merge commit and enforces nothing; one issue and
 pull request per update.
 Affects: NVIM-011
+
+## D-048 · 2026-12-12 · Actions are pinned only to releases at least 7 days old
+The dotfiles' CI and the workflow templates' `check` job add `action-release-cooldown` and
+`unused-ignore` to the `--select` of their online jactionlint run. One config file,
+`dev-templates/common/jactionlint.yaml`, sets the cooldown to 7 days for the rule and for
+`jactionlint update` (`update.cooldown-days`, `update.freeze`). Projects get a copy as
+`.github/jactionlint.yaml`; the dotfiles' `.github/jactionlint.yaml` links to it, so both use
+the same policy. Actions are updated with `jactionlint update --apply`, which picks only releases
+past the cooldown. The exception is a `# jactionlint ignore=action-release-cooldown` comment on
+the one `uses:` line, with the reason in the comment line above. Pins that were younger than the
+cooldown when this was introduced were moved back to the newest release past it (mise-action
+v5.5.0, install-action v2.90.14).
+Why: a compromised action release is usually found and pulled within days, and a SHA pin
+does not help when the pinned commit is the compromised one. 7 days is jactionlint's default
+and long enough for that. The config file states the number instead of relying on the default
+that `--select` alone falls back to, and `update` reads the same number, so updating cannot pick
+a release that CI then fails. `unused-ignore` in the online run reports an exception once its
+release has aged; offline runs leave it alone, because the rule did not run there.
+Rejected: `--select` with the built-in default (the number would be implicit, and `update`
+would need `--min-age` on every call); no exceptions (a security fix would wait a week);
+waiting out the young pins instead of moving them back (this change's CI would fail for five
+days).
+Costs: an action update reaches CI a week later; a project created from the templates must keep
+`.github/jactionlint.yaml`, or the rule falls back to jactionlint's default. The
+`jdx/jactionlint` action's `version` follows `mise.lock` (TMPL-019), which holds only releases
+at least 7 days old (D-043), so it passes this cooldown too.
+Supersedes D-040 in part: its rejection of `action-release-cooldown`.
+Affects: REPO-029, REPO-033, TMPL-019, TMPL-022

@@ -160,3 +160,10 @@ Prefix: `REPO`
 - **REPO-032** Every jactionlint call in a `Check:` line passes `--no-online`: `check` never
   queries the GitHub API for jactionlint and needs no token for it. (→ D-040)
   Check: `! grep -hE '^ *Check( \(live\))?: ' .config/dotfiles/spec/*.md | grep -oE 'jactionlin[t] [^;&|]*' | grep -v -- '--no-online'`
+- **REPO-033** Every action that `.github/workflows/check.yml` and the workflow templates pin is
+  a release at least 7 days old, unless its `uses:` line carries
+  `# jactionlint ignore=action-release-cooldown` and the comment line above it gives the
+  reason. `.github/jactionlint.yaml` is a symlink to
+  `.config/dev-templates/common/jactionlint.yaml` (TMPL-022), and the online jactionlint step
+  of `check.yml` (REPO-029) selects `action-release-cooldown` and `unused-ignore`. (→ D-048)
+  Check: `w=.github/workflows/check.yml; test "$(readlink .github/jactionlint.yaml)" = ../.config/dev-templates/common/jactionlint.yaml && grep -qE -- '--select=([a-z-]+,)*action-release-cooldown(,|$)' $w && grep -qE -- '--select=([a-z-]+,)*unused-ignore(,|$)' $w`
