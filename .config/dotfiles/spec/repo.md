@@ -124,9 +124,12 @@ Prefix: `REPO`
   the branch from `main` if it does not exist, and reuses a worktree already there; it has
   mise ignore the worktree's `.config/mise/config.toml`; it opens the herdr workspace
   `DEV-N <title>` for the worktree, under a parent workspace `dotfiles` on `~/.dotfiles`,
-  creating that one if missing; in the workspace's `.config` it starts Claude Code as the
-  herdr agent `dev-N` with the task `Work on DEV-N with the dotfiles-change skill.`, unless
-  that agent runs already. `worktree finish <branch>` refuses unless the branch's pull request
+  creating that one if missing, and reuses a workspace already open for the worktree; in the
+  workspace's `.config` it starts Claude Code as the herdr agent `dev-N` with the task
+  `Work on DEV-N with the dotfiles-change skill.`, unless that agent runs already. A Claude
+  Code agent that herdr detects in that workspace's `.config`, or in the started pane after
+  `agent start` fails (e.g. times out), counts as running: `start` names it `dev-N`, reports
+  it and exits 0. `worktree finish <branch>` refuses unless the branch's pull request
   is merged (`--force` skips that and drops uncommitted changes), then closes the herdr
   workspace, removes the mise ignore, the worktree, the local branch, a remote branch still on
   `origin`, and empty folders under `~/wt`. Usage errors exit 2. (→ D-026)
