@@ -30,3 +30,10 @@ Prefix: `NVIM`
   file's formatter (ruff `line-length`, rustfmt `max_width`, oxfmt `printWidth`, stylua
   `column_width`). A formatter config that sets no limit gives one warning line and no colour
   column; other filetypes have none. (→ D-034)
+- **NVIM-010** Inside tmux, over SSH or in herdr, pasting the `+` register reads tmux's current
+  buffer when Neovim runs in tmux and either over SSH or without a Wayland clipboard; otherwise
+  `+` reads the Wayland clipboard and `*` its primary selection. When no clipboard is readable or
+  the read fails, a paste returns this Neovim's last copy to that register. In tmux, copying an
+  empty `+` register keeps tmux's buffers, and `+` reads empty until tmux has a new buffer.
+  `vim.g.remote_clipboard_osc52 = false` turns off reading and writing tmux's buffer.
+  Check: `d=$(mktemp -d); trap 'tmux -S "$d/s" kill-server 2>/dev/null; rm -rf "$d"' EXIT; t() { tmux -S "$d/s" -f /dev/null "$@"; }; r() { TMUX="$d/s,1,0" WAYLAND_DISPLAY= SSH_TTY= SSH_CONNECTION= HERDR_PANE_ID= nvim --clean --headless --cmd 'set rtp^=.config/nvim' -c 'lua require("remote_clipboard").setup()' -c "$1" +qa 2>&1; }; g='lua io.write(vim.fn.getreg("+"))'; t new-session -d && t set-buffer one && a=$(r "$g") && r 'call setreg("+", "")' && b=$(r "$g") && c=$(t show-buffer) && t set-buffer two && e=$(r "$g") && test "$a/$b/$c/$e" = one//one/two`
