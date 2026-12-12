@@ -21,6 +21,14 @@ Without one, stop and ask the user to connect it. Never skip this step silently.
 2. If one covers the task, name it (`DEV-N` and its title) and stop here. If one covers it
    only in part, say so and ask whether to work under it or propose a new one.
 3. Done or cancelled issues are not reused, but name a closely related one in the proposal.
+4. Blocking: from the same list, find the open issues the new one has to wait for or that
+   have to wait for it (AGENT-009, D-044). One issue blocks another when:
+   - the other needs its result, or
+   - both change the same spec rule or the same part of a file, so working them in parallel
+     would conflict.
+
+   Sharing a spec file is not enough on its own. Read an issue's body (`get_issue`) when its
+   title does not say which rules or files it changes.
 
 ## 2. Labels
 
@@ -44,6 +52,8 @@ Show the user the proposal before creating anything:
 - **Title:** short, imperative, e.g. `Add a skill for proposing dotfiles issues`.
 - **Labels:** from step 2, each with the spec file or rule that brings it in, and the lane
   with the paths that decided it.
+- **Blocked by** / **Blocks:** the issues from step 1.4, each with the reason (the result it
+  needs, or the shared rule or part of a file). Say `none` when there are none.
 - **Body:** for people. Short sentences, one term per concept: what is wrong or missing and
   what done looks like. Agent detail (files, rule IDs, plan, open questions) goes in a
   collapsible section at the end:
@@ -63,5 +73,5 @@ End the message with the question on its own, e.g. "Create this issue in Linear 
 ## 4. Creation
 
 Only after the user agrees: create it with `save_issue` (team `DEV`, the labels, the body as
-shown, with real newlines). Report the identifier and URL. Work on the dotfiles then names
-that issue, and its commits carry `Closes DEV-N` or `Part of DEV-N` (REPO-020).
+shown, with real newlines, and the links the user agreed to as `blockedBy` and `blocks`).
+Report the identifier and URL. Work on the dotfiles then names that issue, and its commits carry `Closes DEV-N` or `Part of DEV-N` (REPO-020).

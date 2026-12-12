@@ -46,11 +46,13 @@ Prefix: `AGENT`
   `dotfiles` issue that covers it; it labels a new one `dotfiles` plus the lowercase Prefix of
   each spec file it concerns and reports such a label missing in `DEV` as drift; it gives it
   exactly one `lane` label by REPO-022, which the user may override; it writes a
-  short body for people with agent detail in a collapsible "Agent notes" section; it creates
-  the issue only after the user agrees; without a Linear connection it stops and asks.
-  `~/.config/AGENTS.md`, `dotfiles-change` and `dotfiles-drift` point to it for these steps.
-  (→ D-019, D-020)
-  Check: `grep -q 'REPO-022' .config/agents/skills/dotfiles-issue/SKILL.md && for f in .config/AGENTS.md .config/agents/skills/dotfiles-change/SKILL.md .config/agents/skills/dotfiles-drift/SKILL.md; do grep -q 'dotfiles-issue' "$f" || exit 1; done`
+  short body for people with agent detail in a collapsible "Agent notes" section; it proposes
+  a blocking link, in the right direction, with each open `dotfiles` issue when one of the two
+  needs the other's result or both change the same spec rule or part of a file (a shared spec
+  file alone is no reason); it creates the issue and its links only after the user agrees;
+  without a Linear connection it stops and asks. `~/.config/AGENTS.md`, `dotfiles-change` and
+  `dotfiles-drift` point to it for these steps. (→ D-019, D-020, D-044)
+  Check: `f=.config/agents/skills/dotfiles-issue/SKILL.md; grep -q 'REPO-022' $f && grep -q 'blockedBy' $f && for f in .config/AGENTS.md .config/agents/skills/dotfiles-change/SKILL.md .config/agents/skills/dotfiles-drift/SKILL.md; do grep -q 'dotfiles-issue' "$f" || exit 1; done`
 - **AGENT-010** An agent never sets a `dotfiles` issue to Done or Canceled. An issue becomes
   Done only through its closing commit or merged pull request (`Closes DEV-N`, REPO-020,
   REPO-024, REPO-027), or by the user. An agent MAY set an issue to In Progress when it starts
@@ -66,11 +68,13 @@ Prefix: `AGENT`
   Check: `grep -q '## Outcome' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'AGENT-011' .config/AGENTS.md`
 - **AGENT-012** The `dotfiles-worktree` skill starts and finishes a `worktree` issue: it reads
   the issue's `gitBranchName`, title and labels from Linear; it refuses, saying why, unless
-  the issue has exactly one `lane` label and that label is `worktree`; it runs
+  the issue has exactly one `lane` label and that label is `worktree`, and while an issue
+  that blocks it is neither Done nor Canceled, naming that issue; it runs
   `~/.config/dotfiles/worktree start` with them, and after the issue's pull request merges,
   `worktree finish`. It never answers a dialog in the started session for the user.
-  `~/.config/AGENTS.md` points to it. Without a Linear connection it stops and asks. (→ D-026)
-  Check: `f=.config/agents/skills/dotfiles-worktree/SKILL.md; grep -q 'worktree start' $f && grep -q 'worktree finish' $f && grep -q 'lane' $f && grep -q 'dotfiles-worktree' .config/AGENTS.md`
+  `~/.config/AGENTS.md` points to it. Without a Linear connection it stops and asks.
+  (→ D-026, D-044)
+  Check: `f=.config/agents/skills/dotfiles-worktree/SKILL.md; grep -q 'worktree start' $f && grep -q 'worktree finish' $f && grep -q 'lane' $f && grep -q 'blockedBy' $f && grep -q 'dotfiles-worktree' .config/AGENTS.md`
 - **AGENT-013** In a `worktree` issue's worktree, an agent uses that checkout's own `git`, not
   the `dotfiles` alias, stages by explicit path and commits only on the issue's branch. The
   user's request to commit there also covers rebasing the branch on `origin/main`, running the

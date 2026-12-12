@@ -17,12 +17,15 @@ user to connect it. Never skip this step silently.
 
 ## 1. Start
 
-1. Get the issue with `get_issue` (e.g. `DEV-12`): `gitBranchName`, `title`, `labels`,
-   `status`.
+1. Get the issue with `get_issue` and `includeRelations` (e.g. `DEV-12`): `gitBranchName`,
+   `title`, `labels`, `status`, and `relations.blockedBy`.
 2. Refuse, saying why, unless the issue is open and has exactly one label of the group
    `lane` (`live`, `worktree`, `fresh-machine`) and that label is `worktree`. A `live` or
    `fresh-machine` issue is done in `$HOME`, one at a time, with `dotfiles-change`; a missing
    or second lane label is drift (REPO-019): offer to fix it through `dotfiles-issue`.
+   Refuse too while an issue in `blockedBy` is neither Done nor Canceled (check its status
+   with `get_issue`): name it (`DEV-N`, title, status) and say the issue waits for it
+   (AGENT-012, D-044).
 3. Run `~/.config/dotfiles/worktree start DEV-N '<gitBranchName>' '<title>'`. It needs a
    running herdr session; if it says none answers, ask the user to start herdr.
 4. Report what it printed: the worktree path, the workspace and the agent `dev-N`.

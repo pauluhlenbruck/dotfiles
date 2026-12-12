@@ -141,7 +141,9 @@ time) and that toolchain. A new Rust project starts with
   `~/.config/dotfiles/worktree finish <branch>` (or ask Claude to finish the issue).
 - Work on several issues at once: in Claude Code, ask to start a `worktree` issue (the
   `dotfiles-worktree` skill), or run `~/.config/dotfiles/worktree start DEV-N <branch> [<title>]`
-  with Linear's branch name. It checks the branch out at `~/wt/<branch>`, opens a herdr
+  with Linear's branch name. The skill refuses an issue while one that blocks it in Linear is
+  still open, and `dotfiles-issue` proposes those links when it proposes an issue; the script
+  does not look at them. It checks the branch out at `~/wt/<branch>`, opens a herdr
   workspace `DEV-N <title>` (under a workspace `dotfiles` on `~/.dotfiles`) and starts Claude
   Code there on the issue. The first time, Claude asks whether to trust the worktrees of
   `~/.dotfiles`; answer it in that workspace. herdr must be running. After the pull request

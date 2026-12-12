@@ -626,3 +626,20 @@ tool).
 Costs: every upgrade arrives a week late, a fix too unless it is pinned. `mise lock` keeps
 existing entries, so turning the cooldown on downgrades nothing already locked.
 Affects: MISE-003, MISE-005, MISE-014
+
+## D-044 · 2026-12-12 · Dotfiles issues mark which block which
+One `dotfiles` issue blocks another when the other needs its result, or when both change the
+same spec rule or the same part of a file, so working them in parallel would conflict. Sharing
+a spec file is not enough. `dotfiles-issue` proposes such links along with a new issue, against
+the open `dotfiles` issues, and creates them in Linear (`blockedBy`, `blocks`) only after the
+user agrees. `dotfiles-worktree` refuses to start an issue while one that blocks it is neither
+Done nor Canceled.
+Why: worktree issues run in parallel; two that touch the same rule conflict at the rebase, and
+one that needs another's result starts on the wrong base. DEV-50 had to be marked blocked by
+DEV-49 by hand. Linear's own relation is what people already see, so no second record is kept.
+Rejected: blocking on a shared spec file (most issues share `agents.md` or `repo.md`, which
+would serialize nearly everything); a check in the `worktree` script (it does not talk to
+Linear).
+Costs: the links are only as good as the proposal; issues created before this rule, or edited
+later, may lack them. `live` issues are worked one at a time in `$HOME` and are not refused.
+Affects: AGENT-009, AGENT-012
