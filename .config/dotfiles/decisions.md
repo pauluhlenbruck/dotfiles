@@ -471,7 +471,7 @@ Rejected: the `default` profile in the same change (the tool swap and new requir
 commit); `pedantic` (style rules such as `require-shell` and `require-expression-wrapping` that
 the spec doesn't ask for, 53 findings).
 Costs: the security rules of `default` don't run until a later change adopts them.
-Superseded in part by D-037 (the rejection of `pedantic`).
+Superseded in part by D-037 (the rejection of `pedantic`) and D-039 (the `correctness` profile).
 Affects: TMPL-010, REPO-029
 
 ## D-037 · 2026-12-12 · Every linter runs at its strictest; exceptions are explicit
@@ -506,3 +506,31 @@ its own, so a project would be checked differently here than in CI (D-003).
 Rejected: `-o all` in each command (the exceptions would be repeated in every command, their
 reasons in a decision instead of next to them); `~/.shellcheckrc`.
 Affects: REPO-031, SHELL-010, REPO-014, TMPL-011, TMPL-018
+
+## D-039 · 2026-12-12 · Workflows pass jactionlint's `pedantic` profile with `--strict-exit`
+TMPL-010 and REPO-029 run `jactionlint --profile pedantic --strict-exit`, as D-037 requires.
+The workflows meet it this way:
+- `defaults.run.shell: bash` in every workflow: GitHub then runs `bash -eo pipefail`, so a
+  failing command before a pipe fails the step (`cargo metadata | jq` in the Rust template hid
+  one).
+- Every `if:` is wrapped in `${{ }}`. Every job's `name:` is its ID: the name is the status
+  check that rulesets require (`check` in REPO-030), so another name would break them.
+- Jobs run on `ubuntu-26.04`, the image `ubuntu-latest` already pointed to. jactionlint's
+  `deprecated-runner-label` reports the label once GitHub announces its retirement, so a
+  `mise up` that brings a newer jactionlint makes `check` fail before the image goes away.
+- `timeout-minutes`: 10 for the dotfiles' `check` (it takes under a minute), 30 for the
+  templates' `check` and `msrv`, 10 for `advisories`. GitHub's default of 360 minutes lets a
+  hung job burn six hours; these values are many times a normal run, so they stop only hung
+  jobs. A project whose check grows raises its own copy.
+Off, with reasons: the four `opt-in` rules (`forbidden-uses`, `required-actions`,
+`unreachable-required-check`, `timeout-too-long`) check against lists or limits a config file
+sets; they have nothing to check without one, and a `timeout-too-long` limit would repeat the
+timeouts above. The `online` rules need network and a GitHub token, which `check` does not
+assume; running them in CI only is its own change.
+Supersedes D-036 in part: its `correctness` profile.
+Why: `--strict-exit` is what makes warn- and info-level findings fail; without it `pedantic`
+would only print them.
+Rejected: ignore comments for the findings (each is fixed instead); pinning `ubuntu-24.04`
+(the issue's suggestion: it would move CI to an older image than it ran on).
+Costs: the runner image is upgraded by hand; every project copies the timeouts.
+Affects: TMPL-010, REPO-029

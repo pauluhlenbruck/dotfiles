@@ -31,8 +31,9 @@ Prefix: `TMPL`
 - **TMPL-009** Each language has a CI workflow template that runs `scripts/check`, with actions
   pinned by commit SHA and tools by exact version.
   Check: `cd .config/dev-templates && for l in python rust typescript; do ls $l/github/workflows/*.yml >/dev/null 2>&1 || { echo "no workflow: $l"; exit 1; }; done`
-- **TMPL-010** Workflow templates pass jactionlint with the `correctness` profile. (→ D-036)
-  Check: `jactionlint --profile correctness .config/dev-templates/*/github/workflows/*.yml`
+- **TMPL-010** Workflow templates pass jactionlint with the `pedantic` profile, and findings of
+  every level fail. (→ D-036, D-037, D-039)
+  Check: `jactionlint --profile pedantic --strict-exit .config/dev-templates/*/github/workflows/*.yml`
 - **TMPL-011** Shell scripts follow the Google Shell Style Guide.
   Check: `cd .config/dev-templates && f="common/scripts/* common/setup-lib.sh */scripts/* */claude/hooks/* */*.sh"; shellcheck --rcfile common/shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
 - **TMPL-012** uv is the only tool that installs and runs Python for a project: the version
