@@ -139,8 +139,9 @@ Prefix: `REPO`
   tools the `Check:` lines need from the checkout's `mise.lock` (`--locked`), with mise itself
   at the `min_version` of `.config/mise/config.toml`. The job fails unless `check` exits 0 or
   3; its summary names every rule whose line printed `live`. Actions are pinned by commit SHA,
-  and the workflow passes jactionlint with the `correctness` profile. (→ D-030, D-036)
-  Check: `w=.github/workflows/check.yml; jactionlint --profile correctness $w && ! grep -E '^\s*-? *uses:' $w | grep -vqE '@[0-9a-f]{40} # v' && grep -qF "version: $(sed -nE 's/^min_version = "(.*)"$/\1/p' .config/mise/config.toml)" $w && grep -q -- '--locked' $w`
+  and the workflow passes jactionlint with the `pedantic` profile, findings of every level
+  failing. (→ D-030, D-036, D-037, D-039)
+  Check: `w=.github/workflows/check.yml; jactionlint --profile pedantic --strict-exit $w && ! grep -E '^\s*-? *uses:' $w | grep -vqE '@[0-9a-f]{40} # v' && grep -qF "version: $(sed -nE 's/^min_version = "(.*)"$/\1/p' .config/mise/config.toml)" $w && grep -q -- '--locked' $w`
 - **REPO-030** `pauluhlenbruck/dotfiles` has one active ruleset, `main`, on the default branch.
   It requires a pull request merged by squash only and the status check `check` from GitHub
   Actions, passing on a branch up to date with `main`. Its one bypass actor is the Repository
