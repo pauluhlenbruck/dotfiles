@@ -172,7 +172,7 @@ Prefix: `REPO`
   `curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh`.
   It is POSIX sh, asks nothing but `sudo`'s password, and exits non-zero with a message on any
   failure. In order, it:
-  installs the packages MISE-001 names with `apt` (`ID` or `ID_LIKE` in `/etc/os-release` names
+  installs MISE-001's packages with `apt` (`ID` or `ID_LIKE` in `/etc/os-release` names
   `debian` or `ubuntu`) or `pacman` (`arch`), only when one is missing, through `sudo` unless it
   runs as root; on any other system it stops and names the supported ones;
   clones `$DOTFILES_REPO` (default `https://github.com/pauluhlenbruck/dotfiles.git`) bare into
