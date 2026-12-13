@@ -4,7 +4,8 @@ What the dotfiles must be. The tracked files are what is; these rules are what s
 `~/.config/dotfiles/check` (the mechanical gate) and the `dotfiles-drift` agent skill (the full
 review) compare the two.
 Reasons live in [`../decisions.md`](../decisions.md); usage lives in
-[`~/.github/README.md`](../../../.github/README.md).
+[`../manual.md`](../manual.md), with [`~/.github/README.md`](../../../.github/README.md) as the
+front page.
 
 ## Index
 

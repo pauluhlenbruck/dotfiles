@@ -837,6 +837,8 @@ Updated 2026-12-13: the reader was first someone who installs from a fork, owner
 so the install command needed the reader's GitHub account filled in. The owner is the one who
 installs, on every new machine, so the command now runs as it is (the install script defaults
 to the owner's repository), and forking is a short note.
+Narrowed 2026-12-13 by D-061: the README is only the front page now; using the dotfiles is
+described in `~/.config/dotfiles/manual.md`.
 Affects: REPO-007, REPO-036
 
 ## D-055 · 2026-12-13 · The fresh install also sets up Rust from rust-toolchain.toml
@@ -950,3 +952,20 @@ Costs: raising the pinned version means a new hash, taken from the release asset
 with the digest GitHub lists for it. The checked-out copy runs the package check a second
 time.
 Affects: REPO-034, REPO-035
+
+## D-061 · 2026-12-13 · The README is a front page; usage is in a user manual
+`~/.github/README.md` holds a short summary, the supported systems, the install command and
+links to the other documents, in at most 60 lines. Everything else about using the dotfiles
+(the approach, what the install script does, the steps after installing, everyday use,
+upgrading, adapting them, how they fit together, known limitations) is in
+`~/.config/dotfiles/manual.md`, next to `maintaining.md`.
+Why: D-054 moved the maintenance workflow out, but the README was still the whole user manual:
+a visitor scrolled through install details, upgrading and adapting to learn what the repo is
+and whether it runs on their system. A front page answers that at a glance; the manual is read
+once the dotfiles are installed. The line cap keeps usage from creeping back into the front
+page, and a link check catches links a later move breaks.
+Rejected: the manual in `.github/` (REPO-006 keeps documentation other than the README under
+`~/.config/dotfiles/`, next to what it describes, D-011); a GitHub wiki (not versioned with the
+files, and outside `check`).
+Costs: one more document to keep current; past installing, a reader follows a link.
+Affects: REPO-007, REPO-036

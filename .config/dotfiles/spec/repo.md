@@ -31,11 +31,12 @@ Prefix: `REPO`
   files that only import them, and skill `SKILL.md` files. (→ D-011)
   Check: `! $DOTFILES_GIT ls-files '*.md' | grep -vE '^\.github/README\.md$|^\.config/dotfiles/|(^|/)(AGENTS|CLAUDE|SKILL)\.md$'`
 - **REPO-007** Rules live in `~/.config/dotfiles/spec/`, reasons in
-  `~/.config/dotfiles/decisions.md`, usage in `~/.github/README.md`, the maintenance workflow
-  in `~/.config/dotfiles/maintaining.md` (REPO-036), a visual overview in
-  `~/.config/dotfiles/diagrams/`, open work in Linear (REPO-019). The README and
-  `maintaining.md` describe in plain words and do not restate spec rules. Where a diagram and
-  the spec disagree, the spec holds. (→ D-007, D-011, D-014, D-017, D-054)
+  `~/.config/dotfiles/decisions.md`, usage in `~/.config/dotfiles/manual.md` with
+  `~/.github/README.md` as the front page (REPO-036), the maintenance workflow in
+  `~/.config/dotfiles/maintaining.md`, a visual overview in `~/.config/dotfiles/diagrams/`, open
+  work in Linear (REPO-019). The README, the manual and `maintaining.md` describe in plain words
+  and do not restate spec rules. Where a diagram and the spec disagree, the spec holds.
+  (→ D-007, D-011, D-014, D-017, D-054, D-061)
 - **REPO-008** Every tracked file falls in exactly one spec Scope; every Scope glob matches at
   least one tracked file.
 - **REPO-009** Rule IDs are unique across the spec and use their file's Prefix; decision IDs
@@ -226,14 +227,19 @@ Prefix: `REPO`
   check of REPO-030.
   (→ D-051, D-055, D-056, D-060)
   Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && grep -qF '| sudo sh' $w && grep -qF 'without sudo' $w && for t in pull_request push schedule workflow_dispatch; do grep -q "^  $t:" $w || exit 1; done && grep -qF "'ubuntu:26.04'" $w && grep -qF "'archlinux:latest'" $w && grep -q 'MISE_GITHUB_TOKEN: \${{ github.token }}' $w && grep -qF 'cp ~/.config/dev-templates/rust/rust-toolchain.toml .' $w && grep -qF '> .node-version' $w && grep -q 'packageManager.*pnpm@' $w && grep -qF '.github/workflows/fresh.yml' .github/workflows/check.yml && ! grep -qE '^\s*-? *uses:' $w && for s in $(sed -nE "s/^ *system: \[(.*)\].*/\1/p" $w | tr -d "' " | tr , ' '); do grep -qF "{\"context\": \"install ($s)\", \"integration_id\": 15368}" .config/dotfiles/spec/repo.md || exit 1; done`
-- **REPO-036** `~/.github/README.md` is written for the owner, who installs and uses the
-  dotfiles on a new or existing machine: what they are and the approach behind them,
-  installing them, everyday use, adapting them, and known limitations. Its install command
-  runs without editing. Someone who wants to use the dotfiles for their own config gets a short
-  note on forking. How the owner maintains them (issues, lanes,
-  worktrees, pull requests, the `commit-msg` hook, agent skills) is in
-  `~/.config/dotfiles/maintaining.md`, which the README links. (→ D-054)
-  Check: `! grep -qE 'DEV-|\blanes?\b|worktree|Linear' .github/README.md && grep -qF '](../.config/dotfiles/maintaining.md)' .github/README.md && test -f .config/dotfiles/maintaining.md`
+- **REPO-036** `~/.github/README.md` is the repository's front page, written for the owner, in
+  at most 60 lines: a short summary of the dotfiles, the supported systems (for each, whether
+  the install script supports it, CI tests it and it is in daily use), the install command,
+  which runs without editing, a link to the manual's `## After installing` section, and links
+  to the other documents. `~/.config/dotfiles/manual.md` is the user manual: the approach
+  behind the dotfiles, what the install script does, a short note on forking for someone who
+  wants to use them for their own config, the steps after installing, everyday use,
+  upgrading, adapting them, how they fit together, and known limitations. How the owner
+  maintains them (issues, lanes, worktrees, pull requests, the `commit-msg` hook, agent skills)
+  is in `~/.config/dotfiles/maintaining.md`. The README links the manual and `maintaining.md`;
+  every relative link in the three documents names a path in the checkout. (→ D-054, D-061)
+  Check: `r=.github/README.md; m=.config/dotfiles/manual.md; test -f $m && test -f .config/dotfiles/maintaining.md && test "$(wc -l <$r)" -le 60 && ! grep -qE 'DEV-|\blanes?\b|worktree|Linear' $r $m && grep -qF '](../.config/dotfiles/maintaining.md)' $r && grep -qF '](../.config/dotfiles/manual.md#after-installing)' $r && grep -qx '## After installing' $m`
+  Check: `for f in .github/README.md .config/dotfiles/manual.md .config/dotfiles/maintaining.md; do for l in $(grep -oE '\]\([^)#]+' "$f" | cut -c3- | grep -vE '^[a-z]+:'); do test -e "$(dirname "$f")/$l" || { echo "$f: broken link $l"; exit 1; }; done; done`
 - **REPO-037** The `pre-commit` hook in `~/.config/dotfiles/hooks/` runs gitleaks on the staged
   changes with redacted output and rejects the commit when it finds a secret. A missing
   gitleaks exits non-zero with a message naming the command to run. The user MAY skip it with

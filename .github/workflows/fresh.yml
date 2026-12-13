@@ -1,7 +1,7 @@
 # Tests .config/dotfiles/install on clean systems (REPO-035, REPO-034): one container job per
 # image in the matrix; add a system with one more entry. Each job does what a user does: it
 # brings only curl and sudo, and as a user with sudo pipes the install script of the commit
-# under test to sh, then sets a git identity as the README says and runs check in $HOME. Before
+# under test to sh, then sets a git identity as the manual says and runs check in $HOME. Before
 # that, it checks that the script refuses to run through sudo (REPO-034, D-060).
 # Last, it sets up Rust as a Rust repository does (MISE-010, D-055), and Node and pnpm as a
 # TypeScript repository does; neither may change the global mise.lock (MISE-016, D-056).
