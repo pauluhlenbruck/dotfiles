@@ -1,0 +1,35 @@
+*dot_05.txt*  Upgrading
+
+                              DOTFILES MANUAL
+
+Upgrading                                              *dotfiles-upgrading*
+
+What					How ~
+Base system packages (git, curl, a C	The system package manager
+toolchain; the full list per package
+manager is in `.config/dotfiles/install`)
+Optional system tools (MISE-015),	The system package manager, on
+e.g. Podman				machines that use them
+mise					Updates itself, or `mise self-update`
+Every other user-level tool		`mise up`, then commit `mise.lock`
+rustup					Updates itself during toolchain
+					installs, or `rustup self update`
+A project's Python or Rust toolchain	Edit its pin (`.python-version`,
+					`rust-toolchain.toml`)
+A project's dependencies and dev tools	Its package manager, e.g.
+					`uv lock --upgrade`
+
+`mise up` picks only releases at least 7 days old. The full upgrade steps
+(lockfile platforms, CI pins, diagrams) are in "Upgrades" in
+~/.config/dotfiles/maintaining.md.
+
+- Hold a tool back (e.g. when a neovim release would need config changes
+  first): give it an exact version in `~/.config/mise/config.toml`, ending the
+  line with `# pin: <reason>`.
+- Need a younger release (e.g. a security fix): pin that exact version the
+  same way, with the reason, and put the tool back to `"latest"` once the
+  release is 7 days old.
+
+Next: |dot_06.txt|  Contents: |dotfiles|
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

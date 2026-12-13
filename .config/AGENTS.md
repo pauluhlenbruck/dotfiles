@@ -16,7 +16,7 @@
 - Code (the tracked files): what is.
 - `~/.config/dotfiles/spec/`: what should be. Numbered rules (`PREFIX-NNN`), no rationale; `spec/README.md` has the format and the index of scopes.
 - `~/.config/dotfiles/decisions.md`: why. Read it only when a rule links `(→ D-NNN)` or when asked why.
-- `~/.github/README.md`: the front page (summary, supported systems, install command, links). `~/.config/dotfiles/manual.md`: how to use. Both user-facing only; never copy spec rules into them.
+- `~/.github/README.md`: the front page (summary, supported systems, install command, links). `~/.config/dotfiles/doc/` (`:help dotfiles`, the chapters `dot_*.txt`): how to use. Both user-facing only; never copy spec rules into them.
 - `~/.config/dotfiles/maintaining.md`: how to maintain (issues, lanes, worktrees, pull requests, upgrades). Never copy spec rules into it either (REPO-036).
 - `~/.config/dotfiles/diagrams/`: how it fits together, for people. D2 sources (`*.d2`) with their rendered SVGs; edit a source, then run `diagrams/render` (REPO-015). Where a diagram and the spec disagree, the spec holds.
 - Linear, team `DEV`, label `dotfiles`: what is still to do (REPO-019). Never in a tracked file.
@@ -36,7 +36,7 @@
 - Spec rules are present tense, testable, and free of rationale. Rationale goes to `decisions.md` and is linked from the rule. Rule and decision IDs are never renumbered or reused once on `main`; a branch renumbers its own clashing IDs before the merge (REPO-025).
 - Commit messages name the rule IDs they implement or change, e.g. `bash: lazy-load completion (SHELL-011)`.
 - Every commit message has a line `Closes DEV-N` (finishes the issue) or `Part of DEV-N` (advances it) (REPO-020); the `commit-msg` hook rejects it otherwise (REPO-021). Never bypass the hook with `--no-verify`: that escape is the user's.
-- Update `~/.config/dotfiles/manual.md` when user-facing usage changes (the README too when the summary, the supported systems or the install command change), and `~/.config/dotfiles/maintaining.md` when the maintenance workflow changes (REPO-036).
+- Update the user manual, `~/.config/dotfiles/doc/dot_*.txt`, when user-facing usage changes (the README too when the summary, the supported systems or the install command change), and `~/.config/dotfiles/maintaining.md` when the maintenance workflow changes (REPO-036).
 
 ### Checks
 - Before changing, staging or committing tracked dotfiles, use the `dotfiles-change` skill: it has the steps (spec first, checks, slow checks, staging, commit).

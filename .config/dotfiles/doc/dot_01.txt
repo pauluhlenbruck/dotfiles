@@ -1,0 +1,27 @@
+*dot_01.txt*  The approach
+
+                              DOTFILES MANUAL
+
+The approach                                            *dotfiles-approach*
+
+- Tracked in place. A bare git repo at `~/.dotfiles` tracks the files at their
+  real paths in `$HOME`. There is no symlink farm and no install step after
+  the checkout: `dotfiles` works like `git`.
+- An allowlist, not an ignore list. Everything in `$HOME` is ignored until the
+  allowlist opens it, so nothing is tracked by accident.
+- One tree for every machine. Tracked files are the same everywhere; what is
+  true of one machine only stays in untracked `*.local` files.
+- mise installs the tools. Every user-level tool comes from mise at its latest
+  release that is at least 7 days old, and a lockfile keeps every machine on
+  the same versions. The system package manager only provides what mise needs
+  to run.
+- Projects stand alone. Each project pins its own toolchain, dependencies and
+  lint configs, so it builds without mise or `~/.config`. `dev-templates/`
+  gives a new project those files once.
+- Checked, not trusted. The intended behavior is written down as numbered
+  rules, and a `check` script tests the files against them. Linters run at
+  their strictest.
+
+Next: |dot_02.txt|  Contents: |dotfiles|
+
+ vim:tw=78:ts=8:noet:ft=help:norl:
