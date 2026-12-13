@@ -5,5 +5,6 @@ vim.g.maplocalleader = " "
 
 require("settings")
 require("remote_clipboard").setup()
+require("dotfiles_help").setup()
 require("pack")
 require("keymaps")

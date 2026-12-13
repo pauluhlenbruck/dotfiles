@@ -1,0 +1,22 @@
+*dotfiles.txt*  The dotfiles manual
+
+                    DOTFILES MANUAL - TABLE OF CONTENTS            *dotfiles*
+
+The dotfiles configure the shell, git, Neovim, the terminal multiplexers, mise
+and the coding agents, the same way on every Linux machine. This help is
+their manual. See |help.txt| for moving around in help: CTRL-] follows a
+link, CTRL-O jumps back and `gO` shows an outline.
+
+==============================================================================
+User manual                                             *dotfiles-user-manual*
+
+Installing, using, upgrading and adapting the dotfiles. Until its chapters
+move here, it is in ~/.config/dotfiles/manual.md.
+
+==============================================================================
+Maintenance guide                                       *dotfiles-maintaining*
+
+How the owner maintains the dotfiles. Until its chapters move here, it is in
+~/.config/dotfiles/maintaining.md.
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

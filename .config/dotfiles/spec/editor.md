@@ -48,3 +48,8 @@ Prefix: `NVIM`
   interpreter installed globally on `PATH`: Python's debugpy runs through
   `uv run --with debugpy` in the project's environment, and its tests through the project's
   pytest. (→ D-004)
+- **NVIM-013** Neovim appends to its runtimepath the `dotfiles` folder next to its config
+  folder, so `:help` finds the help files (REPO-038) of the checkout its config comes from. At
+  startup, when `dotfiles/doc/tags` is missing or older than the `doc` folder or a file in it,
+  Neovim regenerates it with `:helptags`; it prints nothing unless that fails. (→ D-062)
+  Check: `r=$(pwd -P); if [ "$r" = "$(cd ~ && pwd -P)" ]; then n=(nvim); else n=(.config/dotfiles/try nvim); fi; d=.config/dotfiles/doc; h() { timeout 600 "${n[@]}" --headless -c 'help dotfiles' -c 'lua io.write(vim.uv.fs_realpath(vim.fn.expand("%:p")))' +qa 2>&1; }; rm -f $d/tags && test "$(h)" = "$r/$d/dotfiles.txt" && test -f $d/tags && touch -d 2000-01-01 $d/tags && test "$(h)" = "$r/$d/dotfiles.txt" && test $d/tags -nt $d/dotfiles.txt`

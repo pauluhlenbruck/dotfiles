@@ -112,6 +112,8 @@ time) and that toolchain. A new Rust project starts with
 - After a change, run `~/.config/dotfiles/check`; `~/.config/dotfiles/check git` runs only the
   checks of one spec file. Then `dotfiles commit` and `dotfiles push`.
 - On another machine, `dotfiles pull` brings the change, and the hooks run `mise install`.
+- In Neovim, `:help dotfiles` opens the dotfiles' help, where this manual is moving chapter
+  by chapter.
 - New uv project: `mise trust` it once so mise activates its `.venv`.
 - Repository environment variables go in a `.env` the repository's own tooling loads, e.g.
   `uv run --env-file .env`.
