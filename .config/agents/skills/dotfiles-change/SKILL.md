@@ -56,9 +56,10 @@ path below means that checkout's file, and git is the checkout's own `git` (AGEN
      `~/.config/dev-templates/AGENTS.md` (setup in a throwaway project, then `scripts/check`
      there; TMPL-002, TMPL-004).
    - `nvim/` plugin, LSP or treesitter changes: `:checkhealth`.
-3. User-facing usage changed: update `~/.github/README.md`. The maintenance workflow changed
-   (issues, lanes, worktrees, pull requests, upgrade steps, skills): update
-   `~/.config/dotfiles/maintaining.md` (REPO-036).
+3. User-facing usage changed: update the manual, `~/.config/dotfiles/manual.md`. The summary,
+   the supported systems or the install command changed: update `~/.github/README.md` too.
+   The maintenance workflow changed (issues, lanes, worktrees, pull requests, upgrade steps,
+   skills): update `~/.config/dotfiles/maintaining.md` (REPO-036).
 
 ## 3. Committing
 
