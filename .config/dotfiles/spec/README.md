@@ -3,9 +3,9 @@
 What the dotfiles must be. The tracked files are what is; these rules are what should be;
 `~/.config/dotfiles/check` (the mechanical gate) and the `dotfiles-drift` agent skill (the full
 review) compare the two.
-Reasons live in [`../decisions.md`](../decisions.md); usage lives in
-[`../manual.md`](../manual.md), with [`~/.github/README.md`](../../../.github/README.md) as the
-front page.
+Reasons live in [`../decisions.md`](../decisions.md); usage lives in the user manual, the
+Neovim help [`../doc/dotfiles.txt`](../doc/dotfiles.txt) (`:help dotfiles`), with
+[`~/.github/README.md`](../../../.github/README.md) as the front page.
 
 ## Index
 

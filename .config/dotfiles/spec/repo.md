@@ -32,9 +32,9 @@ Prefix: `REPO`
   them, and skill `SKILL.md` files. (→ D-011, D-062)
   Check: `! $DOTFILES_GIT ls-files '*.md' | grep -vE '^\.github/README\.md$|^\.config/dotfiles/|(^|/)(AGENTS|CLAUDE|SKILL)\.md$'`
 - **REPO-007** Rules live in `~/.config/dotfiles/spec/`, reasons in
-  `~/.config/dotfiles/decisions.md`, usage in `~/.config/dotfiles/manual.md` with
-  `~/.github/README.md` as the front page (REPO-036), the Neovim help in
-  `~/.config/dotfiles/doc/` (REPO-038), the maintenance workflow in
+  `~/.config/dotfiles/decisions.md`, usage in the user manual, Neovim help in
+  `~/.config/dotfiles/doc/` (REPO-038), with `~/.github/README.md` as the front page
+  (REPO-036), the maintenance workflow in
   `~/.config/dotfiles/maintaining.md`, a visual overview in `~/.config/dotfiles/diagrams/`, open
   work in Linear (REPO-019). The README, the manual and `maintaining.md` describe in plain words
   and do not restate spec rules. Where a diagram and the spec disagree, the spec holds.
@@ -232,16 +232,20 @@ Prefix: `REPO`
 - **REPO-036** `~/.github/README.md` is the repository's front page, written for the owner, in
   at most 60 lines: a short summary of the dotfiles, the supported systems (for each, whether
   the install script supports it, CI tests it and it is in daily use), the install command,
-  which runs without editing, a link to the manual's `## After installing` section, and links
-  to the other documents. `~/.config/dotfiles/manual.md` is the user manual: the approach
-  behind the dotfiles, what the install script does, a short note on forking for someone who
-  wants to use them for their own config, the steps after installing, everyday use,
-  upgrading, adapting them, how they fit together, and known limitations. How the owner
-  maintains them (issues, lanes, worktrees, pull requests, the `commit-msg` hook, agent skills)
-  is in `~/.config/dotfiles/maintaining.md`. The README links the manual and `maintaining.md`;
-  every relative link in the three documents names a path in the checkout. (→ D-054, D-061)
-  Check: `r=.github/README.md; m=.config/dotfiles/manual.md; test -f $m && test -f .config/dotfiles/maintaining.md && test "$(wc -l <$r)" -le 60 && ! grep -qE 'DEV-|\blanes?\b|worktree|Linear' $r $m && grep -qF '](../.config/dotfiles/maintaining.md)' $r && grep -qF '](../.config/dotfiles/manual.md#after-installing)' $r && grep -qx '## After installing' $m`
-  Check: `for f in .github/README.md .config/dotfiles/manual.md .config/dotfiles/maintaining.md; do for l in $(grep -oE '\]\([^)#]+' "$f" | cut -c3- | grep -vE '^[a-z]+:'); do test -e "$(dirname "$f")/$l" || { echo "$f: broken link $l"; exit 1; }; done; done`
+  which runs without editing, a link to the help chapter `doc/dot_03.txt` on the steps after
+  installing, and links to the other documents. The user manual is the Neovim help chapters
+  `~/.config/dotfiles/doc/dot_01.txt` to `dot_07.txt`, each linked from the table of contents
+  `doc/dotfiles.txt`: the approach behind the dotfiles, what the install script does, a short
+  note on forking for someone who wants to use them for their own config, the steps after
+  installing (tag `dotfiles-after-installing`), everyday use, upgrading, adapting them, how
+  they fit together, and known limitations. `~/.config/dotfiles/manual.md` does not exist. How
+  the owner maintains them (issues, lanes, worktrees, pull requests, the `commit-msg` hook,
+  agent skills) is in `~/.config/dotfiles/maintaining.md`. The README links
+  `doc/dotfiles.txt`, `doc/dot_03.txt` and `maintaining.md`; every relative link in the README
+  and `maintaining.md`, `.txt` targets included, names a path in the checkout.
+  (→ D-054, D-061, D-062)
+  Check: `r=.github/README.md; d=.config/dotfiles/doc; test ! -e .config/dotfiles/manual.md && test -f .config/dotfiles/maintaining.md && test "$(wc -l <$r)" -le 60 && ! grep -qE 'DEV-|\blanes?\b|worktree|Linear' $r $d/dot_0[1-7].txt && grep -qF '](../.config/dotfiles/maintaining.md)' $r && grep -qF '](../.config/dotfiles/doc/dotfiles.txt)' $r && grep -qF '](../.config/dotfiles/doc/dot_03.txt)' $r && grep -qF '*dotfiles-after-installing*' $d/dot_03.txt && for i in 1 2 3 4 5 6 7; do grep -qF "|dot_0$i.txt|" $d/dotfiles.txt || exit 1; done`
+  Check: `for f in .github/README.md .config/dotfiles/maintaining.md; do for l in $(grep -oE '\]\([^)#]+' "$f" | cut -c3- | grep -vE '^[a-z]+:'); do test -e "$(dirname "$f")/$l" || { echo "$f: broken link $l"; exit 1; }; done; done`
 - **REPO-037** The `pre-commit` hook in `~/.config/dotfiles/hooks/` runs gitleaks on the staged
   changes with redacted output and rejects the commit when it finds a secret. A missing
   gitleaks exits non-zero with a message naming the command to run. The user MAY skip it with

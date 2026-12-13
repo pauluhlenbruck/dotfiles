@@ -1,0 +1,53 @@
+*dot_06.txt*  Adapting them
+
+                              DOTFILES MANUAL
+
+Adapting them                                           *dotfiles-adapting*
+
+------------------------------------------------------------------------------
+What's tracked                                     *dotfiles-whats-tracked*
+
+What may be tracked is listed in the allowlist
+`~/.config/dotfiles/gitignore`, which the repo uses as its ignore file. It
+ignores all of `$HOME`, then opens folders and single files, each block under
+a comment saying what it holds: read it for an overview of what is tracked.
+Inside an opened folder, `dotfiles status` shows every file that is not yet
+tracked, so a file you forgot to add shows up. Files named `*.local` or
+`*.local.*` are ignored everywhere.
+
+- Track a file in an opened folder: `dotfiles add <file>`.
+- Track a file in a new place: first open it in the allowlist. Open the whole
+  folder if only the dotfiles write to it; otherwise open just the file, so
+  files other programs put there stay out of `status`.
+- Hide a stray file on one machine: add it to the untracked
+  `~/.dotfiles/info/exclude`.
+
+`dotfiles ls-files` lists every tracked file.
+
+------------------------------------------------------------------------------
+Per-machine differences                         *dotfiles-per-machine*
+
+Put what is true of one machine only in `*.local` files, which the allowlist
+ignores: today `~/.bashrc.local`, `~/.config/git/config.local` (identity,
+credential helpers) and `~/.config/claude/AGENTS.local.md` (agent
+instructions about this machine; optional, so it may not exist on every
+machine). For a difference the tracked files should carry, use the tool's own
+conditionals, such as git `includeIf` or a `uname` check in `.bashrc`.
+
+------------------------------------------------------------------------------
+Secrets                                                 *dotfiles-secrets*
+
+None are tracked yet. Once one is (encrypted, add `sops` and `age` to mise
+then), copy the age key to a new machine by hand or from a password manager.
+
+------------------------------------------------------------------------------
+Changing the rules                                *dotfiles-changing-rules*
+
+Every tracked file falls under a spec file in `~/.config/dotfiles/spec/` (its
+index is `spec/README.md`), and `check` tests its rules. To change what a file
+does, change its rule first, then the file, then run `check`. A new file needs
+a spec file whose Scope covers it.
+
+Next: |dot_07.txt|  Contents: |dotfiles|
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

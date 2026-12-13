@@ -1,9 +1,10 @@
 # Maintaining the dotfiles
 
 How the owner changes these dotfiles: issues, commits, branches, upgrades. Using them is in
-the [manual](manual.md), and the [README](../../.github/README.md) is the front page; the rules
-are in [`spec/`](spec/README.md), the reasons in [`decisions.md`](decisions.md). In a fork,
-keep what fits your own way of working and drop the rest (see [In a fork](#in-a-fork)).
+the [manual](doc/dotfiles.txt) (`:help dotfiles`), and the [README](../../.github/README.md)
+is the front page; the rules are in [`spec/`](spec/README.md), the reasons in
+[`decisions.md`](decisions.md). In a fork, keep what fits your own way of working and drop the
+rest (see [In a fork](#in-a-fork)).
 
 ## Issues
 

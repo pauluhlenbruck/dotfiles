@@ -30,14 +30,14 @@ machine, as your own user:
 curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh
 ```
 
-Then follow [After installing](../.config/dotfiles/manual.md#after-installing): set this
-machine's git identity, start a new shell and check the setup.
+Then follow [After installing](../.config/dotfiles/doc/dot_03.txt): set this machine's git
+identity, start a new shell and check the setup.
 
 ## Documentation
 
-- [`.config/dotfiles/manual.md`](../.config/dotfiles/manual.md): the user manual. The
-  approach, what the install script does, forking, day to day, upgrading, adapting the
-  dotfiles, and known limitations.
+- [`.config/dotfiles/doc/dotfiles.txt`](../.config/dotfiles/doc/dotfiles.txt): the user
+  manual, as Neovim help (`:help dotfiles`). The approach, what the install script does,
+  forking, day to day, upgrading, adapting the dotfiles, and known limitations.
 - [`.config/dotfiles/maintaining.md`](../.config/dotfiles/maintaining.md): how the owner
   maintains the dotfiles: issues, branches, pull requests, upgrades and agent skills.
 - [`.config/dotfiles/spec/README.md`](../.config/dotfiles/spec/README.md): what the dotfiles

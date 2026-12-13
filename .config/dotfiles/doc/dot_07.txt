@@ -1,0 +1,33 @@
+*dot_07.txt*  How it fits together
+
+                              DOTFILES MANUAL
+
+How it fits together                                 *dotfiles-fits-together*
+
+mise installs every user-level tool from `~/.config/mise/config.toml`, and
+`mise.lock` keeps machines on the same versions. Each project pins its own
+toolchain, dependencies and lint configs, so it works without mise or
+`~/.config`.
+
+The diagrams in `~/.config/dotfiles/diagrams/` show this at a glance: layers
+× scopes (`layers.svg`), who owns what (`ownership.svg`) and the architecture
+(`architecture.svg`).
+
+------------------------------------------------------------------------------
+Known limitations                                  *dotfiles-limitations*
+
+- Tools outside a language ecosystem have one version per machine;
+  per-repository versions are not available locally.
+- ruff and ty are not installed outside repositories; the editor runs them
+  through `uvx` from cache.
+- `cargo` is unavailable outside a Rust repository, so a new project needs its
+  pin first (see |dotfiles-python-rust|). Rust CLIs come from mise as prebuilt
+  binaries rather than `cargo install`.
+- `claude doctor` reports Claude Code as a non-native install.
+- The install script supports only Debian, Ubuntu and Arch-based systems.
+- On FreeBSD and musl-based distros, some mise tools may lack prebuilt
+  binaries.
+
+Contents: |dotfiles|
+
+ vim:tw=78:ts=8:noet:ft=help:norl:
