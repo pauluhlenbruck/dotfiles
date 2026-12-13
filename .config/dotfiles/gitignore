@@ -46,9 +46,11 @@
 
 # Repository docs and tooling: the agent workflow, the README, and ~/.config/dotfiles with
 # the spec, decisions log, diagrams, check script, bare-repo hooks and this allowlist.
+# Neovim generates doc/tags from the help files there, so that file stays ignored.
 !/.config/AGENTS.md
 !/.github/
 !/.config/dotfiles/
+/.config/dotfiles/doc/tags
 
 # Machine-specific files, anywhere (REPO-004). Last, so they stay ignored in opened folders.
 *.local
