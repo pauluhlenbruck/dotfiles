@@ -1,0 +1,33 @@
+*dot_15.txt*  Upgrades
+
+                          DOTFILES MAINTENANCE GUIDE
+
+Upgrades                                                   *dotfiles-upgrades*
+
+- Tools: `mise up`, then `mise lock -g -p linux-x64,linux-arm64` and
+  `~/.config/dev-templates/common/check-pins.sh` (update the CI workflow
+  templates if it fails). Raise `min_version` in `config.toml` to
+  `mise version` if mise itself changed. Commit `mise.lock` and `locks/` (and
+  `config.toml` if it changed) together. If `check` then reports stale
+  diagrams (a new d2 renders differently), run `diagrams/render` and commit
+  the SVGs.
+- GitHub Actions: in a worktree, run >sh
+    jactionlint update --apply .github/workflows/check.yml \
+      .config/dev-templates/*/github/workflows/*.yml
+<
+  Then `.config/dev-templates/common/check-pins.sh`. It picks only releases
+  at least 7 days old and pins them by commit SHA; CI fails a younger pin. A
+  security fix that cannot wait: pin it by hand, end its `uses:` line with
+  `# jactionlint ignore=action-release-cooldown` and give the reason in a
+  comment line above; CI reports the comment once the release is 7 days old,
+  so remove it then.
+- nvim plugins: under an issue of their own, in its worktree, run
+  `.config/dotfiles/try nvim`, then `:packupdate`, review the changes and
+  confirm with `:write` (`:quit` discards them). Commit `nvim-pack-lock.json`,
+  plus only the config under `.config/nvim/` the new versions need. After the
+  merge and the pull in `$HOME`, run `:packupdate ++lockfile` in nvim and
+  confirm with `:write` to move the live plugins too.
+
+Next: |dot_16.txt|  Contents: |dotfiles|
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

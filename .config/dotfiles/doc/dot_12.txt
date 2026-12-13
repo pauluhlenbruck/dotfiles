@@ -1,0 +1,24 @@
+*dot_12.txt*  Pull requests
+
+                          DOTFILES MAINTENANCE GUIDE
+
+Pull requests                                         *dotfiles-pull-requests*
+
+GitHub Actions runs `check` on every pull request and every push to `main`;
+the job summary names the live-only checks it could not run. It also pipes
+the branch's install script to `sh` on clean Ubuntu and Arch containers.
+
+GitHub merges a pull request only when those jobs passed on a branch up to
+date with `main`: after another merge, click "Update branch" and wait for
+them again; if one fails, ask the issue's session to fix it. You review and
+merge it (squash); as admin you can still push to `main`. Then deploy from
+`$HOME`: >sh
+    dotfiles pull --ff-only
+    ~/.config/dotfiles/check
+    ~/.config/dotfiles/worktree finish <branch>
+<
+Or ask Claude to finish the issue.
+
+Next: |dot_13.txt|  Contents: |dotfiles|
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

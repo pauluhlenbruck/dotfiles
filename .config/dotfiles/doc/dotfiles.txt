@@ -12,7 +12,7 @@ User manual                                             *dotfiles-user-manual*
 
 How to install, use, upgrade and adapt the dotfiles. The README
 (~/.github/README.md) is the front page; how the owner maintains them is in
-~/.config/dotfiles/maintaining.md.
+the |dotfiles-maintaining| guide.
 
 |dot_01.txt|	The approach
 |dot_02.txt|	Installation
@@ -25,7 +25,20 @@ How to install, use, upgrade and adapt the dotfiles. The README
 ==============================================================================
 Maintenance guide                                       *dotfiles-maintaining*
 
-How the owner maintains the dotfiles. Until its chapters move here, it is in
-~/.config/dotfiles/maintaining.md.
+How the owner changes these dotfiles: issues, commits, branches, upgrades.
+Using them is in the |dotfiles-user-manual|, and `~/.github/README.md` is the
+front page; the rules are in `~/.config/dotfiles/spec/README.md`, the reasons
+in `~/.config/dotfiles/decisions.md`. In a fork, keep what fits your own way
+of working and drop the rest (see |dotfiles-in-a-fork|).
+
+|dot_10.txt|	Issues
+|dot_11.txt|	Lanes
+|dot_12.txt|	Pull requests
+|dot_13.txt|	Several issues at once
+|dot_14.txt|	Checking a branch
+|dot_15.txt|	Upgrades
+|dot_16.txt|	Diagrams
+|dot_17.txt|	Agent skills
+|dot_18.txt|	In a fork
 
  vim:tw=78:ts=8:noet:ft=help:norl:

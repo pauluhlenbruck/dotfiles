@@ -40,8 +40,8 @@ script at your fork, with `<you>` your GitHub account: >sh
 	curl -fsSL "$u/main/.config/dotfiles/install" |
 	  DOTFILES_REPO=https://github.com/<you>/dotfiles.git sh
 <
-"In a fork" in ~/.config/dotfiles/maintaining.md says what to change there:
-the issue hook and the rules that name the owner's repository.
+|dotfiles-in-a-fork| in the maintenance guide says what to change there: the
+issue hook and the rules that name the owner's repository.
 
 Next: |dot_03.txt|  Contents: |dotfiles|
 
