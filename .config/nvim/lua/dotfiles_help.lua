@@ -1,4 +1,4 @@
--- The dotfiles' Neovim help (NVIM-013, REPO-038): `:help dotfiles`.
+-- The dotfiles' Neovim help (NVIM-013, NVIM-014, REPO-038): `:help dotfiles`, `:help REPO-036`.
 local M = {}
 
 -- `.config/dotfiles` of the checkout this config comes from, so `try nvim` in a worktree reads
@@ -18,8 +18,49 @@ local function help_files(doc)
   return vim.fn.glob(vim.fs.joinpath(doc, "*.txt"), true, true)
 end
 
--- Regenerates doc/tags when it is missing or older than the doc folder or a help file in it.
--- Silent unless :helptags fails, so a headless start prints nothing (NVIM-007).
+local function spec_files(dir)
+  return vim.fn.glob(vim.fs.joinpath(dir, "spec", "*.md"), true, true)
+end
+
+-- Tags for the spec rules and decisions (NVIM-014), as tags file lines keyed by tag. Paths are
+-- relative to doc/; help searches with 'nomagic', so `*` needs no escape.
+local function spec_tags(dir)
+  local tags = {}
+  for _, file in ipairs(spec_files(dir)) do
+    local rel = "../spec/" .. vim.fs.basename(file)
+    for _, line in ipairs(vim.fn.readfile(file)) do
+      local id = line:match("^%- %*%*([A-Z]+%-%d+)%*%*")
+      if id then
+        tags[id] = ("%s\t%s\t/**%s**"):format(id, rel, id)
+      end
+    end
+  end
+  local decisions = vim.fs.joinpath(dir, "decisions.md")
+  if vim.uv.fs_stat(decisions) then
+    for _, line in ipairs(vim.fn.readfile(decisions)) do
+      local id = line:match("^## (D%-%d+) ")
+      if id then
+        tags[id] = ("%s\t../decisions.md\t/^## %s "):format(id, id)
+      end
+    end
+  end
+  return tags
+end
+
+-- Appends the spec and decision tags to the tags file :helptags wrote, sorted by byte as
+-- Neovim's binary tag search expects.
+local function append_spec_tags(tags_file)
+  local lines = vim.fn.readfile(tags_file)
+  for _, line in pairs(spec_tags(M.dir)) do
+    table.insert(lines, line)
+  end
+  table.sort(lines)
+  vim.fn.writefile(lines, tags_file)
+end
+
+-- Regenerates doc/tags when it is missing or older than the doc folder, a help file in it, the
+-- spec folder, a spec file or decisions.md (NVIM-013, NVIM-014). Silent unless that fails, so
+-- a headless start prints nothing (NVIM-007).
 function M.build()
   local doc = vim.fs.joinpath(M.dir, "doc")
   local files = help_files(doc)
@@ -27,14 +68,21 @@ function M.build()
     return
   end
   local tags = mtime(vim.fs.joinpath(doc, "tags"))
-  local stale = tags == nil or newer(mtime(doc), tags)
-  for _, file in ipairs(files) do
-    stale = stale or newer(mtime(file), tags)
+  local stale = tags == nil
+  local sources =
+    vim.list_extend({ doc, vim.fs.joinpath(M.dir, "spec"), vim.fs.joinpath(M.dir, "decisions.md") }, files)
+  vim.list_extend(sources, spec_files(M.dir))
+  for _, source in ipairs(sources) do
+    local time = mtime(source)
+    stale = stale or (time ~= nil and newer(time, tags))
   end
   if not stale then
     return
   end
-  local ok, err = pcall(vim.cmd.helptags, vim.fn.fnameescape(doc))
+  local ok, err = pcall(function()
+    vim.cmd.helptags(vim.fn.fnameescape(doc))
+    append_spec_tags(vim.fs.joinpath(doc, "tags"))
+  end)
   if not ok then
     vim.notify("dotfiles help: " .. err, vim.log.levels.WARN)
   end
@@ -56,8 +104,9 @@ local function read_tags(file, into)
 end
 
 -- Checks the help files in `doc` (REPO-038): the vimdoc parse has no error, :helptags finds
--- no duplicate tag, every link resolves, no line is wider than 78 columns, and `dotfiles` is a
--- tag. Prints one line per finding to stderr and quits Neovim, with exit code 1 on a finding.
+-- no duplicate tag, no help tag is a spec rule or decision ID, every link resolves (to a help
+-- tag, a spec rule or decision, or Neovim's own help), no line is wider than 78 columns, and
+-- `dotfiles` is a tag. Prints one line per finding to stderr and quits Neovim, with exit code 1 on a finding.
 function M.check(doc)
   local findings = {}
   local function fail(msg)
@@ -87,6 +136,12 @@ function M.check(doc)
   vim.fn.delete(tmp, "rf")
   if ok and not known.dotfiles then
     fail(doc .. ": no tag dotfiles")
+  end
+  for tag in pairs(spec_tags(vim.fs.dirname(doc))) do
+    if known[tag] then
+      fail(doc .. ": help tag " .. tag .. " is also a spec rule or decision")
+    end
+    known[tag] = true
   end
   -- Neovim's own help, without plugins (--clean).
   for _, file in ipairs(vim.api.nvim_get_runtime_file("doc/tags", true)) do

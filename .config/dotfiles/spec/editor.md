@@ -53,3 +53,8 @@ Prefix: `NVIM`
   startup, when `dotfiles/doc/tags` is missing or older than the `doc` folder or a file in it,
   Neovim regenerates it with `:helptags`; it prints nothing unless that fails. (→ D-062)
   Check: `r=$(pwd -P); if [ "$r" = "$(cd ~ && pwd -P)" ]; then n=(nvim); else n=(.config/dotfiles/try nvim); fi; d=.config/dotfiles/doc; h() { timeout 600 "${n[@]}" --headless -c 'help dotfiles' -c 'lua io.write(vim.uv.fs_realpath(vim.fn.expand("%:p")))' +qa 2>&1; }; rm -f $d/tags && test "$(h)" = "$r/$d/dotfiles.txt" && test -f $d/tags && touch -d 2000-01-01 $d/tags && test "$(h)" = "$r/$d/dotfiles.txt" && test $d/tags -nt $d/dotfiles.txt`
+- **NVIM-014** `dotfiles/doc/tags` also tags every spec rule ID, opening its spec file at the
+  rule, and every decision ID `D-NNN`, opening `decisions.md` at its heading, so `:help` and
+  CTRL-] reach them; those files open as Markdown. Neovim also regenerates `doc/tags` when it is
+  older than the `spec` folder, a file in it or `decisions.md`. (→ D-063)
+  Check: `r=$(pwd -P); if [ "$r" = "$(cd ~ && pwd -P)" ]; then n=(nvim); else n=(.config/dotfiles/try nvim); fi; d=.config/dotfiles; h() { timeout 600 "${n[@]}" --headless -c "help $1" -c 'lua io.write(vim.uv.fs_realpath(vim.fn.expand("%:p")), ":", vim.bo.filetype, ":", vim.fn.getline("."))' +qa 2>&1; }; h dotfiles >/dev/null && touch $d/decisions.md && a=$(h REPO-036) && b=$(h D-061) && [[ "$a" == "$r/$d/spec/repo.md:markdown:- **REPO-036** "* && "$b" == "$r/$d/decisions.md:markdown:## D-061 "* ]] && test $d/doc/tags -nt $d/decisions.md`
