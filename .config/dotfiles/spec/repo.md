@@ -255,9 +255,10 @@ Prefix: `REPO`
   Check: `h="$PWD/.config/dotfiles/hooks/pre-commit"; d=$(mktemp -d); cd "$d" && git init -q && printf 'a\n' >a && git add a && "$h" >/dev/null 2>&1 && printf 'token = "ghp_%s"\n' "$(head -c 64 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 36)" >b && git add b && ! "$h" >/dev/null 2>&1; r=$?; rm -rf "$d"; exit $r`
 - **REPO-038** The Neovim help files are `~/.config/dotfiles/doc/*.txt`, written in vimdoc as
   `:help help-writing` describes. Neovim's tree-sitter `vimdoc` parser finds no error in them,
-  `:helptags` finds no duplicate tag, every `|link|` and `'option'` link names a tag of these
-  files or of Neovim's own help, and no line is wider than 78 columns. `doc/dotfiles.txt`
+  `:helptags` finds no duplicate tag, no help tag is also a spec rule ID or decision ID, every
+  `|link|` and `'option'` link names a tag of these files, a spec rule or decision (NVIM-014)
+  or a tag of Neovim's own help, and no line is wider than 78 columns. `doc/dotfiles.txt`
   defines the tag `dotfiles`, the table of contents. `doc/tags` is generated (NVIM-013) and
-  never tracked. (→ D-062)
+  never tracked. (→ D-062, D-063)
   Check: `nvim --clean --headless --cmd 'set rtp^=.config/nvim' -c 'lua require("dotfiles_help").check(".config/dotfiles/doc")'`
   Check: `! $DOTFILES_GIT ls-files --error-unmatch .config/dotfiles/doc/tags >/dev/null 2>&1`

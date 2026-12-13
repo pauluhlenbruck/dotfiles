@@ -990,3 +990,21 @@ open Markdown, and the links would need a plugin).
 Costs: GitHub shows the help files as plain text; vimdoc is a narrower format to write than
 Markdown.
 Affects: REPO-006, REPO-007, REPO-036, REPO-038, NVIM-013
+
+## D-063 · 2026-12-13 · Help tags point into the Markdown spec and decisions
+When Neovim regenerates `doc/tags` (NVIM-013), it appends a tag for every spec rule ID and
+every decision ID. A rule's tag opens its spec file at the `**PREFIX-NNN**` that starts the
+rule; a decision's tag opens `decisions.md` at its `## D-NNN` heading. The help files link
+them like any tag, `|REPO-036|`, and `check` resolves those links too.
+Why: rule and decision IDs are how the help, commits and issues point at the why and the
+what. `:help REPO-036` and CTRL-] reach them without leaving Neovim, while the spec and the
+decisions stay the Markdown the agents and `check` read. A tag may name any file relative to
+its tags file; Neovim opens it as a read-only help buffer and detects `markdown` from the
+extension. Help's CTRL-] takes the whole word up to a blank, so a bare `D-061.` would look up
+`D-061.`; a link names the tag exactly.
+Rejected: the spec and decisions converted to vimdoc (a second copy, or a format agents and
+`check` would have to parse); an autocmd for the filetype (Neovim already sets it); a plugin
+for links in Markdown.
+Costs: the tags are only as fresh as the last start of Neovim; a rule's tag finds the first
+`**ID**` in its file, which is the rule itself (REPO-009).
+Affects: REPO-038, NVIM-014

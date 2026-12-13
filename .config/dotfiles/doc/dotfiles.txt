@@ -7,6 +7,10 @@ and the coding agents, the same way on every Linux machine. This help is
 their manual. See |help.txt| for moving around in help: CTRL-] follows a
 link, CTRL-O jumps back and `gO` shows an outline.
 
+Every rule of the spec and every decision is a help tag too: `:help REPO-038`
+opens the spec at that rule, `:help D-062` opens decisions.md at that
+decision, and CTRL-] follows a link such as |NVIM-014|.
+
 ==============================================================================
 User manual                                             *dotfiles-user-manual*
 
