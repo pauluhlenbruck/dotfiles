@@ -969,3 +969,24 @@ Rejected: the manual in `.github/` (REPO-006 keeps documentation other than the 
 files, and outside `check`).
 Costs: one more document to keep current; past installing, a reader follows a link.
 Affects: REPO-007, REPO-036
+
+## D-062 · 2026-12-13 · The manual is Neovim help, written in vimdoc
+The user manual and the maintenance guide become Neovim help files in
+`~/.config/dotfiles/doc/`, written by hand in vimdoc. `:help dotfiles` opens their table of
+contents. Neovim puts `~/.config/dotfiles` on its runtimepath and regenerates `doc/tags`
+when it is missing or stale; `doc/tags` is never tracked. `check` parses the files with
+Neovim's own `vimdoc` parser, runs `:helptags` on a copy, resolves every link and holds lines
+to 78 columns.
+Why: the dotfiles are read where they are used, in a terminal with Neovim open. Help gives
+tags, links, `gO` outlines and `:helpgrep` across chapters for free, the way Neovim's own user
+manual reads. The runtimepath is derived from Neovim's config folder, so `try nvim` in a
+worktree reads that checkout's help. Generating `doc/tags` on start keeps a generated file
+out of the repository and out of every commit; `check` catches what `:helptags` would only
+report at start.
+Rejected: vimdoc generated from Markdown (panvimdoc and the like: one more tool and build
+step, generated text either tracked beside its source or missing on a fresh checkout, and
+tags and links only as good as the converter); Markdown with help tags only (`:help` cannot
+open Markdown, and the links would need a plugin).
+Costs: GitHub shows the help files as plain text; vimdoc is a narrower format to write than
+Markdown.
+Affects: REPO-006, REPO-007, REPO-038, NVIM-013

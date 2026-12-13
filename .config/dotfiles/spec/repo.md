@@ -26,17 +26,19 @@ Prefix: `REPO`
   decrypted by mise; the age key is never tracked. gitleaks, with its default rules and
   redacted output, finds no secret in any commit of the history. (→ D-059)
   Check: `GIT_DIR="$($DOTFILES_GIT rev-parse --absolute-git-dir)" GIT_WORK_TREE=. gitleaks git --redact --no-banner --log-level warn .`
-- **REPO-006** Repository documentation is `~/.github/README.md` and the Markdown under
-  `~/.config/dotfiles/`. Other tracked Markdown is agent input: `AGENTS.md` files, `CLAUDE.md`
-  files that only import them, and skill `SKILL.md` files. (→ D-011)
+- **REPO-006** Repository documentation is `~/.github/README.md`, the Markdown under
+  `~/.config/dotfiles/` and the Neovim help files `~/.config/dotfiles/doc/*.txt` (REPO-038).
+  Other tracked Markdown is agent input: `AGENTS.md` files, `CLAUDE.md` files that only import
+  them, and skill `SKILL.md` files. (→ D-011, D-062)
   Check: `! $DOTFILES_GIT ls-files '*.md' | grep -vE '^\.github/README\.md$|^\.config/dotfiles/|(^|/)(AGENTS|CLAUDE|SKILL)\.md$'`
 - **REPO-007** Rules live in `~/.config/dotfiles/spec/`, reasons in
   `~/.config/dotfiles/decisions.md`, usage in `~/.config/dotfiles/manual.md` with
-  `~/.github/README.md` as the front page (REPO-036), the maintenance workflow in
+  `~/.github/README.md` as the front page (REPO-036), the Neovim help in
+  `~/.config/dotfiles/doc/` (REPO-038), the maintenance workflow in
   `~/.config/dotfiles/maintaining.md`, a visual overview in `~/.config/dotfiles/diagrams/`, open
   work in Linear (REPO-019). The README, the manual and `maintaining.md` describe in plain words
   and do not restate spec rules. Where a diagram and the spec disagree, the spec holds.
-  (→ D-007, D-011, D-014, D-017, D-054, D-061)
+  (→ D-007, D-011, D-014, D-017, D-054, D-061, D-062)
 - **REPO-008** Every tracked file falls in exactly one spec Scope; every Scope glob matches at
   least one tracked file.
 - **REPO-009** Rule IDs are unique across the spec and use their file's Prefix; decision IDs
@@ -245,3 +247,11 @@ Prefix: `REPO`
   gitleaks exits non-zero with a message naming the command to run. The user MAY skip it with
   `--no-verify`; an agent MUST NOT. (→ D-059)
   Check: `h="$PWD/.config/dotfiles/hooks/pre-commit"; d=$(mktemp -d); cd "$d" && git init -q && printf 'a\n' >a && git add a && "$h" >/dev/null 2>&1 && printf 'token = "ghp_%s"\n' "$(head -c 64 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 36)" >b && git add b && ! "$h" >/dev/null 2>&1; r=$?; rm -rf "$d"; exit $r`
+- **REPO-038** The Neovim help files are `~/.config/dotfiles/doc/*.txt`, written in vimdoc as
+  `:help help-writing` describes. Neovim's tree-sitter `vimdoc` parser finds no error in them,
+  `:helptags` finds no duplicate tag, every `|link|` and `'option'` link names a tag of these
+  files or of Neovim's own help, and no line is wider than 78 columns. `doc/dotfiles.txt`
+  defines the tag `dotfiles`, the table of contents. `doc/tags` is generated (NVIM-013) and
+  never tracked. (→ D-062)
+  Check: `nvim --clean --headless --cmd 'set rtp^=.config/nvim' -c 'lua require("dotfiles_help").check(".config/dotfiles/doc")'`
+  Check: `! $DOTFILES_GIT ls-files --error-unmatch .config/dotfiles/doc/tags >/dev/null 2>&1`
