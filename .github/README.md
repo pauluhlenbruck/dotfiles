@@ -26,15 +26,13 @@ agents.
 
 You need Ubuntu, Debian, Arch or Omarchy, `curl`, and a user that may use `sudo`.
 
-Fork the repository on GitHub first, so your changes have a place to go. Then, as your own
-user, with `<you>` your GitHub account:
+On a new or existing machine, as your own user:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/<you>/dotfiles/main/.config/dotfiles/install \
-  | DOTFILES_REPO=https://github.com/<you>/dotfiles.git sh
+curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh
 ```
 
-It installs the system packages the tools need, clones your fork bare into `~/.dotfiles`,
+It installs the system packages the tools need, clones the repository bare into `~/.dotfiles`,
 checks it out, and installs mise and every tool at its locked version. Files the checkout would
 replace (on a fresh Ubuntu at least `.bashrc`; on Omarchy also `.bash_profile` and
 `~/.config/mise/config.toml`), and `~/.gitconfig` (git would read it before
@@ -46,10 +44,19 @@ asks for the command without `sudo` (it calls `sudo` itself for the packages). T
 on purpose, set `DOTFILES_ALLOW_ROOT=1`. It installs mise from one pinned release, checked
 against a pinned sha256; mise then updates itself.
 
-It also turns on the repo's git hooks: after every pull they run `mise install`, and a
-`commit-msg` hook asks every commit to name an issue in the owner's tracker. To work without
-that tracker, and for the rules that name the owner's repository, see
-[In a fork](../.config/dotfiles/maintaining.md#in-a-fork).
+It also turns on the repo's git hooks: after every pull they run `mise install`, a
+`pre-commit` hook keeps secrets out of commits, and a `commit-msg` hook asks every commit to
+name its issue.
+
+To use the dotfiles for your own config, fork the repository and point the script at your
+fork, with `<you>` your GitHub account:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/<you>/dotfiles/main/.config/dotfiles/install | DOTFILES_REPO=https://github.com/<you>/dotfiles.git sh
+```
+
+[In a fork](../.config/dotfiles/maintaining.md#in-a-fork) says what to change there: the
+issue hook and the rules that name the owner's repository.
 
 Then put this machine's identity and credential helpers in the untracked
 `~/.config/git/config.local`, and start a new shell:

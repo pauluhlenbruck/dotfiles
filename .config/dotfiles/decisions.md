@@ -816,9 +816,10 @@ has it. Package names are recorded for apt only until a pacman machine uses the 
 Affects: MISE-001, MISE-004, MISE-015
 
 ## D-054 · 2026-12-13 · The README is for users; the maintenance workflow is in maintaining.md
-The README's reader is someone who uses the dotfiles or considers it: the owner, or a stranger
-who wants to manage their dotfiles the same way. It says what they are, how to install them
-from a fork, how to use and adapt them, and what they cannot do. How the owner maintains them
+The README's reader is the owner, installing and using the dotfiles on a new or existing
+machine. It says what they are, how to install them, how to use and adapt them, and what they
+cannot do; its install command runs as it is. Someone who wants to use them for their own
+config gets a short note on forking. How the owner maintains them
 (Linear issues, lanes, worktrees, pull requests, the `commit-msg` hook, agent skills, the
 upgrade steps for `mise.lock`, pins and diagrams) moves to `~/.config/dotfiles/maintaining.md`,
 which the README links.
@@ -832,6 +833,10 @@ Rejected: a section at the end of the README (it stays the first thing a strange
 through); putting the workflow into `.config/AGENTS.md` (that is agent input, and the owner
 reads the workflow too).
 Costs: two documents to keep current; the owner looks up the workflow outside the front page.
+Updated 2026-12-13: the reader was first someone who installs from a fork, owner or stranger,
+so the install command needed the reader's GitHub account filled in. The owner is the one who
+installs, on every new machine, so the command now runs as it is (the install script defaults
+to the owner's repository), and forking is a short note.
 Affects: REPO-007, REPO-036
 
 ## D-055 · 2026-12-13 · The fresh install also sets up Rust from rust-toolchain.toml

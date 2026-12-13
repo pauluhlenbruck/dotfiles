@@ -226,9 +226,11 @@ Prefix: `REPO`
   check of REPO-030.
   (→ D-051, D-055, D-056, D-060)
   Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && grep -qF '| sudo sh' $w && grep -qF 'without sudo' $w && for t in pull_request push schedule workflow_dispatch; do grep -q "^  $t:" $w || exit 1; done && grep -qF "'ubuntu:26.04'" $w && grep -qF "'archlinux:latest'" $w && grep -q 'MISE_GITHUB_TOKEN: \${{ github.token }}' $w && grep -qF 'cp ~/.config/dev-templates/rust/rust-toolchain.toml .' $w && grep -qF '> .node-version' $w && grep -q 'packageManager.*pnpm@' $w && grep -qF '.github/workflows/fresh.yml' .github/workflows/check.yml && ! grep -qE '^\s*-? *uses:' $w && for s in $(sed -nE "s/^ *system: \[(.*)\].*/\1/p" $w | tr -d "' " | tr , ' '); do grep -qF "{\"context\": \"install ($s)\", \"integration_id\": 15368}" .config/dotfiles/spec/repo.md || exit 1; done`
-- **REPO-036** `~/.github/README.md` is written for someone who uses the dotfiles or considers
-  it: what they are and the approach behind them, installing them from a fork, everyday use,
-  adapting them, and known limitations. How the owner maintains them (issues, lanes,
+- **REPO-036** `~/.github/README.md` is written for the owner, who installs and uses the
+  dotfiles on a new or existing machine: what they are and the approach behind them,
+  installing them, everyday use, adapting them, and known limitations. Its install command
+  runs without editing. Someone who wants to use the dotfiles for their own config gets a short
+  note on forking. How the owner maintains them (issues, lanes,
   worktrees, pull requests, the `commit-msg` hook, agent skills) is in
   `~/.config/dotfiles/maintaining.md`, which the README links. (→ D-054)
   Check: `! grep -qE 'DEV-|\blanes?\b|worktree|Linear' .github/README.md && grep -qF '](../.config/dotfiles/maintaining.md)' .github/README.md && test -f .config/dotfiles/maintaining.md`
