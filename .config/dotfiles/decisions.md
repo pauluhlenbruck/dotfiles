@@ -982,7 +982,9 @@ tags, links, `gO` outlines and `:helpgrep` across chapters for free, the way Neo
 manual reads. The runtimepath is derived from Neovim's config folder, so `try nvim` in a
 worktree reads that checkout's help. Generating `doc/tags` on start keeps a generated file
 out of the repository and out of every commit; `check` catches what `:helptags` would only
-report at start.
+report at start. The 78 columns are Neovim's own convention: `:help help-writing` formats help
+for a 'textwidth' of 78 so it fits a typical 80 x 24 terminal, and the help filetype sets
+`textwidth=78`.
 Rejected: vimdoc generated from Markdown (panvimdoc and the like: one more tool and build
 step, generated text either tracked beside its source or missing on a fresh checkout, and
 tags and links only as good as the converter); Markdown with help tags only (`:help` cannot
