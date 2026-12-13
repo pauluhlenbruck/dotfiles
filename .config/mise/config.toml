@@ -36,6 +36,9 @@ jq = "latest"
 shellcheck = "latest"
 shfmt = "latest"
 
+# Secret scanning: the dotfiles' pre-commit hook (REPO-037) and REPO-005's history check
+gitleaks = "latest"
+
 # CI tooling (dev-templates workflow templates)
 jactionlint = "latest"
 

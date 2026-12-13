@@ -23,7 +23,9 @@ Prefix: `REPO`
   `.bashrc`, SSH `Include`, mise `MISE_ENV` profiles and `os` filters). (→ D-001)
   Check: `! $DOTFILES_GIT ls-files | grep -E '\.local(\.[a-z]+)?$'`
 - **REPO-005** No secret is tracked in plain text. A tracked secret is SOPS- or age-encrypted and
-  decrypted by mise; the age key is never tracked.
+  decrypted by mise; the age key is never tracked. gitleaks, with its default rules and
+  redacted output, finds no secret in any commit of the history. (→ D-059)
+  Check: `GIT_DIR="$($DOTFILES_GIT rev-parse --absolute-git-dir)" GIT_WORK_TREE=. gitleaks git --redact --no-banner --log-level warn .`
 - **REPO-006** Repository documentation is `~/.github/README.md` and the Markdown under
   `~/.config/dotfiles/`. Other tracked Markdown is agent input: `AGENTS.md` files, `CLAUDE.md`
   files that only import them, and skill `SKILL.md` files. (→ D-011)
@@ -220,3 +222,8 @@ Prefix: `REPO`
   worktrees, pull requests, the `commit-msg` hook, agent skills) is in
   `~/.config/dotfiles/maintaining.md`, which the README links. (→ D-054)
   Check: `! grep -qE 'DEV-|\blanes?\b|worktree|Linear' .github/README.md && grep -qF '](../.config/dotfiles/maintaining.md)' .github/README.md && test -f .config/dotfiles/maintaining.md`
+- **REPO-037** The `pre-commit` hook in `~/.config/dotfiles/hooks/` runs gitleaks on the staged
+  changes with redacted output and rejects the commit when it finds a secret. A missing
+  gitleaks exits non-zero with a message naming the command to run. The user MAY skip it with
+  `--no-verify`; an agent MUST NOT. (→ D-059)
+  Check: `h="$PWD/.config/dotfiles/hooks/pre-commit"; d=$(mktemp -d); cd "$d" && git init -q && printf 'a\n' >a && git add a && "$h" >/dev/null 2>&1 && printf 'token = "ghp_%s"\n' "$(head -c 64 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 36)" >b && git add b && ! "$h" >/dev/null 2>&1; r=$?; rm -rf "$d"; exit $r`

@@ -897,3 +897,24 @@ sets it again. With the same value as a stock system, terminal tabs and windows 
 and directory each shell is in, which matters most over SSH. Those terminals understand the
 OSC 0 escape; inside tmux `TERM` is `tmux-256color`, so the prompt leaves the title alone.
 Affects: SHELL-009
+
+## D-059 · 2026-12-13 · gitleaks guards REPO-005 at commit time and over the history
+The bare repo's `pre-commit` hook runs gitleaks on the staged changes, and REPO-005's check runs
+it over every commit of the history. Both use gitleaks' default rules and `--redact`.
+Why: REPO-005 had no check, so a pasted token would have reached GitHub unnoticed. The hook
+stops it before it becomes a commit, for people and agents alike (a global Claude Code hook is
+ruled out, AGENT-004). The hook does not see everything: `--no-verify` skips it, and GitHub
+writes the squash commit of a pull request. The history check in `check`, which CI runs on
+every pull request and push, catches what got past it, and once a secret is in any commit it
+has leaked, so the check scans every commit, not only the files as they are now. `--redact`
+keeps a found secret out of terminals, CI logs and agent transcripts. The default rules found
+nothing in the history when this was added, so there is no allowlist or baseline yet.
+Rejected: a scan of the tracked files only (a secret removed in a later commit stays in the
+history); pre-commit frameworks (a Python dependency and their own config for one hook);
+detect-secrets and trufflehog (gitleaks is one static binary in mise's registry and has a
+staged-changes mode built for hooks).
+Costs: every commit in `$HOME` waits for a scan of its staged changes (well under a second), and
+every `check` run scans the whole history (about 1.5 s for 130 commits, growing with it). CI
+needs a full clone (`fetch-depth: 0`). A false positive is answered with a commented entry in
+a gitleaks config or `.gitleaksignore`, decided per case.
+Affects: REPO-005, REPO-029, REPO-037

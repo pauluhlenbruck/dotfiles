@@ -12,7 +12,9 @@ to do lives there too, not in a file.
 
 - Every commit names its issue in a line `Closes DEV-N` or `Part of DEV-N`; the `commit-msg`
   hook in `hooks/` rejects it otherwise. `dotfiles commit --no-verify` skips that for a quick
-  manual fix; agents never use it.
+  manual fix; agents never use it. It also skips the `pre-commit` hook, which runs gitleaks on
+  the staged changes and rejects a commit that holds a secret; `check` still scans the whole
+  history for secrets, locally and in CI.
 - Agents never close an issue: Linear does, when its `Closes DEV-N` commit is pushed to `main`
   or its pull request merges. Pushing an issue's branch or opening a draft pull request sets
   it In Progress. When an agent finishes an issue, it leaves a `## Outcome` comment on it
@@ -122,7 +124,8 @@ only. [`.config/AGENTS.md`](../AGENTS.md) is what agents read when they change t
 A fork without Linear keeps working, but the `commit-msg` hook rejects every commit without a
 `DEV-N` line. Either commit with `--no-verify`, or delete `hooks/commit-msg` together with the
 spec rules that require it (REPO-020, REPO-021, REPO-027) and the issue steps in
-`.config/AGENTS.md` and the skills. The other hooks run `mise install` after a pull; keep them.
+`.config/AGENTS.md` and the skills. Keep the other hooks: `pre-commit` keeps secrets out of
+commits, and the rest run `mise install` after a pull.
 
 Some rules name the owner's repository `pauluhlenbruck/dotfiles`: the install script's default
 clone URL, and REPO-030, whose check reads that repository's GitHub ruleset and fails without

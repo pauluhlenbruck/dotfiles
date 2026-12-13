@@ -1,0 +1,14 @@
+#!/bin/sh
+# Dotfiles hook: reject a commit whose staged changes hold a secret (REPO-005, REPO-037, D-059).
+# Output is redacted, so a found secret never reaches the terminal or a transcript. The user may
+# skip this with --no-verify; agents never.
+set -eu
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  printf 'dotfiles hook: gitleaks is not on PATH; run: mise install\n' >&2
+  exit 1
+fi
+if ! gitleaks git --pre-commit --staged --redact --no-banner --log-level warn -v .; then
+  printf 'dotfiles hook: gitleaks found a secret in the staged changes; unstage it (REPO-005)\n' >&2
+  exit 1
+fi
