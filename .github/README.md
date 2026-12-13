@@ -107,7 +107,7 @@ time) and that toolchain. A new Rust project starts with
 
 | What | How |
 | --- | --- |
-| git, curl, make, C toolchain | The system package manager |
+| Base system packages (git, curl, a C toolchain; the full list per package manager is in `.config/dotfiles/install`) | The system package manager |
 | Optional system tools (MISE-015), e.g. Podman | The system package manager, on machines that use them |
 | mise | Updates itself, or `mise self-update` |
 | Every other user-level tool | `mise up`, then commit `mise.lock` |

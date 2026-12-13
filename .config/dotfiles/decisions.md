@@ -867,3 +867,22 @@ Costs: a mise started without `~/.bashrc` (a GUI editor, cron) still uses `$HOME
 can write a repository's toolchain into `mise.lock`; `{{config_root}}` in `config.toml` would
 mean `~/.config/mise` (none is used).
 Affects: SHELL-003, MISE-016, REPO-035
+
+## D-057 · 2026-12-13 · MISE-001's packages are the install script's lists
+MISE-001 names no packages. The OS package manager provides exactly what
+`.config/dotfiles/install` lists in one `<MANAGER>_PACKAGES` variable per supported package
+manager, and the script installs packages only from those variables. MISE-001's check reads
+the script's shape, not any package manager's name.
+Why: the rule's old wording ("git, curl, make and a C toolchain with headers") left out
+`ca-certificates`, `pkg-config` and the OpenSSL headers the script installs, so nobody could
+tell whether they were allowed, and MISE-015 counts on MISE-001's list being exact (DEV-66).
+D-050 already keeps the package list only in the script; a second copy in the spec would have
+to be kept in step per package manager. A check that knows no package manager still holds when
+another system is supported: it only needs a new variable in the same shape.
+Rejected: listing the packages verbatim in MISE-001 (two copies of every list); naming apt and
+pacman in the rule or its check (each new system would change the rule).
+Costs: adding a package to a list widens MISE-001 without a spec change; the pull request
+diff of `install` is where it is reviewed. The check relies on the script's loop pattern
+(`for p in ${<MANAGER>_PACKAGES}`, `missing="${missing} ${p}"`, `as_root … ${missing}`); a
+new package manager follows it or changes the check.
+Affects: MISE-001, MISE-015, REPO-034

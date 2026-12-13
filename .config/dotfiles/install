@@ -11,6 +11,8 @@
 set -eu
 
 readonly DEFAULT_REPO='https://github.com/pauluhlenbruck/dotfiles.git'
+# MISE-001: the only system packages, one <MANAGER>_PACKAGES per supported package manager.
+# Packages are installed only from these variables, through ${missing}.
 readonly APT_PACKAGES='git curl ca-certificates build-essential libssl-dev pkg-config'
 readonly PACMAN_PACKAGES='git curl base-devel openssl'
 
