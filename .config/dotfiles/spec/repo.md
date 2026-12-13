@@ -198,7 +198,7 @@ Prefix: `REPO`
   When `~/.dotfiles` is a bare clone of the same repo with a checkout, it neither clones nor
   checks out; when it is anything else, it stops before changing anything. A second run
   changes no file. (→ D-049, D-050, D-060)
-  Check: `f=.config/dotfiles/install; test -x $f && shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f && grep -qE '^readonly MISE_VERSION=.*# pin: ' $f && grep -qE "^readonly MISE_INSTALLER_SHA256='[0-9a-f]{64}'" $f && grep -qF 'sha256sum -c' $f && grep -qF 'releases/download/v' $f && ! grep -qF 'mise.run' $f && grep -qF 'DOTFILES_INSTALL_STAGE=2' $f && grep -qF "trap 'exit 130' INT" $f`
+  Check: `f=.config/dotfiles/install; test -x $f && shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f && grep -qE '^readonly MISE_PINNED_VERSION=.*# pin: ' $f && grep -qE "^readonly MISE_INSTALLER_SHA256='[0-9a-f]{64}'" $f && grep -qF 'sha256sum -c' $f && grep -qF 'releases/download/v' $f && ! grep -qF 'mise.run' $f && grep -qF 'DOTFILES_INSTALL_STAGE=2' $f && grep -qF "trap 'exit 130' INT" $f`
 - **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on clean systems
   on every pull request to `main`, every push to `main`, weekly on `main` (`schedule`) and by
   hand (`workflow_dispatch`): one job per container image in its matrix

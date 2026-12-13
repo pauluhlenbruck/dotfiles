@@ -16,7 +16,7 @@ readonly DEFAULT_REPO='https://github.com/pauluhlenbruck/dotfiles.git'
 readonly INSTALL_URL='https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install'
 # Only bootstraps mise: self_update.auto then lifts it to the latest release (D-060). A new
 # version needs the sha256 of its release's install.sh, compared with the digest GitHub lists.
-readonly MISE_VERSION='2026.12.5' # pin: bootstrap only; mise updates itself (D-060)
+readonly MISE_PINNED_VERSION='2026.12.5' # pin: bootstrap only; mise updates itself (D-060)
 readonly MISE_INSTALLER_SHA256='ea8c7ff9b4c75d23d8818d4ef53486f701d3a1b7cc11b0713c12bc1361602d55'
 # MISE-001: the only system packages, one <MANAGER>_PACKAGES per supported package manager.
 # Packages are installed only from these variables, through ${missing}.
@@ -178,7 +178,7 @@ install_tools() {
     mise_bin=$(command -v mise)
   elif [ ! -x "${mise_bin}" ]; then
     say "installing mise"
-    url="https://github.com/jdx/mise/releases/download/v${MISE_VERSION}/install.sh"
+    url="https://github.com/jdx/mise/releases/download/v${MISE_PINNED_VERSION}/install.sh"
     installer=$(mktemp) || die "mktemp failed; check that the temporary directory is writable, then re-run"
     trap 'rm -f "${installer}"' EXIT
     curl -fsSL "${url}" -o "${installer}" || die "downloading ${url} failed; check the network, then re-run"
@@ -187,7 +187,7 @@ install_tools() {
       rm -f "${installer}"
       die "${url} does not match its pinned sha256: the download is corrupt or was tampered with; re-run, and report it if it happens again"
     fi
-    MISE_VERSION="${MISE_VERSION}" sh "${installer}" </dev/null \
+    env MISE_VERSION="${MISE_PINNED_VERSION}" sh "${installer}" </dev/null \
       || die "the mise installer failed; fix the error above, then re-run"
   fi
   [ -x "${mise_bin}" ] \
