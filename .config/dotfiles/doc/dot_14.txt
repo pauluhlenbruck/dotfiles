@@ -18,7 +18,8 @@ after it.
   `try tmux kill-server`, or `herdr session stop try-<folder>` and
   `herdr session delete try-<folder>`.
 - bash is a login shell whose `HOME` is the checkout, so the `dotfiles`
-  alias, `~/.ssh`, the git identity and `~/.bashrc.local` are missing there.
+  function, `~/.ssh`, the git identity and `~/.bashrc.local` are missing
+  there.
 
 All of them use the live mise. Claude Code can't be tried this way: agent
 changes take effect only in `$HOME`, which is why they are `live`.

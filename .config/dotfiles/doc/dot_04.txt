@@ -16,7 +16,8 @@ Day to day                                            *dotfiles-day-to-day*
   `dotfiles commit` and `dotfiles push`.
 - On another machine, `dotfiles pull` brings the change, and the hooks run
   `mise install`.
-- In Neovim, `:help dotfiles` opens this manual.
+- `dotfiles help` opens this manual from the shell, `dotfiles help {topic}`
+  one topic; in Neovim, `:help dotfiles`. Git's own help is `git help`.
   `:help REPO-038` opens a spec rule, `:help D-062` a decision.
 - New uv project: `mise trust` it once so mise activates its `.venv`.
 - Repository environment variables go in a `.env` the repository's own

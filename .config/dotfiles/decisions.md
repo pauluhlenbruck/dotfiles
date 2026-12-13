@@ -1008,3 +1008,16 @@ for links in Markdown.
 Costs: the tags are only as fresh as the last start of Neovim; a rule's tag finds the first
 `**ID**` in its file, which is the rule itself (REPO-009).
 Affects: REPO-038, NVIM-014
+
+## D-064 · 2026-12-13 · `dotfiles help` opens the manual; git's help is `git help`
+The `dotfiles` alias becomes a shell function. `dotfiles help [topic]` opens the dotfiles'
+Neovim help (D-062) as the only window; every other call passes its arguments to the bare
+repo's git, and completion stays git's.
+Why: the manual is found from where the dotfiles are used, under the name already typed for
+them, without starting Neovim first. A function can branch on its first argument; an alias
+cannot.
+Rejected: a separate command such as `dotfiles-help` (one more name to remember); a git alias
+or script on `PATH` (would need a tracked file outside the bash Scope and still not shadow
+`git help`).
+Costs: `dotfiles help <command>` no longer shows git's help; `git help <command>` does.
+Affects: SHELL-005, SHELL-012
