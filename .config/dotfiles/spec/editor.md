@@ -44,3 +44,7 @@ Prefix: `NVIM`
   no file outside `.config/nvim/**`. No other start of Neovim changes the lockfile, apart from
   plugin changes (NVIM-001). (→ D-047)
   Check: `l=.config/nvim/nvim-pack-lock.json; for c in $($DOTFILES_GIT log --format=%H -- $l); do $DOTFILES_GIT show --format= $c -- $l | grep '^[-+] ' | grep -qv '"rev":' && continue; o=$($DOTFILES_GIT diff-tree --root --no-commit-id --name-only -r $c | grep -v '^\.config/nvim/'); [ -z "$o" ] || { printf '%s: %s\n' $c "$o"; exit 1; }; done`
+- **NVIM-012** Debuggers run from the project's own toolchain, never from a debugger or
+  interpreter installed globally on `PATH`: Python's debugpy runs through
+  `uv run --with debugpy` in the project's environment, and its tests through the project's
+  pytest. (→ D-004)

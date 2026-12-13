@@ -27,7 +27,8 @@ Prefix: `SHELL`
 - **SHELL-008** In every readline program, Tab cycles through completions and Shift-Tab cycles
   back; the distro's `/etc/inputrc` bindings stay in effect.
 - **SHELL-009** The prompt shows `user@host:dir`, the git branch (short hash when detached), and
-  `$` on its own line.
+  `$` on its own line. On `xterm*` and `rxvt*` terminals it also sets the terminal title to
+  `user@host: dir`, as Debian's default `~/.bashrc` does. (→ D-058)
 - **SHELL-010** Bash dotfiles follow the Google Shell Style Guide.
   Check: `f=".bashrc .bash_profile .config/bash/*.bash"; shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f && for x in $f; do bash -n "$x" || exit 1; done`
 - **SHELL-011** Interactive shells not in POSIX mode load the system's bash-completion

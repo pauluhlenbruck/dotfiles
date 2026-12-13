@@ -52,7 +52,7 @@ Prefix: `REPO`
 - **REPO-012** The bare repo's own config sets `core.hooksPath` to `~/.config/dotfiles/hooks`;
   `~/.config/git/config` does not set it, so project repos keep their own hooks.
   Check (live): `test "$($DOTFILES_GIT config --local --get core.hooksPath)" = '~/.config/dotfiles/hooks' && ! git config --file .config/git/config --get core.hooksPath`
-- **REPO-013** After every pull (merge or rebase, not amend) the hooks run `mise install` in
+- **REPO-013** After every pull, merge or rebase (not amend) the hooks run `mise install` in
   `$HOME`. A missing mise or a failed install exits non-zero with a message naming the command
   to run.
 - **REPO-014** The hooks are POSIX sh; `check` is bash. All scripts under
