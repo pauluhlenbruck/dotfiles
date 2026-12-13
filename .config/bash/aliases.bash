@@ -7,8 +7,18 @@ alias ll='ls -alF'
 alias la='ls -A'
 alias l='ls -CF'
 
-# Bare git repo holding the dotfiles; work tree is $HOME.
-alias dotfiles='/usr/bin/git --git-dir=${HOME}/.dotfiles --work-tree=${HOME}'
+# Bare git repo holding the dotfiles; work tree is $HOME. `dotfiles help
+# [topic]` opens the dotfiles' Neovim help instead; git's own is `git help`.
+# Drop the former `dotfiles` alias first: re-sourcing in an older shell would
+# expand it inside the definition below.
+unalias dotfiles 2>/dev/null || true
+dotfiles() {
+  if [[ "${1-}" == help ]]; then
+    nvim "+help ${2:-dotfiles}" +only
+  else
+    /usr/bin/git --git-dir="${HOME}/.dotfiles" --work-tree="${HOME}" "$@"
+  fi
+}
 
 # Git completion for `dotfiles`. bash-completion loads git's completion lazily,
 # on the first `git <Tab>`, so load it now to get __git_complete.

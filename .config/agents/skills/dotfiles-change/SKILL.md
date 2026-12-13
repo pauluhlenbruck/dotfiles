@@ -65,9 +65,9 @@ path below means that checkout's file, and git is the checkout's own `git` (AGEN
 
 Commit only when the user asks. Where you commit depends on the issue's lane (REPO-023):
 
-- `live`: in `$HOME`, on `main`, with the `dotfiles` alias.
+- `live`: in `$HOME`, on `main`, with the `dotfiles` function.
 - `worktree`: in the issue's worktree (`~/wt/<gitBranchName>`), on the issue's branch, with
-  that checkout's own `git` (run from its root; the `dotfiles` alias would act on `$HOME`).
+  that checkout's own `git` (run from its root; the `dotfiles` function would act on `$HOME`).
   The user's request to commit also covers steps 4 to 6: rebase, push and the pull request
   (AGENT-013). Never push to `main` from a worktree, and never merge a pull request: the
   user merges.

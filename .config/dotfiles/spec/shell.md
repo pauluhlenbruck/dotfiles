@@ -16,8 +16,10 @@ Prefix: `SHELL`
 - **SHELL-004** Interactive shells load `~/.config/bash/aliases.bash`, then
   `~/.config/bash/prompt.bash`, then `~/.bashrc.local` last if it exists.
   Check (live): `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'complete -p dotfiles && bind -q menu-complete' </dev/null >/dev/null 2>&1`
-- **SHELL-005** The `dotfiles` alias runs `/usr/bin/git --git-dir=$HOME/.dotfiles
-  --work-tree=$HOME` and completes like `git`.
+- **SHELL-005** The `dotfiles` function runs `/usr/bin/git --git-dir=$HOME/.dotfiles
+  --work-tree=$HOME` with its arguments, except for `help` (SHELL-012), and completes like
+  `git`.
+  Check (live): `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'test "$(type -t dotfiles)" = function && dotfiles status >/dev/null' </dev/null >/dev/null 2>&1`
   Check (live): `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'complete -p dotfiles' </dev/null 2>/dev/null | grep -q -- '-F __git_wrap__git_main dotfiles$'`
 - **SHELL-006** Interactive shells append each command, except repeats and commands starting
   with a space, to `~/.bash_history` as soon as it finishes, with a timestamp.
@@ -34,3 +36,6 @@ Prefix: `SHELL`
 - **SHELL-011** Interactive shells not in POSIX mode load the system's bash-completion
   (`/usr/share/bash-completion/bash_completion`, else `/etc/bash_completion`) when one exists.
   Check (live): `test ! -f /usr/share/bash-completion/bash_completion -a ! -f /etc/bash_completion || env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'test -n "${BASH_COMPLETION_VERSINFO[0]}"' </dev/null >/dev/null 2>&1`
+- **SHELL-012** `dotfiles help` opens the help tag `dotfiles` (REPO-038) in Neovim as the only
+  window; `dotfiles help <topic>` opens the tag `<topic>`. (→ D-064)
+  Check: `. .config/bash/aliases.bash && nvim() { printf '%s\n' "$@"; } && test "$(dotfiles help)" = "$(printf '+help dotfiles\n+only')" && test "$(dotfiles help foo)" = "$(printf '+help foo\n+only')" && test "$(dotfiles --version)" = "$(/usr/bin/git --version)"`

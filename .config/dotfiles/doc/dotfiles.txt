@@ -4,7 +4,8 @@
 
 The dotfiles configure the shell, git, Neovim, the terminal multiplexers, mise
 and the coding agents, the same way on every Linux machine. This help is
-their manual. See |help.txt| for moving around in help: CTRL-] follows a
+their manual: `dotfiles help` opens it from the shell, `dotfiles help {topic}`
+one topic. See |help.txt| for moving around in help: CTRL-] follows a
 link, CTRL-O jumps back and `gO` shows an outline.
 
 Every rule of the spec and every decision is a help tag too: `:help REPO-038`
