@@ -1,0 +1,28 @@
+*dot_14.txt*  Checking a branch
+
+                          DOTFILES MAINTENANCE GUIDE
+
+Checking a branch                                  *dotfiles-check-branch*
+
+In a worktree or a clone, run that checkout's own `.config/dotfiles/check`:
+it checks the checkout's files, prints `live` for the checks only `$HOME` can
+answer, and then exits 3 instead of 0.
+
+To try a branch before it is merged, run `.config/dotfiles/try nvim` (or
+`tmux`, `herdr`, `bash`) in its worktree, with any arguments for the tool
+after it.
+
+- nvim reads the checkout's config and keeps its own plugins in the checkout
+  (the first start downloads them).
+- tmux and herdr start their own server `try-<folder>`; stop it with
+  `try tmux kill-server`, or `herdr session stop try-<folder>` and
+  `herdr session delete try-<folder>`.
+- bash is a login shell whose `HOME` is the checkout, so the `dotfiles`
+  alias, `~/.ssh`, the git identity and `~/.bashrc.local` are missing there.
+
+All of them use the live mise. Claude Code can't be tried this way: agent
+changes take effect only in `$HOME`, which is why they are `live`.
+
+Next: |dot_15.txt|  Contents: |dotfiles|
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

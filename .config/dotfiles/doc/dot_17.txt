@@ -1,0 +1,14 @@
+*dot_17.txt*  Agent skills
+
+                          DOTFILES MAINTENANCE GUIDE
+
+Agent skills                                           *dotfiles-agent-skills*
+
+The skills live in `~/.config/agents/skills/`. A new skill also needs its
+symlink in `~/.config/claude/skills/`; that folder's `.gitignore` opens
+`dotfiles-*` names only. `~/.config/AGENTS.md` is what agents read when they
+change the dotfiles.
+
+Next: |dot_18.txt|  Contents: |dotfiles|
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

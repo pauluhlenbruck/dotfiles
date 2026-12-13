@@ -37,9 +37,9 @@ identity, start a new shell and check the setup.
 
 - [`.config/dotfiles/doc/dotfiles.txt`](../.config/dotfiles/doc/dotfiles.txt): the user
   manual, as Neovim help (`:help dotfiles`). The approach, what the install script does,
-  forking, day to day, upgrading, adapting the dotfiles, and known limitations.
-- [`.config/dotfiles/maintaining.md`](../.config/dotfiles/maintaining.md): how the owner
-  maintains the dotfiles: issues, branches, pull requests, upgrades and agent skills.
+  forking, day to day, upgrading, adapting the dotfiles, and known limitations. Its second
+  part is how the owner maintains the dotfiles: issues, branches, pull requests, upgrades and
+  agent skills.
 - [`.config/dotfiles/spec/README.md`](../.config/dotfiles/spec/README.md): what the dotfiles
   must be. Numbered rules per component, with the index of spec files and their scopes.
 - [`.config/dotfiles/decisions.md`](../.config/dotfiles/decisions.md): why, for choices that

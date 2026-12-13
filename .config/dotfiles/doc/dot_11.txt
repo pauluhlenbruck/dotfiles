@@ -1,0 +1,18 @@
+*dot_11.txt*  Lanes
+
+                          DOTFILES MAINTENANCE GUIDE
+
+Lanes                                                         *dotfiles-lanes*
+
+An issue's lane label decides where it is done.
+
+- `live`: committed to `main` in `$HOME`, one at a time. This is for what
+  only `$HOME` can read (hooks, the allowlist, agent and Claude Code config,
+  mise) and for settings in Linear or GitHub.
+- `worktree`: everything else, done on its own branch in `~/wt/<branch>`.
+  When you ask its session to commit, it rebases the branch on `origin/main`,
+  runs `check`, pushes the branch and opens a pull request.
+
+Next: |dot_12.txt|  Contents: |dotfiles|
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

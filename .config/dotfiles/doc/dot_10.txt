@@ -1,0 +1,27 @@
+*dot_10.txt*  Issues
+
+                          DOTFILES MAINTENANCE GUIDE
+
+Issues                                                       *dotfiles-issues*
+
+Every change belongs to an issue in the Linear team `DEV`, labeled
+`dotfiles`, and work still to do lives there too, not in a file.
+
+- Every commit names its issue in a line `Closes DEV-N` or `Part of DEV-N`;
+  the `commit-msg` hook in `hooks/` rejects it otherwise.
+  `dotfiles commit --no-verify` skips that for a quick manual fix; agents
+  never use it. It also skips the `pre-commit` hook, which runs gitleaks on
+  the staged changes and rejects a commit that holds a secret; `check` still
+  scans the whole history for secrets, locally and in CI.
+- Agents never close an issue: Linear does, when its `Closes DEV-N` commit is
+  pushed to `main` or its pull request merges. Pushing an issue's branch or
+  opening a draft pull request sets it In Progress. When an agent finishes an
+  issue, it leaves a `## Outcome` comment on it saying what was done.
+- In Claude Code, the `dotfiles-issue` skill finds or proposes the issue for
+  a change, the `dotfiles-change` skill walks through a change up to the
+  commit, and the `dotfiles-drift` skill adds a rule-by-rule report of where
+  the files and the spec disagree.
+
+Next: |dot_11.txt|  Contents: |dotfiles|
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

@@ -34,9 +34,9 @@ Prefix: `REPO`
 - **REPO-007** Rules live in `~/.config/dotfiles/spec/`, reasons in
   `~/.config/dotfiles/decisions.md`, usage in the user manual, Neovim help in
   `~/.config/dotfiles/doc/` (REPO-038), with `~/.github/README.md` as the front page
-  (REPO-036), the maintenance workflow in
-  `~/.config/dotfiles/maintaining.md`, a visual overview in `~/.config/dotfiles/diagrams/`, open
-  work in Linear (REPO-019). The README, the manual and `maintaining.md` describe in plain words
+  (REPO-036), the maintenance workflow in the maintenance guide, the same help's chapters
+  `doc/dot_10.txt` onwards, a visual overview in `~/.config/dotfiles/diagrams/`, open work in
+  Linear (REPO-019). The README, the manual and the maintenance guide describe in plain words
   and do not restate spec rules. Where a diagram and the spec disagree, the spec holds.
   (→ D-007, D-011, D-014, D-017, D-054, D-061, D-062)
 - **REPO-008** Every tracked file falls in exactly one spec Scope; every Scope glob matches at
@@ -240,12 +240,14 @@ Prefix: `REPO`
   installing (tag `dotfiles-after-installing`), everyday use, upgrading, adapting them, how
   they fit together, and known limitations. `~/.config/dotfiles/manual.md` does not exist. How
   the owner maintains them (issues, lanes, worktrees, pull requests, the `commit-msg` hook,
-  agent skills) is in `~/.config/dotfiles/maintaining.md`. The README links
-  `doc/dotfiles.txt`, `doc/dot_03.txt` and `maintaining.md`; every relative link in the README
-  and `maintaining.md`, `.txt` targets included, names a path in the checkout.
+  agent skills) is in the maintenance guide, the help chapters `doc/dot_10.txt` onwards, one
+  per section, each linked from the second part of `doc/dotfiles.txt`;
+  `~/.config/dotfiles/maintaining.md` does not exist. The README links `doc/dotfiles.txt` and
+  `doc/dot_03.txt`; every relative link in the README, `.txt` targets included, names a path
+  in the checkout.
   (→ D-054, D-061, D-062)
-  Check: `r=.github/README.md; d=.config/dotfiles/doc; test ! -e .config/dotfiles/manual.md && test -f .config/dotfiles/maintaining.md && test "$(wc -l <$r)" -le 60 && ! grep -qE 'DEV-|\blanes?\b|worktree|Linear' $r $d/dot_0[1-7].txt && grep -qF '](../.config/dotfiles/maintaining.md)' $r && grep -qF '](../.config/dotfiles/doc/dotfiles.txt)' $r && grep -qF '](../.config/dotfiles/doc/dot_03.txt)' $r && grep -qF '*dotfiles-after-installing*' $d/dot_03.txt && for i in 1 2 3 4 5 6 7; do grep -qF "|dot_0$i.txt|" $d/dotfiles.txt || exit 1; done`
-  Check: `for f in .github/README.md .config/dotfiles/maintaining.md; do for l in $(grep -oE '\]\([^)#]+' "$f" | cut -c3- | grep -vE '^[a-z]+:'); do test -e "$(dirname "$f")/$l" || { echo "$f: broken link $l"; exit 1; }; done; done`
+  Check: `r=.github/README.md; d=.config/dotfiles/doc; test ! -e .config/dotfiles/manual.md && test ! -e .config/dotfiles/maintaining.md && test -f $d/dot_10.txt && test "$(wc -l <$r)" -le 60 && ! grep -qE 'DEV-|\blanes?\b|worktree|Linear' $r $d/dot_0[1-7].txt && grep -qF '](../.config/dotfiles/doc/dotfiles.txt)' $r && grep -qF '](../.config/dotfiles/doc/dot_03.txt)' $r && grep -qF '*dotfiles-after-installing*' $d/dot_03.txt && for f in $d/dot_0[1-7].txt $d/dot_1[0-9].txt; do grep -qF "|$(basename $f)|" $d/dotfiles.txt || exit 1; done`
+  Check: `f=.github/README.md; for l in $(grep -oE '\]\([^)#]+' "$f" | cut -c3- | grep -vE '^[a-z]+:'); do test -e "$(dirname "$f")/$l" || { echo "$f: broken link $l"; exit 1; }; done`
 - **REPO-037** The `pre-commit` hook in `~/.config/dotfiles/hooks/` runs gitleaks on the staged
   changes with redacted output and rejects the commit when it finds a secret. A missing
   gitleaks exits non-zero with a message naming the command to run. The user MAY skip it with

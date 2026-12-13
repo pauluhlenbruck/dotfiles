@@ -989,4 +989,4 @@ tags and links only as good as the converter); Markdown with help tags only (`:h
 open Markdown, and the links would need a plugin).
 Costs: GitHub shows the help files as plain text; vimdoc is a narrower format to write than
 Markdown.
-Affects: REPO-006, REPO-007, REPO-038, NVIM-013
+Affects: REPO-006, REPO-007, REPO-036, REPO-038, NVIM-013
