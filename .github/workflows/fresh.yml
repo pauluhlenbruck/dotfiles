@@ -1,7 +1,8 @@
 # Tests .config/dotfiles/install on clean systems (REPO-035, REPO-034): one container job per
 # image in the matrix; add a system with one more entry. Each job does what a user does: it
 # brings only curl and sudo, and as a user with sudo pipes the install script of the commit
-# under test to sh, then sets a git identity as the README says and runs check in $HOME.
+# under test to sh, then sets a git identity as the README says and runs check in $HOME. Before
+# that, it checks that the script refuses to run through sudo (REPO-034, D-060).
 # Last, it sets up Rust as a Rust repository does (MISE-010, D-055), and Node and pnpm as a
 # TypeScript repository does; neither may change the global mise.lock (MISE-016, D-056).
 # No checkout and no action: the install script clones what it installs, so the job runs what a
@@ -69,6 +70,24 @@ jobs:
           useradd --create-home --shell /bin/bash "${TEST_USER}"
           printf '%s ALL=(ALL) NOPASSWD: ALL\n' "${TEST_USER}" >"/etc/sudoers.d/${TEST_USER}"
           chmod 0440 "/etc/sudoers.d/${TEST_USER}"
+      # REPO-034: piped to `sudo sh`, the script stops with a message naming the command without
+      # sudo, before it changes anything in root's home (D-060).
+      - name: Check that the install script refuses to run through sudo
+        run: |
+          set +e
+          out=$(sudo -u "${TEST_USER}" -H \
+            bash -c 'set -o pipefail; cd && curl -fsSL "$1" | sudo sh' install "${INSTALL_URL}" 2>&1)
+          rc=$?
+          set -e
+          printf '%s\n' "${out}"
+          if [[ "${rc}" -eq 0 ]] || ! grep -qF 'without sudo' <<<"${out}"; then
+            echo "::error::piped to sudo sh, the install script did not stop with its sudo message"
+            exit 1
+          fi
+          if [[ -e /root/.dotfiles ]]; then
+            echo "::error::piped to sudo sh, the install script created /root/.dotfiles"
+            exit 1
+          fi
       # The README's one command, with pipefail so a failed download fails the step instead of
       # piping nothing to sh. mise reads the token for GitHub's API (rate limits); it is never
       # printed.

@@ -41,6 +41,11 @@ replace (on a fresh Ubuntu at least `.bashrc`; on Omarchy also `.bash_profile` a
 `~/.config/git/config`), move into `~/.dotfiles-backup/<timestamp>/`, and it lists them: check
 them for anything worth keeping. Running it again changes nothing.
 
+Don't pipe it to `sudo sh`: that would set up root instead of you, so the script stops and
+asks for the command without `sudo` (it calls `sudo` itself for the packages). To set up root
+on purpose, set `DOTFILES_ALLOW_ROOT=1`. It installs mise from one pinned release, checked
+against a pinned sha256; mise then updates itself.
+
 It also turns on the repo's git hooks: after every pull they run `mise install`, and a
 `commit-msg` hook asks every commit to name an issue in the owner's tracker. To work without
 that tracker, and for the rules that name the owner's repository, see

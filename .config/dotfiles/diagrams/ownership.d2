@@ -35,7 +35,7 @@ system: "System scope · OS layer · not version controlled" {
   class: sys
   pm: "apt · pacman · brew" {class: owner; style.stroke: "#78909C"}
   prereq: "Build prerequisites\ngit, curl, make, C toolchain + headers" {class: sys_t}
-  installer: "mise.run installer" {class: owner; style.stroke: "#78909C"}
+  installer: "mise install.sh (pinned)" {class: owner; style.stroke: "#78909C"}
   pm -> prereq {class: owns}
 }
 

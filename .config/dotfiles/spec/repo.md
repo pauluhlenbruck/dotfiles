@@ -172,8 +172,12 @@ Prefix: `REPO`
   Check: `w=.github/workflows/check.yml; test "$(readlink .github/jactionlint.yaml)" = ../.config/dev-templates/common/jactionlint.yaml && grep -qE -- '--select=([a-z-]+,)*action-release-cooldown(,|$)' $w && grep -qE -- '--select=([a-z-]+,)*unused-ignore(,|$)' $w`
 - **REPO-034** `.config/dotfiles/install` sets up a machine with one command,
   `curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh`.
-  It is POSIX sh, asks nothing but `sudo`'s password, and exits non-zero with a message on any
-  failure. In order, it:
+  It is POSIX sh, asks nothing but `sudo`'s password, and exits non-zero on any failure with a
+  message that names the next step; on `INT`, `TERM` or `HUP` it exits too and removes its
+  temporary files. In order, it:
+  stops unless `uname -s` is `Linux`, naming the supported systems;
+  stops when it runs as root through `sudo` (`SUDO_USER` names a user other than `root`),
+  printing the command without `sudo`, unless `DOTFILES_ALLOW_ROOT=1`; plain root stays allowed;
   installs MISE-001's packages with `apt` (`ID` or `ID_LIKE` in `/etc/os-release` names
   `debian` or `ubuntu`) or `pacman` (`arch`), only when one is missing, through `sudo` unless it
   runs as root; on any other system it stops and names the supported ones;
@@ -182,21 +186,27 @@ Prefix: `REPO`
   `core.hooksPath` (REPO-002, REPO-012), moves every path in `$HOME` that the checkout would
   replace, and `~/.gitconfig`, into a new `~/.dotfiles-backup/<timestamp>/`, lists them, and
   checks out `$DOTFILES_REF` (default `main`);
-  installs mise with the `mise.run` installer when it is missing, runs `mise install`, then
+  then runs the checked-out `~/.config/dotfiles/install` once (`DOTFILES_INSTALL_STAGE=2`), which
+  does every step again and the rest;
+  installs mise when it is missing with the `install.sh` of one pinned mise release (`# pin:`)
+  from GitHub Releases, checked against a pinned sha256 before it runs (a mismatch removes the
+  file and stops), runs `mise install`, explaining exit 137 as a likely out-of-memory kill, then
   `mise doctor` with mise's own directory and its shims directory on `PATH`, and fails on every
   problem doctor reports;
   prints the commands that set this machine's git identity in `~/.config/git/config.local`
   when that file sets none.
   When `~/.dotfiles` is a bare clone of the same repo with a checkout, it neither clones nor
   checks out; when it is anything else, it stops before changing anything. A second run
-  changes no file. (→ D-049, D-050)
-  Check: `f=.config/dotfiles/install; test -x $f && shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
+  changes no file. (→ D-049, D-050, D-060)
+  Check: `f=.config/dotfiles/install; test -x $f && shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f && grep -qE '^readonly MISE_PINNED_VERSION=.*# pin: ' $f && grep -qE "^readonly MISE_INSTALLER_SHA256='[0-9a-f]{64}'" $f && grep -qF 'sha256sum -c' $f && grep -qF 'releases/download/v' $f && ! grep -qF 'mise.run' $f && grep -qF 'DOTFILES_INSTALL_STAGE=2' $f && grep -qF "trap 'exit 130' INT" $f`
 - **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on clean systems
   on every pull request to `main`, every push to `main`, weekly on `main` (`schedule`) and by
   hand (`workflow_dispatch`): one job per container image in its matrix
   (`ubuntu:26.04`, `archlinux:latest`) on the `ubuntu-26.04` runner, with no checkout and no
   action. Each job installs only `curl`, `ca-certificates` and `sudo`, adds a user with
-  passwordless `sudo`, and as that user pipes the commit's install script from
+  passwordless `sudo`, and fails unless that user's `curl … | sudo sh` of the commit's install
+  script exits non-zero with the message naming the command without `sudo`, and leaves no
+  `/root/.dotfiles`. Then, as that user, it pipes the commit's install script from
   `raw.githubusercontent.com` to `sh`, with `DOTFILES_REPO` set to the repository,
   `DOTFILES_REF` to the branch under test (a pull request's head branch, else the run's branch)
   and the job's token in `MISE_GITHUB_TOKEN`. It fails unless `HEAD` of `~/.dotfiles` is then
@@ -214,8 +224,8 @@ Prefix: `REPO`
   then those versions and `~/.config/mise/mise.lock` is unchanged (MISE-016). The workflow
   passes jactionlint with the `pedantic` profile. Each job of its matrix is a required status
   check of REPO-030.
-  (→ D-051, D-055, D-056)
-  Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && for t in pull_request push schedule workflow_dispatch; do grep -q "^  $t:" $w || exit 1; done && grep -qF "'ubuntu:26.04'" $w && grep -qF "'archlinux:latest'" $w && grep -q 'MISE_GITHUB_TOKEN: \${{ github.token }}' $w && grep -qF 'cp ~/.config/dev-templates/rust/rust-toolchain.toml .' $w && grep -qF '> .node-version' $w && grep -q 'packageManager.*pnpm@' $w && grep -qF '.github/workflows/fresh.yml' .github/workflows/check.yml && ! grep -qE '^\s*-? *uses:' $w && for s in $(sed -nE "s/^ *system: \[(.*)\].*/\1/p" $w | tr -d "' " | tr , ' '); do grep -qF "{\"context\": \"install ($s)\", \"integration_id\": 15368}" .config/dotfiles/spec/repo.md || exit 1; done`
+  (→ D-051, D-055, D-056, D-060)
+  Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && grep -qF '| sudo sh' $w && grep -qF 'without sudo' $w && for t in pull_request push schedule workflow_dispatch; do grep -q "^  $t:" $w || exit 1; done && grep -qF "'ubuntu:26.04'" $w && grep -qF "'archlinux:latest'" $w && grep -q 'MISE_GITHUB_TOKEN: \${{ github.token }}' $w && grep -qF 'cp ~/.config/dev-templates/rust/rust-toolchain.toml .' $w && grep -qF '> .node-version' $w && grep -q 'packageManager.*pnpm@' $w && grep -qF '.github/workflows/fresh.yml' .github/workflows/check.yml && ! grep -qE '^\s*-? *uses:' $w && for s in $(sed -nE "s/^ *system: \[(.*)\].*/\1/p" $w | tr -d "' " | tr , ' '); do grep -qF "{\"context\": \"install ($s)\", \"integration_id\": 15368}" .config/dotfiles/spec/repo.md || exit 1; done`
 - **REPO-036** `~/.github/README.md` is written for someone who uses the dotfiles or considers
   it: what they are and the approach behind them, installing them from a fork, everyday use,
   adapting them, and known limitations. How the owner maintains them (issues, lanes,
