@@ -862,7 +862,9 @@ Rejected: `tool_config.locked = true` in `config.toml` (installing a tool missin
 and `mise up` fail, so every upgrade becomes `mise lock -g --bump` plus `mise install`, against
 D-002); dropping `rust` from `idiomatic_version_file_enable_tools` (`.node-version` writes the
 lock the same way, mise has no rustup tool, and rustup's toolchain auto-install is deprecated);
-relocking after each repository setup.
+relocking after each repository setup; also setting it in `~/.config/environment.d` (DEV-65:
+it reaches only systemd user sessions, not cron or editors started from Windows under WSL, so
+MISE-016 holds only for shells that read `~/.bashrc` and says so).
 Costs: a mise started without `~/.bashrc` (a GUI editor, cron) still uses `$HOME` as the root and
 can write a repository's toolchain into `mise.lock`; `{{config_root}}` in `config.toml` would
 mean `~/.config/mise` (none is used).
