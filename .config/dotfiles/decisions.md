@@ -918,3 +918,30 @@ every `check` run scans the whole history (about 1.5 s for 130 commits, growing 
 needs a full clone (`fetch-depth: 0`). A false positive is answered with a commented entry in
 a gitleaks config or `.gitleaksignore`, decided per case.
 Affects: REPO-005, REPO-029, REPO-037
+
+## D-060 · 2026-12-13 · The install script guards its inputs and pins mise's installer
+`.config/dotfiles/install` stops on any system but Linux, and when it runs as root through
+`sudo`; plain root (a container, root's own server) stays allowed, and `DOTFILES_ALLOW_ROOT=1`
+overrides the guard. It installs mise with the `install.sh` of one pinned mise release from
+GitHub Releases, checked against a pinned sha256. After the checkout it runs the checked-out
+copy of itself once, which repeats every step (each is a no-op when done) and finishes. Exit
+137 from `mise install` is explained as a likely out-of-memory kill. `INT`, `TERM` and `HUP`
+exit through the `EXIT` trap, and every error message names the next step.
+Why: `curl … | sudo sh` installed everything into `/root` without a word, and macOS or BSD
+failed with "/etc/os-release is missing". The `mise.run` installer ran unchecked, at whatever
+version it picked. That installer already checks the mise tarball against checksums built into
+it, so pinning one release's `install.sh` by hash closes the chain; a pinned hash also rejects
+an HTML error page or a truncated download. The version is pinned although tools are `latest`
+(D-049) because it only bootstraps: `self_update.auto` then lifts mise to the latest release,
+so the pin moves only when `min_version` rises past it. The piped script always came from
+`main`, even when `DOTFILES_REF` named another ref; running the checked-out copy makes the ref's
+own steps finish the job, in one file (D-050 rejected two entry points). dash runs no `EXIT`
+trap on a signal, so Ctrl-C left the temporary installer behind.
+Rejected: a CPU check (mise's installer detects the architecture and musl and rejects what it
+cannot install); a wget fallback (curl fetches the script itself, and CI would never run the
+fallback); colour output (`NO_COLOR` and TTY handling for a handful of lines, all prefixed
+`install:`); verifying `install.sh.minisig` at install time (minisign is not installed yet).
+Costs: raising the pinned version means a new hash, taken from the release asset and compared
+with the digest GitHub lists for it. The checked-out copy runs the package check a second
+time.
+Affects: REPO-034, REPO-035

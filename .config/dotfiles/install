@@ -4,13 +4,20 @@
 # Installs the system packages (MISE-001), clones the bare repo ~/.dotfiles, configures and
 # checks it out (moving what it would replace into ~/.dotfiles-backup/<timestamp>/), installs
 # mise and every tool in mise.lock, and runs mise doctor (D-049).
-# Overrides, e.g. for CI: DOTFILES_REPO (clone URL), DOTFILES_REF (branch, tag or commit).
+# Overrides, e.g. for CI: DOTFILES_REPO (clone URL), DOTFILES_REF (branch, tag or commit),
+# DOTFILES_ALLOW_ROOT=1 (run as root through sudo). After the checkout, the checked-out copy of
+# this script finishes the job (DOTFILES_INSTALL_STAGE=2), so a ref's own steps run (D-060).
 # POSIX sh on purpose: it runs before anything else is installed, and BSD and macOS ship no
 # bash. Asks nothing but sudo's password: stdin is the piped script. Safe to re-run.
 # Everything is inside main, so sh has read the whole script before any command can read stdin.
 set -eu
 
 readonly DEFAULT_REPO='https://github.com/pauluhlenbruck/dotfiles.git'
+readonly INSTALL_URL='https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install'
+# Only bootstraps mise: self_update.auto then lifts it to the latest release (D-060). A new
+# version needs the sha256 of its release's install.sh, compared with the digest GitHub lists.
+readonly MISE_VERSION='2026.12.5' # pin: bootstrap only; mise updates itself (D-060)
+readonly MISE_INSTALLER_SHA256='ea8c7ff9b4c75d23d8818d4ef53486f701d3a1b7cc11b0713c12bc1361602d55'
 # MISE-001: the only system packages, one <MANAGER>_PACKAGES per supported package manager.
 # Packages are installed only from these variables, through ${missing}.
 readonly APT_PACKAGES='git curl ca-certificates build-essential libssl-dev pkg-config'
@@ -25,9 +32,23 @@ say() {
   printf 'install: %s\n' "${1}"
 }
 
+# Stops on a system other than Linux, and when run as root through sudo (D-060).
+check_environment() {
+  os=$(uname -s) || die "uname -s failed; run this script on Debian, Ubuntu or Arch Linux"
+  [ "${os}" = Linux ] \
+    || die "unsupported system (${os}); run this script on Linux: Debian, Ubuntu, Arch or a derivative"
+  uid=$(id -u) || die "id -u failed; check that coreutils is installed, then re-run"
+  if [ "${uid}" = 0 ] && [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != root ] \
+    && [ "${DOTFILES_ALLOW_ROOT:-}" != 1 ]; then
+    die "running through sudo would set up root (${HOME}), not ${SUDO_USER}. Run the same command without sudo; the script calls sudo itself for the packages, e.g.:
+  curl -fsSL ${INSTALL_URL} | sh
+To set up root anyway, set DOTFILES_ALLOW_ROOT=1."
+  fi
+}
+
 # Runs a command as root: directly when already root, else through sudo.
 as_root() {
-  uid=$(id -u) || die "id -u failed"
+  uid=$(id -u) || die "id -u failed; check that coreutils is installed, then re-run"
   if [ "${uid}" = 0 ]; then
     "$@"
   elif command -v sudo >/dev/null 2>&1; then
@@ -39,7 +60,8 @@ as_root() {
 
 # Prints the package manager for this system (apt or pacman), from /etc/os-release.
 package_manager() {
-  [ -r /etc/os-release ] || die "/etc/os-release is missing; supported: Debian, Ubuntu, Arch"
+  [ -r /etc/os-release ] \
+    || die "/etc/os-release is missing; run this script on Debian, Ubuntu, Arch or a derivative"
   # shellcheck disable=SC1091 # a system file, not part of the dotfiles
   ids=$(. /etc/os-release && printf '%s %s' "${ID:-}" "${ID_LIKE:-}")
   for id in ${ids}; do
@@ -55,7 +77,7 @@ package_manager() {
       *) ;;
     esac
   done
-  die "unsupported system (${ids}); supported: Debian, Ubuntu, Arch and their derivatives"
+  die "unsupported system (${ids}); run this script on Debian, Ubuntu, Arch or a derivative"
 }
 
 install_packages() {
@@ -68,10 +90,11 @@ install_packages() {
     done
     [ -n "${missing}" ] || return 0
     say "installing with apt:${missing}"
-    as_root apt-get update </dev/null || die "apt-get update failed"
+    as_root apt-get update </dev/null \
+      || die "apt-get update failed; fix the error above (network, sources), then re-run"
     # shellcheck disable=SC2086 # word splitting is the point: one argument per package
     as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y ${missing} </dev/null \
-      || die "apt-get install failed"
+      || die "apt-get install failed; fix the error above, then re-run"
   else
     for p in ${PACMAN_PACKAGES}; do
       pacman -T "${p}" >/dev/null 2>&1 || missing="${missing} ${p}"
@@ -80,7 +103,8 @@ install_packages() {
     say "installing with pacman:${missing}"
     # -Syu: Arch supports no partial upgrades, and a fresh system has no package databases.
     # shellcheck disable=SC2086 # word splitting is the point: one argument per package
-    as_root pacman -Syu --needed --noconfirm ${missing} </dev/null || die "pacman failed"
+    as_root pacman -Syu --needed --noconfirm ${missing} </dev/null \
+      || die "pacman failed; fix the error above, then re-run"
   fi
 }
 
@@ -88,7 +112,7 @@ install_packages() {
 # folder, and lists them.
 back_up_blocking_files() {
   paths=$(git -c core.quotePath=false --git-dir="${git_dir}" ls-tree -r --name-only "${ref}") \
-    || die "cannot list the files of ${ref}"
+    || die "cannot list the files of ${ref}; move ${git_dir} aside, then re-run"
   backup="${HOME}/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
   moved=''
   # One path per line, taken literally: split on newlines only, no globbing.
@@ -99,14 +123,15 @@ back_up_blocking_files() {
   for p in ${paths} .gitconfig; do
     [ -e "${HOME}/${p}" ] || [ -L "${HOME}/${p}" ] || continue
     if [ -z "${moved}" ]; then
-      mkdir -p "${HOME}/.dotfiles-backup" || die "cannot create ${HOME}/.dotfiles-backup"
-      mkdir "${backup}" || die "cannot create ${backup}"
+      mkdir -p "${HOME}/.dotfiles-backup" \
+        || die "cannot create ${HOME}/.dotfiles-backup; check the permissions in ${HOME}, then re-run"
+      mkdir "${backup}" || die "cannot create ${backup}; check its permissions, then re-run"
     fi
     case "${p}" in
-      */*) mkdir -p "${backup}/${p%/*}" || die "cannot create ${backup}/${p%/*}" ;;
+      */*) mkdir -p "${backup}/${p%/*}" || die "cannot create ${backup}/${p%/*}; check its permissions, then re-run" ;;
       *) ;;
     esac
-    mv "${HOME}/${p}" "${backup}/${p}" || die "cannot move ${HOME}/${p} to ${backup}"
+    mv "${HOME}/${p}" "${backup}/${p}" || die "cannot move ${HOME}/${p} to ${backup}; move it by hand, then re-run"
     moved="${moved}
   ~/${p}"
   done
@@ -127,7 +152,7 @@ set_up_repo() {
       || die "${git_dir} exists but is not a bare clone of ${repo}; move it aside and re-run"
   else
     say "cloning ${repo} into ${git_dir}"
-    git clone --bare --quiet "${repo}" "${git_dir}" </dev/null || die "git clone failed"
+    git clone --bare --quiet "${repo}" "${git_dir}" </dev/null || die "git clone failed; check the network and ${repo}, then re-run"
   fi
 
   # The same values on every run: setting them again changes nothing.
@@ -140,11 +165,11 @@ set_up_repo() {
   # An index means an earlier run checked out; from then on the tree is the user's.
   [ ! -e "${git_dir}/index" ] || return 0
   git --git-dir="${git_dir}" rev-parse --quiet --verify "${ref}^{commit}" >/dev/null \
-    || die "${ref} is not a branch, tag or commit of ${repo}"
+    || die "${ref} is not a branch, tag or commit of ${repo}; set DOTFILES_REF to one, then re-run"
   back_up_blocking_files
   say "checking out ${ref}"
   git --git-dir="${git_dir}" --work-tree="${HOME}" checkout --quiet "${ref}" </dev/null \
-    || die "git checkout ${ref} failed"
+    || die "git checkout ${ref} failed; fix the error above, remove ${git_dir}, then re-run"
 }
 
 install_tools() {
@@ -153,15 +178,29 @@ install_tools() {
     mise_bin=$(command -v mise)
   elif [ ! -x "${mise_bin}" ]; then
     say "installing mise"
-    installer=$(mktemp) || die "mktemp failed"
+    url="https://github.com/jdx/mise/releases/download/v${MISE_VERSION}/install.sh"
+    installer=$(mktemp) || die "mktemp failed; check that the temporary directory is writable, then re-run"
     trap 'rm -f "${installer}"' EXIT
-    curl -fsSL https://mise.run -o "${installer}" || die "downloading the mise installer failed"
-    sh "${installer}" </dev/null || die "the mise installer failed"
+    curl -fsSL "${url}" -o "${installer}" || die "downloading ${url} failed; check the network, then re-run"
+    # The installer checks the mise tarball against checksums built into it (D-060).
+    if ! printf '%s  %s\n' "${MISE_INSTALLER_SHA256}" "${installer}" | sha256sum -c --status; then
+      rm -f "${installer}"
+      die "${url} does not match its pinned sha256: the download is corrupt or was tampered with; re-run, and report it if it happens again"
+    fi
+    MISE_VERSION="${MISE_VERSION}" sh "${installer}" </dev/null \
+      || die "the mise installer failed; fix the error above, then re-run"
   fi
-  [ -x "${mise_bin}" ] || die "mise not found at ${mise_bin} after install"
+  [ -x "${mise_bin}" ] \
+    || die "mise not found at ${mise_bin} after install; install it by hand (https://mise.jdx.dev/installing-mise.html), then re-run"
 
-  cd "${HOME}" || die "cannot cd to ${HOME}"
-  "${mise_bin}" install </dev/null || die "mise install failed"
+  cd "${HOME}" || die "cannot cd to ${HOME}; check that it exists, then re-run"
+  rc=0
+  "${mise_bin}" install </dev/null || rc=$?
+  case "${rc}" in
+    0) ;;
+    137) die "mise install was killed (exit 137), most likely by the out-of-memory killer; free memory or add swap, then re-run" ;;
+    *) die "mise install failed (exit ${rc}); fix the error above, then re-run" ;;
+  esac
 
   # This shell predates mise: doctor would report it as not activated, and fail to spawn
   # `mise settings` with mise not on PATH. A non-interactive shell with mise and its shims on
@@ -174,8 +213,19 @@ install_tools() {
 }
 
 main() {
+  # dash runs no EXIT trap on a signal: exit, so the EXIT trap removes the temporary files.
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
+  check_environment
   install_packages
   set_up_repo
+  if [ "${DOTFILES_INSTALL_STAGE:-}" != 2 ]; then
+    script="${HOME}/.config/dotfiles/install"
+    [ -r "${script}" ] || die "${script} is missing after the checkout; restore it, then re-run"
+    say "continuing with the checked-out ${script}"
+    exec env DOTFILES_INSTALL_STAGE=2 sh "${script}" </dev/null
+  fi
   install_tools
 
   local_config="${HOME}/.config/git/config.local"
