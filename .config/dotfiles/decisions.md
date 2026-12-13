@@ -31,7 +31,7 @@ Affects: MISE-006, AGENT-004, TMPL-004, TMPL-005, TMPL-014
 A missing project config or tool fails loudly; nothing runs with built-in defaults or from `PATH`.
 Why: a check that quietly runs under other settings passes code CI would reject, so agent-made
 changes could no longer be trusted.
-Affects: NVIM-003, TMPL-006
+Affects: NVIM-003, NVIM-012, TMPL-006
 
 ## D-005 · 2026-12-10 · Claude Code's user directory is ~/.config/claude
 `CLAUDE_CONFIG_DIR` points there; `~/.claude` is unused and the old `~/.claude/AGENTS.md` symlink
@@ -888,3 +888,12 @@ diff of `install` is where it is reviewed. The check relies on the script's loop
 (`for p in ${<MANAGER>_PACKAGES}`, `missing="${missing} ${p}"`, `as_root … ${missing}`); a
 new package manager follows it or changes the check.
 Affects: MISE-001, MISE-015, REPO-034
+
+## D-058 · 2026-12-13 · The prompt keeps Debian's terminal title
+On `xterm*` and `rxvt*` terminals the prompt sets the terminal title to `user@host: dir`, the
+same escape and value as Debian's `/etc/skel/.bashrc`.
+Why: `prompt.bash` replaces `PS1` completely, so the stock title is lost unless the new `PS1`
+sets it again. With the same value as a stock system, terminal tabs and windows show which host
+and directory each shell is in, which matters most over SSH. Those terminals understand the
+OSC 0 escape; inside tmux `TERM` is `tmux-256color`, so the prompt leaves the title alone.
+Affects: SHELL-009
