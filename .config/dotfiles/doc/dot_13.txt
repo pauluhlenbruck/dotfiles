@@ -10,15 +10,16 @@ with Linear's branch name. The skill refuses an issue while one that blocks
 it in Linear is still open, and `dotfiles-issue` proposes those links when it
 proposes an issue; the script does not look at them.
 
-`start` checks the branch out at `~/wt/<branch>`, opens a herdr workspace
+`start` checks the branch out at `~/wt/dev-N`, opens a herdr workspace
 `DEV-N <title>` (under a workspace `dotfiles` on `~/.dotfiles`) and starts
-Claude Code there on the issue. The first time, Claude asks whether to trust
-the worktrees of `~/.dotfiles`; answer it in that workspace. herdr must be
-running.
+Claude Code there on the issue, with its own temp folder `/tmp/wt/dev-N` as
+`TMPDIR`, so sessions do not touch each other's temporary files. The first
+time, Claude asks whether to trust the worktrees of `~/.dotfiles`; answer it
+in that workspace. herdr must be running.
 
-After the pull request merges, `worktree finish <branch>` closes the
-workspace and removes the worktree and its branch; `--force` does it without
-a merged pull request and drops uncommitted changes.
+After the pull request merges, `worktree finish DEV-N` closes the workspace
+and removes the worktree, its temp folder and its branch; `--force` does it
+without a merged pull request and drops uncommitted changes.
 
 Next: |dot_14.txt|  Contents: |dotfiles|
 

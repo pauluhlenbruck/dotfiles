@@ -9,8 +9,9 @@ allowed-tools: Bash(~/.config/dotfiles/check *), mcp__claude_ai_Linear__get_issu
 The rules are in `~/.config/AGENTS.md` (spec leads, never bend a rule to the code, drift is
 reported). These are the steps. In a non-interactive shell, `dotfiles` is
 `/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME`. A `worktree` issue is worked in its
-own worktree (`~/wt/<gitBranchName>`, started by the `dotfiles-worktree` skill): there, every
-path below means that checkout's file, and git is the checkout's own `git` (AGENT-013).
+own worktree (`~/wt/dev-N`, started by the `dotfiles-worktree` skill, with `TMPDIR` set to
+its own `/tmp/wt/dev-N`): there, every path below means that checkout's file, and git is the
+checkout's own `git` (AGENT-013).
 
 ## Housekeeping: the short path
 
@@ -97,7 +98,7 @@ housekeeping and goes through the full steps below with its own issue.
 Commit only when the user asks. Where you commit depends on the issue's lane (REPO-023):
 
 - `live`: in `$HOME`, on `main`, with the `dotfiles` function.
-- `worktree`: in the issue's worktree (`~/wt/<gitBranchName>`), on the issue's branch, with
+- `worktree`: in the issue's worktree (`~/wt/dev-N`), on the issue's branch, with
   that checkout's own `git` (run from its root; the `dotfiles` function would act on `$HOME`).
   The user's request to commit also covers steps 4 to 6: rebase, push and the pull request
   (AGENT-013). Never push to `main` from a worktree, and never merge a pull request: the

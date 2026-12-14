@@ -17,7 +17,7 @@ merge it (squash); as admin you can still push to `main`. Then deploy from
 `$HOME`: >sh
     dotfiles pull --ff-only
     ~/.config/dotfiles/check
-    ~/.config/dotfiles/worktree finish <branch>
+    ~/.config/dotfiles/worktree finish DEV-N
 <
 Or ask Claude to finish the issue.
 
