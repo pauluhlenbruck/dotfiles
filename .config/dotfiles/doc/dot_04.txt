@@ -26,6 +26,9 @@ Day to day                                            *dotfiles-day-to-day*
 - fzf in bash: Ctrl-R searches the history, Ctrl-T inserts files, Alt-C
   changes into a directory below the current one. `**` then Tab picks paths
   for any command, e.g. `nvim **<Tab>`; plain Tab still cycles completions.
+- herdr for running several agents, tmux for manual work or a single Claude
+  Code tab; both take tmux's default keys (prefix `C-b`). Start tmux over ssh
+  from a plain terminal: inside a herdr pane, `C-b` never reaches it.
 - New uv project: `mise trust` it once so mise activates its `.venv`.
 - Repository environment variables go in a `.env` the repository's own
   tooling loads, e.g. `uv run --env-file .env`.
