@@ -33,6 +33,7 @@ cargo-deny = "latest"
 
 # Shell tooling (scripts/check, Claude Code hooks)
 jq = "latest"
+yq = "latest" # YAML queries in the spec's Check lines (D-071)
 shellcheck = "latest"
 shfmt = "latest"
 

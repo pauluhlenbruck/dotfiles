@@ -40,5 +40,9 @@ Every tracked file falls in exactly one Scope.
   the checkout's root (`$HOME`, or a worktree or clone of the repo) and exits 0 when the rule
   holds. Paths are relative to the root. `$DOTFILES_GIT` is the root's git command
   (in `$HOME`: `/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME`).
+- A Check runs the thing the rule is about (a script, a hook, a program that loads the config),
+  reads a value from a config file, or tests that a path, link or reference resolves. It never
+  searches prose or script source for wording. A rule that only the `dotfiles-drift` review
+  can judge, such as what an agent's skill says, has no Check (→ D-071).
 - `Check (live): <command>` instead marks a check that can only look at the live system
   (`$HOME`, global configs, the bare repo's config); it runs only when the root is `$HOME`.

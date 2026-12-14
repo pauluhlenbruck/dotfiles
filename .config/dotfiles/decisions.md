@@ -1088,3 +1088,27 @@ prefix `C-a` for nesting (no need while they are not nested).
 Costs: the MUX rules cover two configs; herdr actions without a tmux equivalent may not take a
 key tmux binds by default (MUX-006).
 Affects: MUX-006, MUX-007
+
+## D-071 · 2026-12-14 · Check lines run things or read config, never wording
+A `Check:` line runs the thing its rule is about, reads a value from a config file, or tests
+that a path, link or reference resolves. It never searches prose or script source for wording.
+Rules about what an agent's skill says, and rules whose behavior only a slow test shows (the
+install script in `fresh.yml`, the templates in a throwaway project), have no such line or keep
+only their lint part; the `dotfiles-drift` review judges them. Workflows are config: their
+Check lines query them with yq, and the steps they look for carry an `id:`.
+Why: a grep for a phrase passes while the behavior is broken and fails when a sentence is
+reworded, so it locks the wording without proving anything. A yq query does not depend on
+indentation, quoting or comments, and can say which job and in which order.
+Rejected: keeping the prose greps as anchors (they test that a word is there, not that the rule
+holds); behavior tests for `install` and `upgrade` in a sandbox with stubbed `sudo`, `curl` and
+`git` (much code, slow, and `fresh.yml` already runs the real thing); grep on workflow YAML (it
+breaks on layout and matches the wrong job); dropping the workflow checks (CI stays green when a
+trigger, a system or an option is lost).
+Costs: yq is one more tool in mise and in the CI check job; yq's `==` does not compare lists,
+so a list is joined and compared in the shell, and its `|` binds tighter than `and`, so the
+`and` after a pipe needs parentheses. Options inside a `run:` script are still found by
+substring.
+Affects: AGENT-005, AGENT-007, AGENT-008, AGENT-009, AGENT-010, AGENT-011, AGENT-012,
+AGENT-013, REPO-019, REPO-029, REPO-033, REPO-034, REPO-035, REPO-036, REPO-041, MISE-001,
+MISE-010, MISE-015, MISE-016, TMPL-006, TMPL-014, TMPL-015, TMPL-016, TMPL-017, TMPL-018,
+TMPL-019, TMPL-020, TMPL-022

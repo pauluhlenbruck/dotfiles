@@ -24,7 +24,6 @@ Prefix: `AGENT`
   break the rules for issues. It reports and never edits: for every row that is not OK it
   offers a `DEV` issue through the `dotfiles-issue` skill, or a blocking link between two
   issues, and files each only after the user agrees. (→ D-012, D-020, D-023, D-045, D-065)
-  Check: `f=.config/agents/skills/dotfiles-drift/SKILL.md; grep -q 'every row that is not OK' $f && grep -q 'dotfiles-issue' $f && grep -q 'blockedBy' $f`
 - **AGENT-006** Skills live in `~/.config/agents/skills/<name>/`. For each one,
   `~/.config/claude/skills/<name>` is a tracked relative symlink to
   `../../agents/skills/<name>`. (→ D-010)
@@ -35,7 +34,6 @@ Prefix: `AGENT`
   the rule IDs, and last the outcome comment (AGENT-011), with a shorter path for a
   housekeeping change (REPO-040). `~/.config/AGENTS.md` keeps the rules and points to the skill
   for the steps without repeating them. (→ D-013, D-023, D-068)
-  Check: `grep -q 'dotfiles-change' .config/AGENTS.md && grep -q 'AGENT-011' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'REPO-040' .config/agents/skills/dotfiles-change/SKILL.md`
 - **AGENT-008** Before editing a tracked dotfile, an agent names the `DEV` issue the work
   belongs to: an open `dotfiles` issue that covers it, or a new one it proposed and the user
   agreed to. Without a Linear connection it stops and asks. (→ D-018) It then reads the issue
@@ -43,7 +41,6 @@ Prefix: `AGENT`
   editing it asks the user every open question in it and waits for the answers, and it does
   not start while an issue that blocks it is neither Done nor Canceled, naming that issue.
   (→ D-044)
-  Check: `grep -q 'Name the issue' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'get_issue' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'Every dotfiles change belongs to' .config/AGENTS.md`
 - **AGENT-009** The `dotfiles-issue` skill holds the steps for finding or proposing the `DEV`
   issue for a dotfiles change or for open work found along the way: it looks for an open
   `dotfiles` issue that covers it, and for a housekeeping change (REPO-040) names the open
@@ -56,12 +53,10 @@ Prefix: `AGENT`
   file alone is no reason); it creates the issue and its links only after the user agrees;
   without a Linear connection it stops and asks. `~/.config/AGENTS.md`, `dotfiles-change` and
   `dotfiles-drift` point to it for these steps. (→ D-019, D-020, D-044)
-  Check: `f=.config/agents/skills/dotfiles-issue/SKILL.md; grep -q 'REPO-022' $f && grep -q 'REPO-040' $f && grep -q 'blockedBy' $f && for f in .config/AGENTS.md .config/agents/skills/dotfiles-change/SKILL.md .config/agents/skills/dotfiles-drift/SKILL.md; do grep -q 'dotfiles-issue' "$f" || exit 1; done`
 - **AGENT-010** An agent never sets a `dotfiles` issue to Done or Canceled. An issue becomes
   Done only through its closing commit or merged pull request (`Closes DEV-N`, REPO-020,
   REPO-024, REPO-027), or by the user. An agent MAY set an issue to In Progress when it starts
   editing, and to In Review when it opens the issue's pull request. (→ D-023)
-  Check: `for f in .config/AGENTS.md .config/agents/skills/dotfiles-change/SKILL.md; do grep -q 'Done or Canceled' "$f" || exit 1; done`
 - **AGENT-011** When an agent finishes the work on a `dotfiles` issue, it writes one top-level
   comment on the issue whose first line is `## Outcome`. The comment names the commit or pull
   request (or says `No commit` and why), the decision and the rules added or changed (marking
@@ -70,7 +65,6 @@ Prefix: `AGENT`
   written after the closing commit (`live`) or when the pull request is opened
   (`worktree`). Every Done `dotfiles` issue has one, except the Housekeeping issue
   (REPO-040), which has none. (→ D-023, D-068)
-  Check: `grep -q '## Outcome' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'AGENT-011' .config/AGENTS.md`
 - **AGENT-012** The `dotfiles-worktree` skill starts and finishes a `worktree` issue: it reads
   the issue's `gitBranchName`, title and labels from Linear; it refuses, saying why, unless
   the issue has exactly one `lane` label and that label is `worktree`, and while an issue
@@ -79,7 +73,6 @@ Prefix: `AGENT`
   `worktree finish`. It never answers a dialog in the started session for the user.
   `~/.config/AGENTS.md` points to it. Without a Linear connection it stops and asks.
   (→ D-026, D-044)
-  Check: `f=.config/agents/skills/dotfiles-worktree/SKILL.md; grep -q 'worktree start' $f && grep -q 'worktree finish' $f && grep -q 'lane' $f && grep -q 'blockedBy' $f && grep -q 'dotfiles-worktree' .config/AGENTS.md`
 - **AGENT-013** In a `worktree` issue's worktree, an agent uses that checkout's own `git`, not
   the `dotfiles` function, stages by explicit path and commits only on the issue's branch. The
   user's request to commit there also covers rebasing the branch on `origin/main`, running the
@@ -88,7 +81,6 @@ Prefix: `AGENT`
   pull request. After the user merges it, `$HOME` pulls `main` (`--ff-only`), `check` runs
   there, and then `worktree finish` cleans up. `dotfiles-change` and `dotfiles-worktree` hold
   these steps. (→ D-027)
-  Check: `c=.config/agents/skills/dotfiles-change/SKILL.md; w=.config/agents/skills/dotfiles-worktree/SKILL.md; grep -q 'gh pr create' $c && grep -q 'origin/main' $c && grep -q 'never merge' $c && grep -q 'pull --ff-only' $w`
 - **AGENT-014** `~/.config/claude/settings.json` sets, for every project, the permission mode
   `auto`, auto memory off, remote control at startup off, the model `opus` and the theme
   `dark`.
