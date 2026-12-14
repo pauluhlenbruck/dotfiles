@@ -64,7 +64,7 @@ Prefix: `REPO`
   to run.
 - **REPO-014** The hooks are POSIX sh; `check` is bash. All scripts under
   `~/.config/dotfiles/` follow the Google Shell Style Guide.
-  Check: `f=".config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/try .config/dotfiles/worktree .config/dotfiles/worktree-test .config/dotfiles/diagrams/render"; shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
+  Check: `f=".config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/try .config/dotfiles/worktree .config/dotfiles/worktree-test .config/dotfiles/upgrade .config/dotfiles/diagrams/render"; shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
 - **REPO-015** `~/.config/dotfiles/diagrams/` holds D2 sources (`*.d2`) and, for each, the SVG
   of the same name. `diagrams/render` renders every source with `d2`; `render --check` exits 1
   when an SVG is missing, extra or differs from its source's rendering, and 2 when `d2` is
@@ -251,3 +251,14 @@ Prefix: `REPO`
   issue, whatever the lane of its files, and is committed to `main` in `$HOME` with a line
   `Part of DEV-N` naming that issue, after `check` exits 0, with no pull request and no outcome
   comment. Only the user closes the Housekeeping issue. (→ D-068)
+- **REPO-041** `.config/dotfiles/upgrade tools` runs only in `$HOME` and stops, changing
+  nothing, while a tracked file under `.config/mise/` has uncommitted changes. It runs
+  `mise up` (never `--bump`) and `mise install`, locks as MISE-007 says and fails when the
+  second lock changes a file, runs `check-pins.sh` (MISE-011), and re-renders the diagrams when
+  `render --check` finds them stale (REPO-015). `upgrade actions` runs only outside `$HOME`,
+  in a worktree or clone: it applies `jactionlint update` to `check.yml` and the workflow
+  templates, then runs that checkout's `check-pins.sh`. Both stop at the first failing step,
+  exit 1 then, and end with the changed files and what is left to review by hand, a
+  `min_version` older than the running mise included (MISE-013), which they never edit. They
+  never stage or commit. Usage errors, the wrong checkout and a missing tool exit 2. (→ D-069)
+  Check: `u=.config/dotfiles/upgrade; test -x $u && ! grep -qE '\b(add|commit|push)\b' <(grep -E 'git' $u | grep -v '^ *#') && { $u >/dev/null 2>&1; test $? = 2; } && { $u nope >/dev/null 2>&1; test $? = 2; } && if [ "$(pwd -P)" = "$(cd ~ && pwd -P)" ]; then $u actions >/dev/null 2>&1; else $u tools >/dev/null 2>&1; fi; test $? = 2`

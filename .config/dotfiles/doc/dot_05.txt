@@ -19,8 +19,9 @@ A project's Python or Rust toolchain	Edit its pin (`.python-version`,
 A project's dependencies and dev tools	Its package manager, e.g.
 					`uv lock --upgrade`
 
-`mise up` picks only releases at least 7 days old. The full upgrade steps
-(lockfile platforms, CI pins, diagrams) are in |dotfiles-upgrades|.
+`mise up` picks only releases at least 7 days old.
+`~/.config/dotfiles/upgrade tools` runs it with the steps that follow
+(lockfile platforms, CI pins, diagrams); see |dotfiles-upgrades|.
 
 - Hold a tool back (e.g. when a neovim release would need config changes
   first): give it an exact version in `~/.config/mise/config.toml`, ending the

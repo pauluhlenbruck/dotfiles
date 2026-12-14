@@ -1049,3 +1049,20 @@ labels per change).
 Costs: housekeeping commits on `main` were not tested by a pull request's CI, only by the local
 `check`; the Housekeeping issue gathers unrelated commits and has no outcome comment.
 Affects: REPO-019, REPO-022, REPO-040, AGENT-007, AGENT-009, AGENT-011
+
+## D-069 · 2026-12-14 · One script for the upgrade steps
+`.config/dotfiles/upgrade tools` and `upgrade actions` run the upgrade steps that need no
+judgment, stop at the first failure and say what is left to review; Neovim plugins stay manual.
+`tools` refuses to start while `.config/mise/` has uncommitted changes, so its diff is only the
+upgrade; other uncommitted work does not block it. It reports an old `min_version` but does not
+raise it, and neither subcommand commits.
+Why: a missed step (the second lock, `check-pins.sh`, the diagrams) only showed up later as a
+failing check or CI run. `tools` changes the live mise (`live` lane) and `actions` changes
+`.github/**` and the templates (`worktree` lane, REPO-022), so each refuses the other's
+checkout. Raising `min_version` is right only when the lock ran on a newer mise or a change
+needs a newer feature (MISE-013), which the script cannot tell.
+Rejected: refusing on any uncommitted dotfile (blocks upgrades during unrelated work); only a
+warning (mixes the upgrade with other changes in one diff); one subcommand for both (they
+belong to different lanes); `:packupdate` in the script (it is interactive).
+Costs: one more script to keep in step with the upgrade steps of the maintenance guide.
+Affects: REPO-014, REPO-041
