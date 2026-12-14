@@ -24,6 +24,9 @@ vim.pack.add({
   -- Syntax
   { src = "https://github.com/nvim-treesitter/nvim-treesitter", version = "main" },
 
+  -- Markdown rendering
+  "https://github.com/MeanderingProgrammer/render-markdown.nvim",
+
   -- Fuzzy finder
   "https://github.com/nvim-lua/plenary.nvim",
   "https://github.com/nvim-telescope/telescope-fzf-native.nvim",
@@ -78,6 +81,13 @@ vim.api.nvim_create_autocmd("FileType", {
       vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
     end
   end,
+})
+
+-- Markdown: rendered except on the cursor line. No icon plugin and no latex parser here,
+-- so code blocks get no language icon and latex blocks stay as text.
+require("render-markdown").setup({
+  code = { language_icon = false },
+  latex = { enabled = false },
 })
 
 -- LSP
