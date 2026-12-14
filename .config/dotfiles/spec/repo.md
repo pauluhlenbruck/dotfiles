@@ -133,8 +133,9 @@ Prefix: `REPO`
   the workspace's `.config` with the task `Work on DEV-N with the dotfiles-change skill.`; run
   again, it reuses all of these and starts no second agent. `worktree finish <branch>` refuses
   unless the branch's pull request is merged (`--force` skips that and drops uncommitted
-  changes), then removes all of these, the local branch, a remote branch still on `origin`,
-  and empty folders under `~/wt`. Usage errors exit 2. (→ D-026, D-065)
+  changes), then removes the worktree, mise's ignore of its config, its herdr workspace and
+  agent, the local branch, a remote branch still on `origin`, and empty folders under `~/wt`;
+  the parent workspace `dotfiles` stays. Usage errors exit 2. (→ D-026, D-065)
   Check: `w=.config/dotfiles/worktree; test -x $w && { $w >/dev/null 2>&1; test $? = 2; } && { $w start >/dev/null 2>&1; test $? = 2; } && { $w finish >/dev/null 2>&1; test $? = 2; }`
   Check: `.config/dotfiles/worktree-test`
 - **REPO-029** `.github/workflows/check.yml` runs the checkout's `.config/dotfiles/check` on
