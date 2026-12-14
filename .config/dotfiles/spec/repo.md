@@ -85,7 +85,8 @@ Prefix: `REPO`
   Check: `awk 'NF && !seen && !/^#/ {print FILENAME":"FNR": block does not start with a comment: "$0; bad=1} {seen=NF>0} END {exit bad}' .config/dotfiles/gitignore`
 - **REPO-019** Open work (planned changes, untested paths, ideas) lives as issues in the Linear
   team `DEV`, labeled `dotfiles`, the lowercase Prefix of each spec file it concerns
-  (`mise`, `agent`, ...), and exactly one label of the group `lane` (REPO-022). No tracked
+  (`mise`, `agent`, ...; the Housekeeping issue has none, REPO-040), and exactly one label of
+  the group `lane` (REPO-022). No tracked
   file holds a TODO or open-questions list. The GitHub repository has issues turned off.
   (→ D-017, D-020)
   Check: `! grep -qiE '^#+ *(open|todo)\b' .github/README.md`
@@ -98,8 +99,8 @@ Prefix: `REPO`
 - **REPO-022** An issue's lane is `live` if what it changes is only read from `$HOME` or has
   no file to branch, so a worktree can't hold it: `.config/dotfiles/hooks/**`,
   `.config/dotfiles/gitignore`, `.config/agents/**`, `.config/claude/**`, `.config/mise/**`,
-  or settings in an external service (Linear, GitHub). Otherwise it is `worktree`.
-  (→ D-020)
+  or settings in an external service (Linear, GitHub). Otherwise it is `worktree`. The
+  Housekeeping issue is `live` (REPO-040). (→ D-020, D-068)
 - **REPO-023** `$HOME` has `main` checked out. A `worktree` issue is built on its own branch,
   named by Linear's `gitBranchName`, in its own git worktree at `~/wt/<gitBranchName>`, which
   the allowlist ignores, and reaches `main` only through a GitHub pull request. `live` issues
@@ -243,3 +244,10 @@ Prefix: `REPO`
   Check: `! $DOTFILES_GIT ls-files --error-unmatch .config/dotfiles/doc/tags >/dev/null 2>&1`
 - **REPO-039** The supported systems are Debian, Ubuntu, Arch Linux and their derivatives.
   (→ D-065)
+- **REPO-040** Team `DEV` has at most one open `dotfiles` issue titled `Housekeeping`,
+  labeled `dotfiles` and `live` and with no Prefix label. A housekeeping change changes nothing
+  in `.config/dotfiles/spec/` or `.config/dotfiles/decisions.md`, adds no tracked file, and
+  changes neither `.config/dotfiles/install` nor `.github/**`. It belongs to the Housekeeping
+  issue, whatever the lane of its files, and is committed to `main` in `$HOME` with a line
+  `Part of DEV-N` naming that issue, after `check` exits 0, with no pull request and no outcome
+  comment. Only the user closes the Housekeeping issue. (→ D-068)

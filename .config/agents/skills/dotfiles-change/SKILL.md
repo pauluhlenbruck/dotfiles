@@ -12,6 +12,24 @@ reported). These are the steps. In a non-interactive shell, `dotfiles` is
 own worktree (`~/wt/<gitBranchName>`, started by the `dotfiles-worktree` skill): there, every
 path below means that checkout's file, and git is the checkout's own `git` (AGENT-013).
 
+## Housekeeping: the short path
+
+A housekeeping change (REPO-040) changes nothing in `spec/` or `decisions.md`, adds no tracked
+file, and leaves `.config/dotfiles/install` and `.github/**` alone: an alias, a typo, a
+setting no rule names. For one, whatever its files' lane:
+
+1. Name the open `Housekeeping` issue (`dotfiles-issue` step 1.0); with none open, propose
+   it. Its status, relations and labels need no attention.
+2. Read the subdirectory's own `AGENTS.md`, if it has one. Edit in `$HOME`.
+3. Run `~/.config/dotfiles/check` until it exits 0, the slow checks of step 2.2 that apply,
+   and update the manual if user-facing usage changed (step 2.3).
+4. When the user asks to commit: stage explicit paths, check `diff --cached`, commit on
+   `main` in `$HOME` with `<component>: <what changed>` and the line `Part of DEV-N` naming
+   the Housekeeping issue. No pull request, no outcome comment, never `Closes`.
+
+If the change turns out to need a spec rule or a new file, stop: it is no longer
+housekeeping and goes through the full steps below with its own issue.
+
 ## 1. Before editing
 
 0. Name the issue (AGENT-008): use the `dotfiles-issue` skill to find the open `DEV` issue

@@ -46,6 +46,10 @@ Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracke
      and its outcome comment does not say `No commit`. This is how an issue set to Done
      before its work reached `origin/main` shows (AGENT-010).
 
+   A Done issue titled `Housekeeping` is exempt from both: the user closes it, and it has
+   no outcome comment (REPO-040). More than one open `Housekeeping` issue, or one with a
+   Prefix label or without `live`, is a row with status **Violated** (REPO-040).
+
    Then read each open `dotfiles` issue with `get_issue` and `includeRelations`: its body for
    the spec rules and files it changes, its `relations` for `blocks` and `blockedBy`. Each
    pair that should block each other by the criterion of `dotfiles-issue` step 1.4 and has no

@@ -32,9 +32,10 @@ Prefix: `AGENT`
 - **AGENT-007** The `dotfiles-change` skill holds the steps for changing the dotfiles: the
   Linear issue first, then the spec, `~/.config/dotfiles/check`, the slow checks that apply
   (mise lock, dev-templates, nvim health), staging by explicit path, a commit message naming
-  the rule IDs, and last the outcome comment (AGENT-011). `~/.config/AGENTS.md` keeps the
-  rules and points to the skill for the steps. (→ D-013, D-023)
-  Check: `grep -q 'dotfiles-change' .config/AGENTS.md && grep -q 'AGENT-011' .config/agents/skills/dotfiles-change/SKILL.md`
+  the rule IDs, and last the outcome comment (AGENT-011), with a shorter path for a
+  housekeeping change (REPO-040). `~/.config/AGENTS.md` keeps the rules and points to the skill
+  for the steps without repeating them. (→ D-013, D-023, D-068)
+  Check: `grep -q 'dotfiles-change' .config/AGENTS.md && grep -q 'AGENT-011' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'REPO-040' .config/agents/skills/dotfiles-change/SKILL.md`
 - **AGENT-008** Before editing a tracked dotfile, an agent names the `DEV` issue the work
   belongs to: an open `dotfiles` issue that covers it, or a new one it proposed and the user
   agreed to. Without a Linear connection it stops and asks. (→ D-018) It then reads the issue
@@ -45,7 +46,8 @@ Prefix: `AGENT`
   Check: `grep -q 'Name the issue' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'get_issue' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'Every dotfiles change belongs to' .config/AGENTS.md`
 - **AGENT-009** The `dotfiles-issue` skill holds the steps for finding or proposing the `DEV`
   issue for a dotfiles change or for open work found along the way: it looks for an open
-  `dotfiles` issue that covers it; it labels a new one `dotfiles` plus the lowercase Prefix of
+  `dotfiles` issue that covers it, and for a housekeeping change (REPO-040) names the open
+  Housekeeping issue or proposes it when none is open; it labels a new one `dotfiles` plus the lowercase Prefix of
   each spec file it concerns and reports such a label missing in `DEV` as drift; it gives it
   exactly one `lane` label by REPO-022, which the user may override; it writes a
   short body for people with agent detail in a collapsible "Agent notes" section; it proposes
@@ -54,7 +56,7 @@ Prefix: `AGENT`
   file alone is no reason); it creates the issue and its links only after the user agrees;
   without a Linear connection it stops and asks. `~/.config/AGENTS.md`, `dotfiles-change` and
   `dotfiles-drift` point to it for these steps. (→ D-019, D-020, D-044)
-  Check: `f=.config/agents/skills/dotfiles-issue/SKILL.md; grep -q 'REPO-022' $f && grep -q 'blockedBy' $f && for f in .config/AGENTS.md .config/agents/skills/dotfiles-change/SKILL.md .config/agents/skills/dotfiles-drift/SKILL.md; do grep -q 'dotfiles-issue' "$f" || exit 1; done`
+  Check: `f=.config/agents/skills/dotfiles-issue/SKILL.md; grep -q 'REPO-022' $f && grep -q 'REPO-040' $f && grep -q 'blockedBy' $f && for f in .config/AGENTS.md .config/agents/skills/dotfiles-change/SKILL.md .config/agents/skills/dotfiles-drift/SKILL.md; do grep -q 'dotfiles-issue' "$f" || exit 1; done`
 - **AGENT-010** An agent never sets a `dotfiles` issue to Done or Canceled. An issue becomes
   Done only through its closing commit or merged pull request (`Closes DEV-N`, REPO-020,
   REPO-024, REPO-027), or by the user. An agent MAY set an issue to In Progress when it starts
@@ -66,7 +68,8 @@ Prefix: `AGENT`
   those the user approved), differences from the issue's description, how the work was
   tested, and what later issues need to know; for a small issue three lines are enough. It is
   written after the closing commit (`live`) or when the pull request is opened
-  (`worktree`). Every Done `dotfiles` issue has one. (→ D-023)
+  (`worktree`). Every Done `dotfiles` issue has one, except the Housekeeping issue
+  (REPO-040), which has none. (→ D-023, D-068)
   Check: `grep -q '## Outcome' .config/agents/skills/dotfiles-change/SKILL.md && grep -q 'AGENT-011' .config/AGENTS.md`
 - **AGENT-012** The `dotfiles-worktree` skill starts and finishes a `worktree` issue: it reads
   the issue's `gitBranchName`, title and labels from Linear; it refuses, saying why, unless

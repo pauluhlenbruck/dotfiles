@@ -1028,3 +1028,24 @@ setting (the taste settings are not contracts).
 Costs: a wrong resolution is replayed until `git rerere forget <path>` drops it;
 `rebase.updateRefs` moves every branch that points into the rebased range.
 Affects: GIT-005, GIT-006, GIT-007
+## D-068 · 2026-12-14 · Small changes go to a standing Housekeeping issue
+A change that touches no spec rule or decision, adds no tracked file and leaves the install
+script and the GitHub workflows alone is a housekeeping change. It is committed straight to
+`main` as `Part of` one standing `live` issue, `Housekeeping`, whatever the lane of its files:
+no new issue, no worktree, no pull request, no outcome comment. The user closes that issue when
+they like and opens the next. `~/.config/AGENTS.md` keeps the rules and points to the skills
+instead of repeating their steps.
+Why: an alias or a typo cost the same issue, labels, blocking check, lane and outcome comment
+as a new feature, which made small fixes a chore. A housekeeping change still has an issue in
+every commit message (the hook stays as it is), still passes `check` before it is committed,
+and still needs a user's request, so D-018's trace and its guard against unrequested work hold.
+A change that touches the spec has a reason worth its own issue; a new file needs a Scope; the
+install script and the workflows are only tested by a pull request (D-020). Every session in
+`~/.config` loads `~/.config/AGENTS.md`, and the skills it duplicated load anyway when a change
+is made.
+Rejected: changes that touch no rule skip the issue (breaks REPO-020 and lets agents start
+unrequested work); trivial `worktree` issues without a pull request (still one issue and its
+labels per change).
+Costs: housekeeping commits on `main` were not tested by a pull request's CI, only by the local
+`check`; the Housekeeping issue gathers unrelated commits and has no outcome comment.
+Affects: REPO-019, REPO-022, REPO-040, AGENT-007, AGENT-009, AGENT-011

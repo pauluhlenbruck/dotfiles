@@ -17,6 +17,12 @@ Every change belongs to an issue in the Linear team `DEV`, labeled
   pushed to `main` or its pull request merges. Pushing an issue's branch or
   opening a draft pull request sets it In Progress. When an agent finishes an
   issue, it leaves a `## Outcome` comment on it saying what was done.
+- Small changes share one standing issue, `Housekeeping`: an alias, a typo,
+  a setting no spec rule names. They change neither the spec nor the
+  decisions, add no file, and leave the install script and the GitHub
+  workflows alone. Each is committed straight to `main` in `$HOME` with
+  `Part of DEV-N` once `check` passes, with no new issue, pull request or
+  outcome comment. You close that issue when you like and open the next.
 - In Claude Code, the `dotfiles-issue` skill finds or proposes the issue for
   a change, the `dotfiles-change` skill walks through a change up to the
   commit, and the `dotfiles-drift` skill adds a rule-by-rule report of where

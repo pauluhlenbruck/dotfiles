@@ -16,6 +16,13 @@ Without one, stop and ask the user to connect it. Never skip this step silently.
 
 ## 1. Look for an existing issue
 
+0. Housekeeping (REPO-040): a change that changes nothing in `spec/` or `decisions.md`, adds
+   no tracked file, and leaves `.config/dotfiles/install` and `.github/**` alone belongs to
+   the open `dotfiles` issue titled `Housekeeping`, whatever its files' lane. Name it and
+   stop here; skip the labels and blocking steps. When none is open, propose one (step 3):
+   title `Housekeeping`, labels `dotfiles` and `live` only, no blocking links, body "Small
+   changes that touch no spec rule (REPO-040). The user closes this issue and opens the
+   next.". A change that turns out to need a rule leaves housekeeping and gets its own issue.
 1. List the open issues in team `DEV` with label `dotfiles` (all pages: follow the cursor
    while `hasNextPage` is true).
 2. If one covers the task, name it (`DEV-N` and its title) and stop here. If one covers it
