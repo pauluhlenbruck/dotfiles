@@ -129,6 +129,28 @@ for path in "${tracked[@]}"; do
 done
 
 # Rule IDs and decision links (REPO-009).
+# Tombstones: a heading followed only by `Superseded by D-NNN.` (value: the successor) or
+# `Withdrawn.` (value: -). An entry with more lines is live, whatever its first line says.
+declare -A tombstones=()
+lines="$(awk '
+  function flush() { if (id != "" && n == 1 && t != "") print id, t }
+  /^## D-[0-9][0-9][0-9] / { flush(); id = $2; n = 0; t = ""; next }
+  id != "" && NF { n++; t = ""
+    if ($0 ~ /^Superseded by D-[0-9][0-9][0-9]\.$/) t = substr($3, 1, 5)
+    else if ($0 == "Withdrawn.") t = "-" }
+  END { flush() }' "${DECISIONS}")"
+[[ -z "${lines}" ]] || while read -r id successor; do
+  tombstones["${id}"]="${successor}"
+done <<<"${lines}"
+for id in "${!tombstones[@]}"; do
+  successor="${tombstones[${id}]}"
+  [[ "${successor}" == - ]] && continue
+  if ! grep -q "^## ${successor} " "${DECISIONS}"; then
+    fail "decisions: ${id} is superseded by ${successor}, which is not in decisions.md"
+  elif [[ -n "${tombstones[${successor}]+set}" ]]; then
+    fail "decisions: ${id} is superseded by ${successor}, which is a tombstone"
+  fi
+done
 declare -A seen=()
 for spec in "${spec_files[@]}"; do
   name="$(basename "${spec}")"
@@ -148,7 +170,11 @@ for spec in "${spec_files[@]}"; do
   refs=()
   [[ -z "${lines}" ]] || mapfile -t refs <<<"${lines}"
   for ref in "${refs[@]}"; do
-    grep -q "^## ${ref} " "${DECISIONS}" || fail "decisions: ${ref} (in ${name}) is not in decisions.md"
+    if ! grep -q "^## ${ref} " "${DECISIONS}"; then
+      fail "decisions: ${ref} (in ${name}) is not in decisions.md"
+    elif [[ -n "${tombstones[${ref}]+set}" ]]; then
+      fail "decisions: ${ref} (in ${name}) is a tombstone; link the entry that holds"
+    fi
   done
 done
 

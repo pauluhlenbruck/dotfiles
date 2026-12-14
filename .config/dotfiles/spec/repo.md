@@ -38,12 +38,14 @@ Prefix: `REPO`
   `doc/dot_10.txt` onwards, a visual overview in `~/.config/dotfiles/diagrams/`, open work in
   Linear (REPO-019). The README, the manual and the maintenance guide describe in plain words
   and do not restate spec rules. Where a diagram and the spec disagree, the spec holds.
-  (→ D-007, D-011, D-014, D-017, D-054, D-061, D-062)
+  (→ D-007, D-011, D-014, D-017, D-061, D-062)
 - **REPO-008** Every tracked file falls in exactly one spec Scope; every Scope glob matches at
   least one tracked file.
 - **REPO-009** Rule IDs are unique across the spec and use their file's Prefix; decision IDs
   (`## D-NNN` headings) are unique in `decisions.md`; every `(→ D-NNN)` names an entry in
-  `decisions.md`. (→ D-022)
+  `decisions.md` that is not a tombstone. A tombstone is an entry whose heading is followed
+  only by the line `Superseded by D-NNN.`, naming an entry that is not a tombstone, or
+  `Withdrawn.`. (→ D-022, D-066)
 - **REPO-010** `~/.config/dotfiles/check` checks REPO-008 and REPO-009, runs every `Check:`
   line, prints one line per finding and exits 1 if any fails. Given a spec file name
   (`agents` or `agents.md`), it runs only that file's `Check:` lines; REPO-008 and REPO-009
@@ -97,11 +99,11 @@ Prefix: `REPO`
   no file to branch, so a worktree can't hold it: `.config/dotfiles/hooks/**`,
   `.config/dotfiles/gitignore`, `.config/agents/**`, `.config/claude/**`, `.config/mise/**`,
   or settings in an external service (Linear, GitHub). Otherwise it is `worktree`.
-  (→ D-020, D-052)
+  (→ D-020)
 - **REPO-023** `$HOME` has `main` checked out. A `worktree` issue is built on its own branch,
   named by Linear's `gitBranchName`, in its own git worktree at `~/wt/<gitBranchName>`, which
   the allowlist ignores, and reaches `main` only through a GitHub pull request. `live` issues
-  are committed to `main` in `$HOME`, one at a time. (→ D-020, D-026, D-052)
+  are committed to `main` in `$HOME`, one at a time. (→ D-020, D-026)
   Check (live): `test "$($DOTFILES_GIT symbolic-ref --short HEAD)" = main`
 - **REPO-024** A pull request is squash-merged, and GitHub deletes its branch on merge. Its
   title follows the commit format (`<component>: <what> (<RULE-IDs>)`) and its description has
@@ -222,7 +224,7 @@ Prefix: `REPO`
   `~/.config/dotfiles/maintaining.md` does not exist. The README links `doc/dotfiles.txt` and
   `doc/dot_03.txt`; every relative link in the README, `.txt` targets included, names a path
   in the checkout.
-  (→ D-054, D-061, D-062)
+  (→ D-061, D-062)
   Check: `r=.github/README.md; d=.config/dotfiles/doc; test ! -e .config/dotfiles/manual.md && test ! -e .config/dotfiles/maintaining.md && test -f $d/dot_10.txt && test "$(wc -l <$r)" -le 60 && ! grep -qE 'DEV-|\blanes?\b|worktree|Linear' $r $d/dot_0[1-7].txt && grep -qF '](../.config/dotfiles/doc/dotfiles.txt)' $r && grep -qF '](../.config/dotfiles/doc/dot_03.txt)' $r && grep -qF '*dotfiles-after-installing*' $d/dot_03.txt && for f in $d/dot_0[1-7].txt $d/dot_1[0-9].txt; do grep -qF "|$(basename $f)|" $d/dotfiles.txt || exit 1; done`
   Check: `f=.github/README.md; for l in $(grep -oE '\]\([^)#]+' "$f" | cut -c3- | grep -vE '^[a-z]+:'); do test -e "$(dirname "$f")/$l" || { echo "$f: broken link $l"; exit 1; }; done`
 - **REPO-037** The `pre-commit` hook in `~/.config/dotfiles/hooks/` runs gitleaks on the staged
