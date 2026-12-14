@@ -9,7 +9,8 @@
 # No checkout and no action: the install script clones what it installs, so the job runs what a
 # user runs.
 # The branch under test is installed by name (DOTFILES_REF), so HEAD is a branch as on a real
-# machine; a step then checks that it is the commit under test. The job accepts two FAIL lines
+# machine; a step then checks that it is the commit under test. A failed bats test fails it like
+# a FAIL line. The job accepts two FAIL lines
 # by design: REPO-023 (main is checked out) on a branch other than main, and REPO-030 (the
 # ruleset), whose fields GitHub's API shows only to admins, which the job's token is not.
 name: fresh
@@ -121,7 +122,8 @@ jobs:
               ~/.config/dotfiles/check' | tee "${out}"
           rc=${PIPESTATUS[0]}
           set -e
-          fails=$(grep '^FAIL' "${out}" | grep -v '^FAIL  check: REPO-030: ' || true)
+          # FAIL lines of the Check: lines and `not ok` lines of the bats tests (TAP, D-072).
+          fails=$(grep -E '^(FAIL|not ok )' "${out}" | grep -v '^FAIL  check: REPO-030: ' || true)
           if [[ "${DOTFILES_REF}" != main ]]; then
             fails=$(grep -v '^FAIL  check: REPO-023: ' <<<"${fails}" || true)
           fi
@@ -133,7 +135,7 @@ jobs:
               echo
               echo '### Failed'
               echo
-              while IFS= read -r line; do echo "- ${line#FAIL  }"; done <<<"${fails}"
+              sed -E 's/^FAIL  /- /; s/^not ok [0-9]+ /- test: /' <<<"${fails}"
             fi
           } >>"${GITHUB_STEP_SUMMARY}"
           case "${rc}" in

@@ -90,6 +90,7 @@ Affects: REPO-006, REPO-007, REPO-036
 ## D-012 · 2026-12-10 · `check` is the gate, drift is the review
 The script is `~/.config/dotfiles/check` (was `drift-check.sh`) and takes an optional spec
 name; "drift" names only the `dotfiles-drift` skill.
+`check` also runs the bats tests that replace the `Check:` lines step by step (D-072).
 Why: the script is the fast gate run before every commit and the skill is the slow rule-by-rule
 review; one word for both suggested they were the same. `check` matches the `scripts/check` gate
 of projects made from dev-templates. A spec name re-checks one Scope after a fix without running
@@ -218,6 +219,8 @@ In `$HOME` it uses the bare repo as before; in a worktree or a clone it uses tha
 own git dir. A `Check:` line that can only see the live system is written `Check (live):`.
 Outside `$HOME` such a line is not run, prints `live`, and makes `check` exit 3 when nothing
 else failed.
+A bats test that can only see the live system skips itself as `live`, and counts like a live
+line (D-072).
 Why: worktrees (D-020) and CI (a plain clone) need `check` to test a branch's files, with the
 branch's own `check` and spec. Taking the root from the script's location gives that without
 an option, and running the live `check` stays exactly as before. Some checks read state no
@@ -1096,6 +1099,7 @@ Rules about what an agent's skill says, and rules whose behavior only a slow tes
 install script in `fresh.yml`, the templates in a throwaway project), have no such line or keep
 only their lint part; the `dotfiles-drift` review judges them. Workflows are config: their
 Check lines query them with yq, and the steps they look for carry an `id:`.
+The same holds for the bats tests that replace the `Check:` lines (D-072).
 Why: a grep for a phrase passes while the behavior is broken and fails when a sentence is
 reworded, so it locks the wording without proving anything. A yq query does not depend on
 indentation, quoting or comments, and can say which job and in which order.
@@ -1112,3 +1116,28 @@ Affects: AGENT-005, AGENT-007, AGENT-008, AGENT-009, AGENT-010, AGENT-011, AGENT
 AGENT-013, REPO-019, REPO-029, REPO-033, REPO-034, REPO-035, REPO-036, REPO-041, MISE-001,
 MISE-010, MISE-015, MISE-016, TMPL-006, TMPL-014, TMPL-015, TMPL-016, TMPL-017, TMPL-018,
 TMPL-019, TMPL-020, TMPL-022
+
+## D-072 · 2026-12-14 · The checks move to bats tests, run by `check`
+The checks move from `Check:` lines in the spec to bats tests, one file per spec file,
+`.config/dotfiles/tests/<spec>.bats`; `check agents` runs `tests/agents.bats`. A test links to
+its rule by a `# bats test_tags=<RULE-ID>` line only, and its name starts with the rule ID, so a
+failure names the rule in bats' pretty and TAP output alike; the spec carries no marker. The
+tests use plain bats and one tracked `tests/helpers.bash`: the root, its git command, the live
+skip and a temporary worktree that `teardown` removes. While both kinds of check exist, `check`
+runs the `Check:` lines first, then bats with its own output (pretty on a terminal, TAP
+otherwise), and keeps its exit codes: 2 for setup errors, a missing bats included, and 3 when a
+live line or a test skipped as `live` was not run. The end state is a thin wrapper around bats:
+the `Check:` lines and exit code 3 go away.
+Why: one-line `bash -c` commands in Markdown grew to hundreds of characters with their own
+cleanup, no shared helpers and no lint; bats gives each check a name, a body that shellcheck
+and shfmt read, `setup`/`teardown` for temporary worktrees, and output people and CI know. A
+tag keeps the link next to the test without a second marker in the spec that could disagree.
+The rule ID in the name costs nothing and makes a red line readable without the source.
+Rejected: a homemade test runner (bats already does it); bats-support, bats-assert and
+bats-file (three more tools to pin for little gain over `run` and `[[ ]]`); a marker in the
+spec naming its tests (two places to keep in step); moving every `Check:` line in one go (too
+big to review; the spec files move one by one).
+Costs: bats is one more tool in mise and CI; while both runners exist `check` reads bats' TAP
+report to find live skips; shellcheck does not follow bats' `load`, so the variables bats and
+the helpers set are written `${VAR:?}`.
+Affects: REPO-010, REPO-014, REPO-029, REPO-042, REPO-043

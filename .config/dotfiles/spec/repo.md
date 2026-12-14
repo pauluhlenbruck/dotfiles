@@ -47,13 +47,16 @@ Prefix: `REPO`
   only by the line `Superseded by D-NNN.`, naming an entry that is not a tombstone, or
   `Withdrawn.`. (→ D-022, D-066)
 - **REPO-010** `~/.config/dotfiles/check` checks REPO-008 and REPO-009, runs every `Check:`
-  line, prints one line per finding and exits 1 if any fails. Given a spec file name
-  (`agents` or `agents.md`), it runs only that file's `Check:` lines; REPO-008 and REPO-009
-  are always checked. It exits 2 on an unknown spec name, or when the spec folder or a tool it
-  needs is missing. It checks the checkout it lies in, two folders above its own (its root):
-  `$HOME` with the bare repo, or a worktree or clone with that checkout's own git dir. Outside
-  `$HOME` it runs no `Check (live):` line and prints `live` for each; it exits 3 when nothing
-  failed but a live line was not run. (→ D-012, D-021)
+  line and prints one line per finding, then runs the bats tests `.config/dotfiles/tests/*.bats`
+  (REPO-042) with bats' own output, and exits 1 if a `Check:` line or a test fails. Given a
+  spec file name (`agents` or `agents.md`), it runs only that file's `Check:` lines and
+  `tests/agents.bats`, if there is one; REPO-008 and REPO-009 are always checked;
+  `--no-checks` runs no `Check:` line and no test. It exits 2 on an unknown spec name, or when
+  the spec folder or a tool it needs, bats included, is missing. It checks the checkout it lies
+  in, two folders above its own (its root): `$HOME` with the bare repo, or a worktree or clone
+  with that checkout's own git dir. Outside `$HOME` it runs no `Check (live):` line and prints
+  `live` for each, and the live tests skip themselves (REPO-043); it exits 3 when nothing
+  failed but a live line or a live test was not run. (→ D-012, D-021, D-072)
   Check: `test -x .config/dotfiles/check && { .config/dotfiles/check --no-checks no-such-spec >/dev/null 2>&1; test $? = 2; } && d=$(mktemp -d) && $DOTFILES_GIT worktree add -q --detach "$d/w" HEAD && { "$d/w/.config/dotfiles/check" --no-checks >/dev/null; r=$?; $DOTFILES_GIT worktree remove --force "$d/w"; rm -rf "$d"; test $r = 0; }`
   Check: `d=$(mktemp -d) && $DOTFILES_GIT worktree add -q --detach "$d/w" HEAD && { cp .config/dotfiles/check "$d/w/.config/dotfiles/check"; printf -- '- **MUX-999** t\n  Check: \x60false\x60' >>"$d/w/.config/dotfiles/spec/multiplexers.md"; "$d/w/.config/dotfiles/check" multiplexers | grep -qx 'FAIL  check: MUX-999: false'; r=$?; $DOTFILES_GIT worktree remove --force "$d/w"; rm -rf "$d"; test $r = 0; }`
 - **REPO-012** The bare repo's own config sets `core.hooksPath` to `~/.config/dotfiles/hooks`;
@@ -63,8 +66,9 @@ Prefix: `REPO`
   `$HOME`. A missing mise or a failed install exits non-zero with a message naming the command
   to run.
 - **REPO-014** The hooks are POSIX sh; `check` is bash. All scripts under
-  `~/.config/dotfiles/` follow the Google Shell Style Guide.
-  Check: `f=".config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/try .config/dotfiles/worktree .config/dotfiles/worktree-test .config/dotfiles/upgrade"; shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
+  `~/.config/dotfiles/`, the bats tests and their helpers included, follow the Google Shell
+  Style Guide.
+  Check: `f=".config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/try .config/dotfiles/worktree .config/dotfiles/worktree-test .config/dotfiles/upgrade .config/dotfiles/tests/*.bats .config/dotfiles/tests/helpers.bash"; shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
 - **REPO-015** The diagrams are plain text in the user manual's chapter `doc/dot_07.txt`,
   drawn by hand, and there are no diagrams anywhere else. They show the model: layers, scopes,
   owners and how they connect. Besides mise they name no tool, file or command, so they change
@@ -142,9 +146,10 @@ Prefix: `REPO`
   Check: `.config/dotfiles/worktree-test`
 - **REPO-029** `.github/workflows/check.yml` runs the checkout's `.config/dotfiles/check` on
   GitHub Actions for every pull request to `main` and every push to `main`. mise installs the
-  tools the `Check:` lines need from the checkout's `mise.lock` (`--locked`), with mise itself
+  tools the `Check:` lines and the bats tests need, bats included, from the checkout's `mise.lock` (`--locked`), with mise itself
   at the `min_version` of `.config/mise/config.toml`. The job fails unless `check` exits 0 or
-  3; its summary names every rule whose line printed `live`. A step of the `check` job runs
+  3; its summary names every failed `Check:` line and test, and every rule whose line printed
+  `live` or whose test skipped as live. A step of the `check` job runs
   jactionlint's online rules on `check.yml`, `fresh.yml` (REPO-035) and the workflow templates
   with the job's token,
   `--online=strict` and `--strict-exit`, so a finding or a skipped lookup fails the job.
@@ -200,7 +205,7 @@ Prefix: `REPO`
   `curl … | sudo sh` is refused as REPO-034 says and leaves no `/root/.dotfiles`;
   `HEAD` of `~/.dotfiles` is then the commit under test;
   `~/.config/dotfiles/check`, in a login shell, prints no `FAIL` but REPO-030's and, off
-  `main`, REPO-023's, and does not exit 3;
+  `main`, REPO-023's, fails no bats test, and does not exit 3;
   `mise install` in a new Rust project (MISE-010) and in a new TypeScript project that pins a
   `node` and a `pnpm` older than the global ones gets their toolchains and leaves
   `~/.config/mise/mise.lock` unchanged (MISE-016).
@@ -260,3 +265,16 @@ Prefix: `REPO`
   hand, a `min_version` older than the running mise included (MISE-013), which they never edit.
   They never stage or commit. Usage errors, the wrong checkout and a missing tool exit 2. (→ D-069)
   Check: `u=.config/dotfiles/upgrade; test -x $u && { $u >/dev/null 2>&1; test $? = 2; } && { $u nope >/dev/null 2>&1; test $? = 2; } && if [ "$(pwd -P)" = "$(cd ~ && pwd -P)" ]; then $u actions >/dev/null 2>&1; else $u tools >/dev/null 2>&1; fi; test $? = 2`
+- **REPO-042** The bats tests are `.config/dotfiles/tests/<spec>.bats`, one file per spec file
+  that has tests, named after it, and their one helper file `tests/helpers.bash`, which every
+  test file loads with `load helpers`. Every test carries a `# bats test_tags=` line with at
+  least one rule ID, and every rule ID among its tags names a rule of the spec file its test
+  file is named after. A test's name starts with `<RULE-ID>: `, naming one of its rule-ID tags.
+  The tests use no bats library (bats-support, bats-assert, bats-file). (→ D-072)
+- **REPO-043** `tests/helpers.bash` starts every test in the checkout's root, the folder three
+  above it, and gives it `$DOTFILES_ROOT`, the root's git command `$DOTFILES_GIT` (REPO-010's,
+  or the same derived from the root when bats runs without `check`), `require_live`, which
+  skips the test with the reason `live` unless the root is `$HOME`, and `temp_worktree`, which
+  adds a detached worktree of `HEAD` under `$BATS_TEST_TMPDIR` and prints its path. The
+  helpers' `teardown` removes every worktree `temp_worktree` added, also when the test failed
+  or bats was interrupted. (→ D-072)
