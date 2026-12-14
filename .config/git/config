@@ -1,10 +1,30 @@
 # Portable git config, tracked in the dotfiles. Identity, credential helpers and anything
 # specific to one machine go in ~/.config/git/config.local (untracked), included last so it
 # wins. Global ignores: ~/.config/git/ignore (git's default core.excludesFile).
+# Every setting works with git 2.39 (Debian 12), the oldest the install script gets.
+[init]
+	defaultBranch = main
 [pull]
 	rebase = true
 [rebase]
 	autoStash = true
+	updateRefs = true
+[rerere]
+	enabled = true
+[merge]
+	conflictStyle = zdiff3
+[push]
+	autoSetupRemote = true
+[fetch]
+	prune = true
+[diff]
+	algorithm = histogram
+[commit]
+	verbose = true
+[branch]
+	sort = -committerdate
+[help]
+	autocorrect = prompt
 
 [include]
 	path = config.local

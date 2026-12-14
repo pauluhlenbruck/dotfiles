@@ -19,6 +19,10 @@ Day to day                                            *dotfiles-day-to-day*
 - `dotfiles help` opens this manual from the shell, `dotfiles help {topic}`
   one topic; in Neovim, `:help dotfiles`. Git's own help is `git help`.
   `:help REPO-038` opens a spec rule, `:help D-062` a decision.
+- Git in every repository: the first `git push` of a branch sets its
+  upstream, and `git fetch` drops branches deleted on the remote. Conflict
+  markers show the merge base, and git replays a conflict resolution you
+  made before; `git rerere forget {path}` drops a wrong one.
 - New uv project: `mise trust` it once so mise activates its `.venv`.
 - Repository environment variables go in a `.env` the repository's own
   tooling loads, e.g. `uv run --env-file .env`.
