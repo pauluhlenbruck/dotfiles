@@ -39,3 +39,7 @@ Prefix: `SHELL`
 - **SHELL-012** `dotfiles help` opens the help tag `dotfiles` (REPO-038) in Neovim as the only
   window; `dotfiles help <topic>` opens the tag `<topic>`. (→ D-064)
   Check: `. .config/bash/aliases.bash && nvim() { printf '%s\n' "$@"; } && test "$(dotfiles help)" = "$(printf '+help dotfiles\n+only')" && test "$(dotfiles help foo)" = "$(printf '+help foo\n+only')" && test "$(dotfiles --version)" = "$(/usr/bin/git --version)"`
+- **SHELL-013** Interactive shells with `fzf` on `PATH` load its key bindings (Ctrl-R history,
+  Ctrl-T files, Alt-C directories) and its `**` completion, after the system's bash-completion
+  (SHELL-011). Tab keeps its SHELL-008 binding.
+  Check (live): `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -ic 'command -v fzf >/dev/null || exit 0; bind -X | grep -q __fzf_history__ && bind -X | grep -q fzf-file-widget && declare -F _fzf_path_completion >/dev/null && bind -q menu-complete | grep -q "\\\\C-i"' </dev/null >/dev/null 2>&1`

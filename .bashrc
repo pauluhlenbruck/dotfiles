@@ -85,6 +85,14 @@ if [[ -n "${mise_bin:-}" ]] && shell_init="$("${mise_bin}" activate bash)"; then
 fi
 unset mise_bin shell_init
 
+# fzf: Ctrl-R history, Ctrl-T files, Alt-C directories, `**<Tab>` completion.
+# After bash-completion, whose completions fzf wraps; it leaves Tab alone.
+# Files come from fzf's built-in walker (no FZF_DEFAULT_COMMAND).
+if command -v fzf >/dev/null 2>&1 && shell_init="$(fzf --bash)"; then
+  eval "${shell_init}"
+fi
+unset shell_init
+
 # Runs after mise's prompt hook, which `mise activate` put into PROMPT_COMMAND.
 PROMPT_COMMAND="${PROMPT_COMMAND:+${PROMPT_COMMAND};}history -a"
 
