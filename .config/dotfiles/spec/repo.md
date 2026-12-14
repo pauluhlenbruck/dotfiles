@@ -78,7 +78,7 @@ Prefix: `REPO`
 - **REPO-019** Open work (planned changes, untested paths, ideas) lives as issues in the Linear
   team `DEV`, labeled `dotfiles`, the lowercase Prefix of each spec file it concerns
   (`mise`, `agent`, ...; the Housekeeping issue has none, REPO-040), and exactly one label of
-  the group `lane` (REPO-022). No tracked
+  the group `lane` (REPO-022), plus `ci` when REPO-046 says so. No tracked
   file holds a TODO or open-questions list. The GitHub repository has issues turned off.
   (→ D-017, D-020)
 - **REPO-020** Every commit message has a line `Closes DEV-N` (the commit finishes issue N of
@@ -93,8 +93,9 @@ Prefix: `REPO`
   Housekeeping issue is `live` (REPO-040). (→ D-020, D-068)
 - **REPO-023** `$HOME` has `main` checked out. A `worktree` issue is built on its own branch,
   named by Linear's `gitBranchName`, in its own git worktree at `~/wt/dev-N`, which the
-  allowlist ignores, and reaches `main` only through a GitHub pull request. `live` issues are
-  committed to `main` in `$HOME`, one at a time. (→ D-020, D-026)
+  allowlist ignores, and reaches `main` only through a GitHub pull request, unless the user
+  asks for it to be worked live in `$HOME` and it has no label `ci` (REPO-046). `live` issues, and `worktree` issues worked live,
+  are committed to `main` in `$HOME`, one at a time. (→ D-020, D-026)
 - **REPO-024** A pull request is squash-merged, and GitHub deletes its branch on merge. Its
   title follows the commit format (`<component>: <what> (<RULE-IDs>)`) and its description has
   the REPO-020 line; together they are the commit message on `main`. (→ D-020, D-026)
@@ -267,3 +268,7 @@ Prefix: `REPO`
   from the checkout's `mise.lock` (`--locked`), with mise itself at the `min_version` of
   `.config/mise/config.toml`. When nothing of these changed, it passes without installing a
   tool. (→ D-075)
+- **REPO-046** A `dotfiles` issue whose change might not work the same on every supported
+  system (REPO-039) has the label `ci`, outside the group `lane`: CI must check it before it
+  reaches `main`. Only a `worktree` issue has it. A `ci` issue is never worked live; it reaches
+  `main` only through a pull request (REPO-023). (→ D-020)

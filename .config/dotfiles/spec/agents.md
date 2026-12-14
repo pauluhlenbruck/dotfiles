@@ -41,7 +41,8 @@ Prefix: `AGENT`
   `dotfiles` issue that covers it, and for a housekeeping change (REPO-040) names the open
   Housekeeping issue or proposes it when none is open; it labels a new one `dotfiles` plus the lowercase Prefix of
   each spec file it concerns and reports such a label missing in `DEV` as drift; it gives it
-  exactly one `lane` label by REPO-022, which the user may override; it writes a
+  exactly one `lane` label by REPO-022, which the user may override, and proposes `ci` with
+  its reason when REPO-046 calls for it; it writes a
   short body for people with agent detail in a collapsible "Agent notes" section; it proposes
   a blocking link, in the right direction, with each open `dotfiles` issue when one of the two
   needs the other's result or both change the same spec rule or part of a file (a shared spec
@@ -57,8 +58,8 @@ Prefix: `AGENT`
   request (or says `No commit` and why), the decision and the rules added or changed (marking
   those the user approved), differences from the issue's description, how the work was
   tested, and what later issues need to know; for a small issue three lines are enough. It is
-  written after the closing commit (`live`) or when the pull request is opened
-  (`worktree`). Every Done `dotfiles` issue has one, except the Housekeeping issue
+  written after the closing commit (work committed in `$HOME`) or when the pull request is
+  opened (work done in a worktree). Every Done `dotfiles` issue has one, except the Housekeeping issue
   (REPO-040), which has none. (→ D-023, D-068)
 - **AGENT-012** The `dotfiles-worktree` skill starts and finishes a `worktree` issue: it reads
   the issue's `gitBranchName`, title and labels from Linear; it refuses, saying why, unless

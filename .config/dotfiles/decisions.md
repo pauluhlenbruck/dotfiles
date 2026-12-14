@@ -195,8 +195,11 @@ Affects: AGENT-003, AGENT-009
 Each issue is built on its own branch in a git worktree outside `$HOME` and squash-merged
 into `main` through a GitHub pull request; `$HOME` keeps `main` checked out, so a merge and
 pull is the deploy. Issues a worktree can't hold carry the `live` lane label in Linear and are
-committed to `main` in `$HOME`, one at a time. A change to the install script, or one that
-needs a clean machine to test, goes through a pull request like any other.
+committed to `main` in `$HOME`, one at a time. A `worktree` issue is worked live in `$HOME` the
+same way when the user asks for it, and then waits its turn with the other live work, unless
+it has the label `ci`: a change that might not work the same on every supported system, such
+as one to the install script or one that needs a clean machine to test, always goes through a
+pull request, so CI checks it before it reaches `main`.
 Why: the bare repo's only working tree is the live `$HOME`, so there is one shared index and
 every edit goes live at once; parallel work needs separate checkouts. Some paths are only
 read from `$HOME`, so a branch's copy never takes effect: the bare repo's `core.hooksPath`
@@ -206,16 +209,24 @@ shared install directory (`~/.local/share/mise`), so an upgrade changes every wo
 tools. Settings in external services (Linear, GitHub) have no files to branch. The install
 script is an ordinary tracked file that nothing reads from `$HOME`, and every pull request runs
 it on clean systems (D-051), so committing it straight to `main` would skip its only test.
-When an issue touches several lanes, the most restrictive wins. Squash: every commit on `main` is a pull request head that passed
+When an issue touches several lanes, the most restrictive wins. The worktree is the default,
+not a must: a small `worktree` issue with nothing else running gains little from a branch and
+a pull request, so the user may choose to work it live; `$HOME` has one index, so it then
+counts as live work. `ci` is a label of its own, not a third lane: the lane says where an
+issue can be held, `ci` says it must be checked by CI first; which changes need that is a
+judgement, so the label is set on the issue, not derived from paths. Squash: every commit on `main` is a pull request head that passed
 `check`, and `main` reads as one commit per issue.
 Rejected: rebase-merge (keeps hook-checked messages, but commits between pull request heads
 never ran `check`); merge commits (history no longer linear); a lane for clean-machine changes
-committed straight to `main` (nothing tests them there).
+committed straight to `main` (nothing tests them there); a third lane value for `ci` issues
+(mixes where an issue is held with how it is checked).
 Costs: GitHub writes the squash commit, so the `commit-msg` hook never sees its message; the
-pull request title and description must carry it. `live` issues stay serial. A clean-machine
-change goes live only after the install jobs pass and the user merges it; a system outside the
-job matrix stays untested.
-Affects: REPO-019, REPO-022, REPO-023, REPO-024, REPO-030, AGENT-005, AGENT-009, AGENT-011
+pull request title and description must carry it. `live` issues, and `worktree` issues worked
+live, stay serial; a `worktree` issue worked live is checked by CI only after it is live on
+`main`. A clean-machine change goes live only after the install jobs pass and the user merges
+it; a system outside the job matrix stays untested.
+Affects: REPO-019, REPO-022, REPO-023, REPO-024, REPO-030, REPO-046, AGENT-005, AGENT-009,
+AGENT-011
 
 ## D-021 · 2026-12-11 · `check` checks the checkout it lies in; live-only tests skip
 `check` takes its root from its own location: `<root>/.config/dotfiles/check` checks `<root>`.

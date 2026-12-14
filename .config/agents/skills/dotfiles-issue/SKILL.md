@@ -50,6 +50,11 @@ Without one, stop and ask the user to connect it. Never skip this step silently.
    (REPO-022 in `~/.config/dotfiles/spec/repo.md`). Several lanes: the most restrictive wins,
    `live` over `worktree`. Name the paths that decided it; the user may
    override the lane.
+5. CI: propose the label `ci` for a `worktree` issue whose change might not work the same on
+   every supported system (REPO-046, REPO-039), e.g. the install script, distro-specific
+   commands or paths, or something that needs a clean machine to test. It is a judgement:
+   say why. A `ci` issue is never worked live. A `live` issue never gets `ci`; if its change
+   needs CI, say so and propose splitting it.
 
 ## 3. Proposal
 
@@ -58,7 +63,7 @@ Show the user the proposal before creating anything:
 - **Team:** `DEV`
 - **Title:** short, imperative, e.g. `Add a skill for proposing dotfiles issues`.
 - **Labels:** from step 2, each with the spec file or rule that brings it in, and the lane
-  with the paths that decided it.
+  with the paths that decided it, and `ci` with its reason if step 2.5 proposes it.
 - **Blocked by** / **Blocks:** the issues from step 1.4, each with the reason (the result it
   needs, or the shared rule or part of a file). Say `none` when there are none.
 - **Body:** for people. Short sentences, one term per concept: what is wrong or missing and

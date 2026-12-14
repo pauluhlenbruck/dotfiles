@@ -44,7 +44,8 @@ Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracke
 5. **Linear.** If the agent has a Linear connection, list the labels of team `DEV`: each spec
    Prefix without a lowercase label of the same name is a row with status **Missing**. Then
    list the open issues with label `dotfiles` (all pages): each one without exactly one label
-   of the group `lane` is a row with status **Missing** (REPO-019, REPO-022). Then list the
+   of the group `lane` is a row with status **Missing** (REPO-019, REPO-022), and each one
+   with both `ci` and `live` is a row with status **Violated** (REPO-046). Then list the
    Done issues with label `dotfiles` (all pages) and, for each, its comments
    (AGENT-005, AGENT-011). Each is a row with status **Missing** when:
    - no top-level comment starts with the line `## Outcome`;

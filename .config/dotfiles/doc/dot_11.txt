@@ -11,7 +11,15 @@ An issue's lane label decides where it is done.
   mise) and for settings in Linear or GitHub.
 - `worktree`: everything else, done on its own branch in `~/wt/dev-N`.
   When you ask its session to commit, it rebases the branch on `origin/main`,
-  runs `check`, pushes the branch and opens a pull request.
+  runs `check`, pushes the branch and opens a pull request. To skip the
+  worktree, ask Claude in `$HOME` to work the issue live: it is then
+  committed to `main` like a `live` issue, one at a time with other live
+  work, and CI checks it only once it is on `main`.
+
+A `worktree` issue whose change might not work the same on every supported
+system (the install script, distro-specific commands or paths) also has the
+label `ci`. It always goes through a pull request, so CI checks it before
+it reaches `main`; Claude refuses to work it live.
 
 The `Housekeeping` issue (|dotfiles-issues|) is `live`, even when its small
 changes touch files of the `worktree` lane.

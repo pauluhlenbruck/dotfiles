@@ -10,7 +10,8 @@ The rules are in `~/.config/AGENTS.md` (spec leads, never bend a rule to the cod
 reported). These are the steps. In a non-interactive shell, `dotfiles` is
 `git --git-dir=$HOME/.dotfiles --work-tree=$HOME`. A `worktree` issue is worked in its
 own worktree (`~/wt/dev-N`, started by the `dotfiles-worktree` skill, with `TMPDIR` set to
-its own `/tmp/wt/dev-N`): there, every path below means that checkout's file, and git is the
+its own `/tmp/wt/dev-N`), unless the user asks for it to be worked live in `$HOME`
+(REPO-023). In a worktree, every path below means that checkout's file, and git is the
 checkout's own `git` (AGENT-013).
 
 ## Housekeeping: the short path
@@ -42,6 +43,11 @@ housekeeping and goes through the full steps below with its own issue.
    its body, its Agent notes and its relations.
    - Blocked: if an issue in `blockedBy` is neither Done nor Canceled, stop and name it; do
      not start (→ D-044).
+   - Where: a `worktree` issue in a session in `$HOME` is worked there only when the user
+     asks for it to be worked live (REPO-023) and it has no label `ci` (REPO-046); otherwise
+     offer to start it with the `dotfiles-worktree` skill and do not edit. Asked to work a
+     `ci` issue live, refuse and say why. Worked live, it waits for any other live
+     work in `$HOME` to be committed first.
    - Open questions: ask the user every one before editing, and wait for the answers. An open
      question is anything the issue marks as open or says to ask the user about. A note that
      records a decision is followed, not asked about again.
@@ -95,10 +101,13 @@ housekeeping and goes through the full steps below with its own issue.
 
 ## 3. Committing
 
-Commit only when the user asks. Where you commit depends on the issue's lane (REPO-023):
+Commit only when the user asks. Where you commit depends on where the issue is worked, not
+on its lane label (REPO-023):
 
-- `live`: in `$HOME`, on `main`, with the `dotfiles` function.
-- `worktree`: in the issue's worktree (`~/wt/dev-N`), on the issue's branch, with
+- In `$HOME` (a `live` issue, or a `worktree` issue without `ci` the user asked to work
+  live): on `main`,
+  with the `dotfiles` function.
+- In the issue's worktree (`~/wt/dev-N`): on the issue's branch, with
   that checkout's own `git` (run from its root; the `dotfiles` function would act on `$HOME`).
   The user's request to commit also covers steps 4 to 6: rebase, push and the pull request
   (AGENT-013). Never push to `main` from a worktree, and never merge a pull request: the
@@ -113,8 +122,7 @@ Commit only when the user asks. Where you commit depends on the issue's lane (RE
    `Part of DEV-N` (advances it) (REPO-020); the `commit-msg` hook rejects it otherwise
    (REPO-021). Never pass `--no-verify`: that escape is the user's.
 
-`live` issues end here; push `main` when the user asks. `worktree`
-issues go on:
+Work in `$HOME` ends here; push `main` when the user asks. Work in a worktree goes on:
 
 4. Rebase and check: `git fetch origin`, `git rebase origin/main`, then run the worktree's
    own `.config/dotfiles/check` (`# skip live` and left-out tests are fine). For each failure
@@ -138,8 +146,8 @@ issues go on:
 ## 4. Finishing the issue
 
 1. Write the outcome comment (AGENT-011): one top-level comment on the issue, after the
-   closing commit (`live`) or when the pull request is opened
-   (`worktree`). Its first line is `## Outcome`; then, short:
+   closing commit (work in `$HOME`) or when the pull request is opened (work in a
+   worktree). Its first line is `## Outcome`; then, short:
    - the commit (`<hash>` on `main`, pushed or not) or the pull request; or `No commit` and
      why (e.g. only settings in Linear or GitHub changed);
    - the decision (`D-NNN`, title) and the rules added or changed, marking those the user
