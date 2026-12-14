@@ -56,6 +56,18 @@ visible() {
   printf '%s\n' "${s//$'\r'/}"
 }
 
+# bound <key> <command>: fails unless a line of the last `run`'s output, as `bind -X` or
+# `bind -s` prints it, binds <key> (quoted, e.g. '"\C-r"') to something that runs <command>.
+# bash 5.3 prints `"\C-r" "cmd"` for `bind -X`, older bash `"\C-r": "cmd"`.
+bound() {
+  local line
+  for line in "${lines[@]}"; do
+    [[ "${line}" != "$1"[:\ ]*"$2"* ]] || return 0
+  done
+  echo "no binding of $1 to $2"
+  return 1
+}
+
 # tool_dir <name>: prints the folder of the tool's executable. Not a mise shim's: a shim needs
 # the environment that `clean` drops.
 tool_dir() {
@@ -288,9 +300,10 @@ EOF
   run --separate-stderr clean "${home}" PATH="/usr/bin:/bin:${dir}" bash -ic \
     'bind -X; bind -s; declare -F _fzf_path_completion; bind -q menu-complete'
   ran_ok
-  [[ "${output}" == *'"\C-r": "__fzf_history__"'* ]]
-  [[ "${output}" == *'"\C-t": "fzf-file-widget"'* ]]
-  [[ "${output}" == *'"\ec": '*__fzf_cd__* ]]
+  echo "${output}"
+  bound '"\C-r"' __fzf_history__
+  bound '"\C-t"' fzf-file-widget
+  bound '"\ec"' __fzf_cd__
   [[ "${output}" == *$'\n_fzf_path_completion\n'* ]]
   [[ "${lines[-1]}" == *'"\C-i"'* ]]
 }
