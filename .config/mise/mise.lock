@@ -2,23 +2,6 @@
 
 lockfile_version = 5
 
-[[tools.bat]]
-version = "0.27.0"
-backend = "aqua:sharkdp/bat"
-specifiers = ["latest"]
-
-[tools.bat."platforms.linux-arm64"]
-checksum = "sha256:42227d776ba1ee48f7f66d666264e36fbfcb826104bea565b740a6240727635e"
-checksum_source = "mise-versions"
-url = "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/sharkdp/bat/releases/assets/803661087"
-
-[tools.bat."platforms.linux-x64"]
-checksum = "sha256:0ac86f417ef02d5dc07ac641c84ee979d3781a6482656fa957b3803737955223"
-checksum_source = "mise-versions"
-url = "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/sharkdp/bat/releases/assets/803662118"
-
 [[tools.bats]]
 version = "1.14.0"
 backend = "aqua:bats-core/bats-core"
@@ -214,23 +197,6 @@ checksum = "sha256:b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb4514958
 url = "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-amd64"
 url_api = "https://api.github.com/repos/jqlang/jq/releases/assets/453012752"
 provenance = "github-attestations"
-
-[[tools.just]]
-version = "1.59.0"
-backend = "aqua:casey/just"
-specifiers = ["latest"]
-
-[tools.just."platforms.linux-arm64"]
-checksum = "sha256:23871b1702bfd550fb5f901778fd4290ecf2ee034a45a889fbe96d89b188086d"
-checksum_source = "mise-versions"
-url = "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/casey/just/releases/assets/642950086"
-
-[tools.just."platforms.linux-x64"]
-checksum = "sha256:409044617b6f06517c1035e55ca38c8c856ff8b650e41bc2aa1ef82d5903a23e"
-checksum_source = "mise-versions"
-url = "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/casey/just/releases/assets/642949555"
 
 [[tools.lua-language-server]]
 version = "3.19.2"

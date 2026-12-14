@@ -10,6 +10,9 @@
 # versions actually installed are recorded in ~/.config/mise/mise.lock, which keeps machines
 # in step. Upgrade with plain `mise up` (no --bump), then commit mise.lock and
 # ~/.config/mise/locks/ together.
+# The tools above "# Extras" are the core (MISE-017). Below it go tracked extras, which need
+# no reason (MISE-018, D-077); extras for one machine only go in the untracked
+# config.local.toml, which mise locks in its own mise.local.lock.
 
 # Oldest mise that may read this config and mise.lock: older ones could ignore newer keys
 # (e.g. idiomatic_version_file_enable_tools) without a word. Raise it to the running version
@@ -54,11 +57,7 @@ tree-sitter = "latest" # CLI; nvim-treesitter (main) builds parsers with it
 lua-language-server = "latest"
 stylua = "latest"
 ripgrep = "latest"
-fd = "latest"
-bat = "latest"
 fzf = "latest"
-just = "latest"
-glow = "latest" # renders Markdown in the terminal
 
 # Editor-only language servers (their version changes no result; nvim never formats with them)
 "npm:bash-language-server" = "latest"
@@ -72,6 +71,10 @@ taplo = "latest"
 claude = "latest"
 herdr = "latest"
 
+# Extras
+fd = "latest"
+glow = "latest"
+
 # A Rust toolchain exists only where rust-toolchain.toml asks for one. A repository's version
 # files never reach this config's mise.lock: ~/.bashrc moves this config's root from $HOME to
 # ~/.config/mise (MISE_GLOBAL_CONFIG_ROOT, MISE-016, D-056).
@@ -83,8 +86,8 @@ python.uv_venv_auto = true
 # update, raise min_version above when relocking (see ~/.config/AGENTS.md).
 self_update.auto = true
 # Release cooldown (MISE-014, D-043): "latest" and "lts" resolve only to releases at least 7
-# days old, for tools and for mise itself. A tool that needs a younger release (a security
-# fix) gets its exact version with "# pin: <reason>" until that release is 7 days old; mise
-# never filters exact versions.
-minimum_release_age = "7d"
+# days old, for mise itself (this line) and for tools (the next). A tool that needs a younger
+# release (a security fix) gets its exact version with "# pin: <reason>" until that release is
+# 7 days old; mise never filters exact versions.
 self_update.minimum_release_age = "7d"
+minimum_release_age = "7d"

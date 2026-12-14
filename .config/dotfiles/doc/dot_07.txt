@@ -5,9 +5,10 @@
 How it fits together                                 *dotfiles-fits-together*
 
 mise installs every user-level tool from `~/.config/mise/config.toml`, and
-`mise.lock` keeps machines on the same versions. Each project pins its own
-toolchain, dependencies and lint configs, so it works without mise or
-`~/.config`.
+`mise.lock` keeps machines on the same versions. Extras for one machine only
+come from the untracked `config.local.toml` (see |dotfiles-upgrading|). Each
+project pins its own toolchain, dependencies and lint configs, so it works
+without mise or `~/.config`.
 
 The two diagrams below show the model at a glance. Where they and the spec
 disagree, the spec holds.

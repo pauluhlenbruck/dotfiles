@@ -29,6 +29,11 @@ A project's dependencies and dev tools	Its package manager, e.g.
 - Need a younger release (e.g. a security fix): pin that exact version the
   same way, with the reason, and put the tool back to `"latest"` once the
   release is 7 days old.
+- Add a tool you like or want to try: put it below `# Extras` in
+  `~/.config/mise/config.toml` to have it on every machine, or in the
+  untracked `~/.config/mise/config.local.toml` for this machine only. An
+  extra needs no reason, and nothing tracked may rely on one. The tools above
+  `# Extras` are the core the dotfiles need (MISE-017).
 
 Next: |dot_06.txt|  Contents: |dotfiles|
 

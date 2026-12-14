@@ -24,6 +24,8 @@ through `~/.config/claude/CLAUDE.md`, which imports it). Machine-specific facts 
 - CLI tools and runtimes come from mise, declared as `latest` in `~/.config/mise/config.toml`
   (resolved versions in `mise.lock`; an exact version only with a `# pin: <reason>` comment). Never install them with apt, `npm -g`, `pip`,
   `cargo install` or `uv tool install`; propose an entry there instead. Python versions are the exception: uv owns them, pinned per project.
+  Tools below `# Extras` there, and those in the untracked `config.local.toml`, are the
+  user's extras: nothing tracked may rely on one.
 - Configs live in `~/.config`, tracked in a bare dotfiles repo. Read `~/.config/AGENTS.md`
   before changing anything there.
 

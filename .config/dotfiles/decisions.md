@@ -1221,3 +1221,27 @@ before `teardown` finishes); removing `/tmp/bats-run-*` or pruning by pattern (c
 another session's run).
 Costs: bats run without `check` still leaks after SIGHUP and SIGTERM.
 Affects: REPO-010, REPO-043
+
+## D-077 · 2026-12-14 · Only the core tools are specified; extras need no reason
+MISE-017 lists the core tools: what the dotfiles' checks, Neovim, the coding agents, the
+multiplexers and the Python, TypeScript and Rust templates need. Every other user-level tool is
+an extra, there because the user likes it or is trying it out. An extra wanted on every machine
+is tracked in `config.toml` below `# Extras`; one for a single machine goes in the untracked
+`config.local.toml`, which mise reads on top of `config.toml` and locks in its own
+`mise.local.lock`, also untracked (REPO-016's `*.local.*`).
+Why: the spec and the manual describe what the dotfiles need, not taste. If every tool had to
+be justified, trying one out would cost a spec change, and reviews would remove tools only
+because nothing tracked uses them.
+Rejected: a reason or a tracked use for every tool (the cost above); `conf.d/*.toml` for
+untracked extras (the allowlist would need an ignore rule for it; `config.local.toml` is
+ignored already).
+`mise use -g` adds an extra the usual way: it appends the tool to the end of `[tools]`, which
+is below `# Extras`, and rewrites the rest of the file only where it is not yet in mise's
+order. mise writes keys with the same dotted prefix together, so `config.toml` keeps them
+together (MISE-019); then the rewrite changes nothing else.
+An extra may have any version: `mise use -g <tool>@3` writes `"3"`, and an extra's version is
+the user's choice, not the dotfiles'. MISE-005 and its pin reasons hold for the core only.
+Costs: the core list is kept by hand in MISE-017 and its test. An extra may break or go away
+unnoticed, which is why nothing tracked may need one. The order MISE-019 checks is what mise
+2026.12 does; the round-trip test (tagged `network`) catches a mise that orders otherwise.
+Affects: MISE-004, MISE-005, MISE-017, MISE-018, MISE-019

@@ -16,11 +16,25 @@ Prefix: `MISE`
 - **MISE-003** mise updates itself.
 - **MISE-004** Every user-level binary (base tools of each language, editor and its language
   servers, CLI utilities, check tools, multiplexers, coding agents) is declared in
-  `config.toml`. None is installed with apt, `npm -g`, `pip`, `cargo install` or
-  `uv tool install`.
-- **MISE-005** Every tool in `config.toml` is `"latest"` (node: `"lts"`). A tool whose upgrade
-  can break a tracked config MAY have an exact version instead; its line then ends with a
-  `# pin: <reason>` comment. (→ D-002)
+  `config.toml` or, untracked, in `config.local.toml`. None is installed with apt, `npm -g`,
+  `pip`, `cargo install` or `uv tool install`.
+- **MISE-017** `config.toml` declares the core tools, which the dotfiles' checks, Neovim, the
+  coding agents, the multiplexers and the Python, TypeScript and Rust templates need: `node`,
+  `pnpm`, `uv`, `cargo-nextest`, `cargo-deny`, `jq`, `yq`, `shellcheck`, `shfmt`, `bats`,
+  `gitleaks`, `jactionlint`, `gh`, `neovim`, `tree-sitter`, `ripgrep`, `fzf`, `stylua`,
+  `lua-language-server`, `npm:bash-language-server`, `npm:yaml-language-server`,
+  `npm:vscode-langservers-extracted`, `marksman`, `taplo`, `claude`, `herdr` and `tmux`.
+  (→ D-077)
+- **MISE-018** Every other tool is an extra: in `config.toml` below the line `# Extras` when it
+  is tracked, otherwise in `config.local.toml`. An extra needs no rule, decision or manual
+  entry, and no tracked file needs it to work. MISE-005's version rule does not apply to it.
+  (→ D-077)
+- **MISE-019** `mise use -g <tool>` changes no line of `config.toml` but adds the tool's own
+  below `# Extras`: `[tools]` has the line `# Extras`, and in every table the keys with the
+  same dotted prefix (e.g. `self_update.`) stand together, as mise writes them. (→ D-077)
+- **MISE-005** Every core tool (MISE-017) is `"latest"` (node: `"lts"`). A core tool whose
+  upgrade can break a tracked config MAY have an exact version instead; its line then ends with
+  a `# pin: <reason>` comment. An extra (MISE-018) MAY have any version. (→ D-002, D-077)
 - **MISE-006** `config.toml` declares no Python and no Rust toolchain; repositories pin them.
   (→ D-003, D-008, D-009)
 - **MISE-007** `mise.lock` records resolved versions for `linux-x64` and `linux-arm64`, and a
