@@ -42,7 +42,8 @@ Prefix: `REPO`
   `Withdrawn.`. (→ D-022, D-066)
 - **REPO-010** `~/.config/dotfiles/check` runs every `Check:` line and prints one line per
   finding, then runs the bats tests `.config/dotfiles/tests/*.bats` (REPO-042) with bats' own
-  output, and exits 1 if a `Check:` line or a test fails. It leaves out the tests tagged
+  output, and exits 1 if a `Check:` line or a test fails, or bats prints a warning (it prints a
+  FAIL line naming the warnings, such as BW02). It leaves out the tests tagged
   `network` or `slow` and prints how many it left out; `--network` and `--slow` run those
   too. Given a spec file name (`agents` or `agents.md`), it runs only that file's `Check:`
   lines and `tests/agents.bats`, if there is one. It exits 2 on an unknown spec name, or when the spec folder or a tool it needs, bats
