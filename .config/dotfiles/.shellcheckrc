@@ -1,7 +1,7 @@
-# shellcheck config for the dotfiles' own scripts. The SHELL-010 test and the Check: lines of
-# REPO-014 and REPO-034 pass it with --rcfile (a missing file fails them); shellcheck also finds
-# it on its own for files under .config/dotfiles/. Not ~/.shellcheckrc: that would be the fallback for every
-# project under $HOME (D-038).
+# shellcheck config for the dotfiles' own scripts. The tests of SHELL-010, REPO-014 and
+# REPO-034 pass it with --rcfile (a missing file fails them); shellcheck also finds it on its
+# own for files under .config/dotfiles/. Not ~/.shellcheckrc: that would be the fallback for
+# every project under $HOME (D-038).
 # Every optional check is on (REPO-031, D-037); each one turned off below says why.
 enable=all
 

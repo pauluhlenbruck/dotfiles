@@ -5,7 +5,7 @@
 # that, it checks that the script refuses to run through sudo (REPO-034, D-060).
 # Last, it sets up Rust as a Rust repository does (MISE-010, D-055), and Node and pnpm as a
 # TypeScript repository does; neither may change the global mise.lock (MISE-016, D-056).
-# The step ids are what the spec's Check lines look for (D-071).
+# The step ids are what REPO-035's tests in .config/dotfiles/tests/repo.bats look for (D-071).
 # No checkout and no action: the install script clones what it installs, so the job runs what a
 # user runs.
 # The branch under test is installed by name (DOTFILES_REF), so HEAD is a branch as on a real
@@ -122,10 +122,12 @@ jobs:
               ~/.config/dotfiles/check' | tee "${out}"
           rc=${PIPESTATUS[0]}
           set -e
-          # FAIL lines of the Check: lines and `not ok` lines of the bats tests (TAP, D-072).
-          fails=$(grep -E '^(FAIL|not ok )' "${out}" | grep -v '^FAIL  check: REPO-030: ' || true)
+          # FAIL lines of the Check: lines and `not ok` lines of the bats tests (TAP, D-072),
+          # but REPO-030's and, off main, REPO-023's (REPO-035).
+          fails=$(grep -E '^(FAIL|not ok )' "${out}" \
+            | grep -vE '^(FAIL  check: |not ok [0-9]+ )REPO-030: ' || true)
           if [[ "${DOTFILES_REF}" != main ]]; then
-            fails=$(grep -v '^FAIL  check: REPO-023: ' <<<"${fails}" || true)
+            fails=$(grep -vE '^(FAIL  check: |not ok [0-9]+ )REPO-023: ' <<<"${fails}" || true)
           fi
           {
             echo "## install on ${SYSTEM}"

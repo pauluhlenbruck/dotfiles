@@ -1,8 +1,69 @@
 #!/usr/bin/env bats
 # Tests of spec/repo.md (REPO-042, D-072). $DOTFILES_* come from helpers.bash and $BATS_* from
 # bats; they are written ${VAR:?}, which shellcheck accepts and which fails when one is unset.
+# A test without require_live reads the checkout's own tracked files, so a worktree tests its
+# branch. A live test reads the bare repo's config, $HOME's checkout or GitHub's settings.
+# Workflows are read with yq, never grepped (D-071).
 
 load helpers
+
+readonly CHECK_YML=.github/workflows/check.yml
+readonly FRESH_YML=.github/workflows/fresh.yml
+readonly GITHUB_REPO=repos/pauluhlenbruck/dotfiles
+# The status checks REPO-030's ruleset requires, all from GitHub Actions (integration 15368).
+# REPO-035's test checks that every install job of fresh.yml is among them.
+readonly REQUIRED_CHECKS=(check 'install (archlinux:latest)' 'install (ubuntu:26.04)')
+readonly ACTIONS_INTEGRATION=15368
+
+# fail <message>: prints the message and fails.
+fail() {
+  echo "$1"
+  return 1
+}
+
+# none_tracked [-v] <ERE> [<pathspec>...]: fails, naming them, when tracked paths match the ERE
+# (with -v: do not match it).
+none_tracked() {
+  local -a invert=()
+  local ere lines found rc=0
+  [[ "$1" != -v ]] || {
+    invert=(-v)
+    shift
+  }
+  ere="$1"
+  shift
+  lines="$(dotfiles_git ls-files -- "$@")"
+  found="$(grep "${invert[@]}" -E "${ere}" <<<"${lines}")" || rc=$?
+  case "${rc}" in
+    0) fail "tracked: ${found//$'\n'/, }" ;;
+    1) ;;
+    *) fail "grep exited ${rc}" ;;
+  esac
+}
+
+# has_line <line>: true when $output has that whole line.
+has_line() {
+  [[ $'\n'"${output}"$'\n' == *$'\n'"$1"$'\n'* ]]
+}
+
+# Prints every call of shfmt, stylua and jactionlint in the bats tests, their helpers and the
+# spec's Check: lines, one per line, from the name to the end of the command: a name in command
+# position (line start, after ; & | ( ! or a backtick, after run [-N|!], then or do). Comment
+# lines are skipped; a call continued on the next line shows only its first line. The names
+# are written with a [] class so that this function's own source holds none of them.
+linter_calls() {
+  local src checks found rc=0
+  # The backticks are characters of the pattern.
+  # shellcheck disable=SC2016
+  local -r call='(^|[;&|(!`]|\<run( -[0-9]+| !)?|\<then|\<do)[[:space:]]*(shf[m]t|styl[u]a|jactionlin[t])\>[^;&|)`]*'
+  src="$(grep -hvE '^[[:space:]]*#' .config/dotfiles/tests/*.bats .config/dotfiles/tests/helpers.bash)"
+  checks="$(grep -hE '^ *Check( \(live\))?: ' .config/dotfiles/spec/*.md)" || rc=$?
+  ((rc <= 1)) || return 1
+  rc=0
+  found="$(grep -oE "${call}" <<<"${src}"$'\n'"${checks}")" || rc=$?
+  ((rc <= 1)) || return 1
+  [[ -z "${found}" ]] || sed -E 's/^.*\<(shf[m]t|styl[u]a|jactionlin[t])\>/\1/' <<<"${found}"
+}
 
 # Prints a temporary worktree of HEAD that holds this checkout's `check` and helpers, whose
 # git.md has no Check: lines, so that only the test planted by plant_test decides the result.
@@ -44,6 +105,51 @@ tombstones() {
       if ($0 ~ /^Superseded by D-[0-9][0-9][0-9]\.$/) t = substr($3, 1, 5)
       else if ($0 == "Withdrawn.") t = "-" }
     END { flush() }' .config/dotfiles/decisions.md
+}
+
+# bats test_tags=REPO-001
+@test "REPO-001: ~/.dotfiles is a bare repository" {
+  require_live
+  run -0 /usr/bin/git --git-dir="${HOME}/.dotfiles" config --get core.bare
+  [[ "${output}" == true ]]
+}
+
+# bats test_tags=REPO-002
+@test "REPO-002: the bare repo's excludesFile is the allowlist" {
+  require_live
+  run -0 dotfiles_git config --local --get core.excludesFile
+  # shellcheck disable=SC2088 # the literal ~ is the value, expanded by git
+  [[ "${output}" == '~/.config/dotfiles/gitignore' ]]
+}
+
+# bats test_tags=REPO-002
+@test "REPO-002: status shows untracked files in what the allowlist opens" {
+  require_live
+  run dotfiles_git config --get status.showUntrackedFiles
+  echo "${output}"
+  [[ "${status}" -eq 1 || "${output}" == normal ]]
+}
+
+# bats test_tags=REPO-003
+@test "REPO-003: no desktop or OS config is tracked" {
+  none_tracked '^\.config/(hypr|omarchy|gtk-[0-9.]+|systemd|uwsm|walker|waybar)/'
+}
+
+# bats test_tags=REPO-004
+@test "REPO-004: no *.local file is tracked" {
+  none_tracked '\.local(\.[a-z]+)?$'
+}
+
+# bats test_tags=REPO-005
+@test "REPO-005: gitleaks finds no secret in the history" {
+  GIT_DIR="${DOTFILES_GIT_DIR:?}" GIT_WORK_TREE=. \
+    gitleaks git --redact --no-banner --log-level warn .
+}
+
+# bats test_tags=REPO-006
+@test "REPO-006: tracked Markdown is documentation or agent input" {
+  none_tracked -v '^\.github/README\.md$|^\.config/dotfiles/|(^|/)(AGENTS|CLAUDE|SKILL)\.md$' \
+    '*.md'
 }
 
 # bats test_tags=REPO-008
@@ -288,6 +394,429 @@ tombstones() {
   echo "${output}"
   [[ "${status}" -eq 0 ]]
   [[ "${output}" != *"MUX-002"* ]]
+}
+
+# bats test_tags=REPO-010
+@test "REPO-010: check runs the named spec's Check: lines and names a failing one" {
+  local w
+  w="$(check_worktree)"
+  plant_test "${w}" true
+  printf -- '- **GIT-998** t\n  Check: \x60true\x60\n- **GIT-999** t\n  Check: \x60false\x60\n' \
+    >>"${w}/.config/dotfiles/spec/git.md"
+  run "${w}/.config/dotfiles/check" git
+  echo "${output}"
+  [[ "${status}" -eq 1 ]]
+  has_line 'ok    check: GIT-998'
+  has_line 'FAIL  check: GIT-999: false'
+}
+
+# bats test_tags=REPO-010
+@test "REPO-010: check prints live for a Check (live): line outside \$HOME and exits 3" {
+  local w
+  w="$(check_worktree)"
+  plant_test "${w}" true
+  printf -- '- **GIT-999** t\n  Check (live): \x60false\x60\n' >>"${w}/.config/dotfiles/spec/git.md"
+  run "${w}/.config/dotfiles/check" git
+  echo "${output}"
+  [[ "${status}" -eq 3 ]]
+  has_line 'live  check: GIT-999'
+}
+
+# bats test_tags=REPO-012
+@test "REPO-012: the bare repo's hooksPath is the dotfiles' hooks, the global config sets none" {
+  require_live
+  run -0 dotfiles_git config --local --get core.hooksPath
+  # shellcheck disable=SC2088 # the literal ~ is the value, expanded by git
+  [[ "${output}" == '~/.config/dotfiles/hooks' ]]
+  run -1 git config --file .config/git/config --get core.hooksPath
+}
+
+# bats test_tags=REPO-014
+@test "REPO-014: the dotfiles' scripts pass shellcheck and shfmt" {
+  local -a files=(.config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/try
+    .config/dotfiles/worktree .config/dotfiles/worktree-test .config/dotfiles/upgrade
+    .config/dotfiles/tests/*.bats .config/dotfiles/tests/helpers.bash)
+  shellcheck --rcfile .config/dotfiles/.shellcheckrc "${files[@]}"
+  shfmt -i 2 -ci -bn -d "${files[@]}"
+}
+
+# bats test_tags=REPO-015
+@test "REPO-015: there is no diagram folder and no diagram file is tracked" {
+  [[ ! -e .config/dotfiles/diagrams ]]
+  none_tracked '\.([dD]2|[sS][vV][gG]|[pP][nN][gG]|[mM][mM][dD]|[dD][oO][tT])$'
+}
+
+# bats test_tags=REPO-016
+@test "REPO-016: the allowlist ignores *.local and *.local.* everywhere" {
+  grep -qxF '*.local' .config/dotfiles/gitignore
+  grep -qxF '*.local.*' .config/dotfiles/gitignore
+}
+
+# bats test_tags=REPO-016
+@test "REPO-016: the first rule of every tracked .gitignore is *" {
+  local f first lines bad=0
+  local -a files
+  lines="$(dotfiles_git ls-files -- '.gitignore' '*/.gitignore')"
+  [[ -n "${lines}" ]] || return 0
+  mapfile -t files <<<"${lines}"
+  for f in "${files[@]}"; do
+    first="$(grep -m 1 -vE '^[[:space:]]*(#|$)' "${f}")" || first=""
+    [[ "${first}" == '*' ]] || {
+      echo "${f}: first rule is not *"
+      bad=1
+    }
+  done
+  ((! bad))
+}
+
+# bats test_tags=REPO-017
+@test "REPO-017: no tracked file is ignored, and status lists no untracked file" {
+  require_live
+  run -0 dotfiles_git ls-files -ci --exclude-standard
+  [[ -z "${output}" ]]
+  run -0 dotfiles_git status --porcelain --untracked-files=normal
+  [[ $'\n'"${output}" != *$'\n?? '* ]] || fail "untracked: ${output}"
+}
+
+# bats test_tags=REPO-018
+@test "REPO-018: every block of the allowlist starts with a comment" {
+  awk 'NF && !seen && !/^#/ { print FILENAME ":" FNR ": block does not start with a comment: " $0
+      bad = 1 }
+    { seen = NF > 0 }
+    END { exit bad }' .config/dotfiles/gitignore
+}
+
+# bats test_tags=REPO-021
+@test "REPO-021: the commit-msg hook rejects a message without an issue line and says what to add" {
+  local -r hook=.config/dotfiles/hooks/commit-msg msg="${BATS_TEST_TMPDIR:?}/msg"
+  printf 'x\n' >"${msg}"
+  run -1 "${hook}" "${msg}"
+  echo "${output}"
+  [[ "${output}" == *'"Closes DEV-N"'* && "${output}" == *'"Part of DEV-N"'* ]]
+  printf 'x\n\nPart of DEV-1\n' >"${msg}"
+  run -0 "${hook}" "${msg}"
+  printf 'x\n\nCloses DEV-1\n' >"${msg}"
+  run -0 "${hook}" "${msg}"
+}
+
+# bats test_tags=REPO-023
+@test "REPO-023: \$HOME has main checked out" {
+  require_live
+  run -0 dotfiles_git symbolic-ref --short HEAD
+  [[ "${output}" == main ]]
+}
+
+# bats test_tags=REPO-026
+@test "REPO-026: try exits 2 in \$HOME" {
+  HOME="${DOTFILES_ROOT:?}" run -2 .config/dotfiles/try bash -c true
+}
+
+# bats test_tags=REPO-026
+@test "REPO-026: try bash runs a login shell with HOME set to the checkout" {
+  local root mise_data
+  root="$(pwd -P)"
+  # Any $HOME but the checkout; the shell keeps the live mise's data.
+  mise_data="${MISE_DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/mise}"
+  # shellcheck disable=SC2016 # $HOME is the started shell's
+  HOME="${BATS_TEST_TMPDIR:?}" MISE_DATA_DIR="${mise_data}" \
+    run --separate-stderr .config/dotfiles/try bash -c 'echo "$HOME"; shopt -q login_shell'
+  echo "${output}"
+  [[ "${status}" -eq 0 ]]
+  [[ "${lines[-1]}" == "${root}" ]]
+}
+
+# bats test_tags=REPO-028
+@test "REPO-028: worktree exits 2 on a usage error" {
+  local -r w=.config/dotfiles/worktree
+  [[ -x "${w}" ]]
+  run -2 "${w}"
+  run -2 "${w}" start
+  run -2 "${w}" finish
+}
+
+# bats test_tags=REPO-028
+@test "REPO-028: worktree start and finish leave the state the rule names" {
+  .config/dotfiles/worktree-test
+}
+
+# bats test_tags=REPO-029
+@test "REPO-029: check.yml passes jactionlint's pedantic profile" {
+  jactionlint --no-online --profile pedantic --strict-exit "${CHECK_YML}"
+}
+
+# bats test_tags=REPO-029
+@test "REPO-029: check.yml runs on pull requests and pushes to main" {
+  run -0 yq '.on | keys | sort | join(" ")' "${CHECK_YML}"
+  [[ "${output}" == 'pull_request push' ]]
+  run -0 yq '[.on[].branches[]] | join(" ")' "${CHECK_YML}"
+  [[ "${output}" == 'main main' ]]
+}
+
+# bats test_tags=REPO-029
+@test "REPO-029: mise installs from the lock file at the config's min_version" {
+  local want
+  want="$(yq -p toml -oy '.min_version' .config/mise/config.toml)"
+  [[ -n "${want}" && "${want}" != null ]]
+  run -0 yq '.jobs.check.steps[] | select(.id == "mise") | .with.version' "${CHECK_YML}"
+  [[ "${output}" == "${want}" ]]
+  yq -e '.jobs.check.steps[] | select(.id == "mise") | .with.install_args
+    | test("^--locked ")' "${CHECK_YML}" >/dev/null
+}
+
+# bats test_tags=REPO-029
+@test "REPO-029: the online jactionlint step uses the job's token and fails on a skipped lookup" {
+  # shellcheck disable=SC2016 # ${{ }} is GitHub's syntax, not the shell's
+  local token='${{ github.token }}'
+  # yq's | binds tighter than and, hence the parentheses around the and chain (D-071).
+  token="${token}" yq -e '.jobs.check.steps[] | select(.id == "jactionlint-online")
+    | ((.env.GITHUB_TOKEN == strenv(token))
+      and (.run | (test("--online=strict") and test("--online-token-env=GITHUB_TOKEN")
+        and test("--strict-exit"))))' "${CHECK_YML}" >/dev/null
+}
+
+# bats test_tags=REPO-030
+@test "REPO-030: the ruleset main requires squash merges and the status checks, admins bypass" {
+  require_live
+  local id want ruleset
+  id="$(gh api "${GITHUB_REPO}/rulesets" --jq '[.[] | select(.target == "branch")]
+    | if length == 1 and .[0].name == "main" then .[0].id else empty end')"
+  [[ -n "${id}" ]] || fail "not exactly one branch ruleset, named main"
+  want="$(jq -nc --argjson app "${ACTIONS_INTEGRATION}" \
+    '$ARGS.positional | map({context: ., integration_id: $app}) | sort_by(.context)' \
+    --args "${REQUIRED_CHECKS[@]}")"
+  ruleset="$(gh api "${GITHUB_REPO}/rulesets/${id}")"
+  jq -e --argjson want "${want}" '
+    .enforcement == "active"
+    and .conditions.ref_name.include == ["~DEFAULT_BRANCH"]
+    and .bypass_actors == [{"actor_id": 5, "actor_type": "RepositoryRole",
+      "bypass_mode": "always"}]
+    and any(.rules[]; .type == "pull_request"
+      and .parameters.allowed_merge_methods == ["squash"])
+    and any(.rules[]; .type == "required_status_checks"
+      and .parameters.strict_required_status_checks_policy
+      and (.parameters.required_status_checks | sort_by(.context)) == $want)' \
+    <<<"${ruleset}" >/dev/null
+}
+
+# bats test_tags=REPO-030
+@test "REPO-030: the repository offers Update branch on pull requests" {
+  require_live
+  run -0 gh api "${GITHUB_REPO}" --jq .allow_update_branch
+  [[ "${output}" == true ]]
+}
+
+# bats test_tags=REPO-031
+@test "REPO-031: shellcheck's config enables every optional check" {
+  # The file only shellcheck parses (D-071).
+  grep -qx 'enable=all' .config/dotfiles/.shellcheckrc
+}
+
+# bats test_tags=REPO-031
+@test "REPO-031: every shfmt and stylua call in the tests and Check: lines only checks" {
+  local calls call bad=0
+  calls="$(linter_calls)"
+  [[ "${calls}" =~ (^|$'\n')shf[m]t ]] || fail "no shfmt call found; is linter_calls broken?"
+  while IFS= read -r call; do
+    case "${call%% *}" in
+      shf[m]t) [[ " ${call} " == *" -d "* ]] || {
+        echo "not in check mode: ${call}"
+        bad=1
+      } ;;
+      styl[u]a) [[ " ${call} " == *" --check "* ]] || {
+        echo "not in check mode: ${call}"
+        bad=1
+      } ;;
+      *) ;;
+    esac
+  done <<<"${calls}"
+  ((! bad))
+}
+
+# bats test_tags=REPO-032
+@test "REPO-032: every jactionlint call in the tests and Check: lines passes --no-online" {
+  local calls call bad=0 n=0
+  calls="$(linter_calls)"
+  while IFS= read -r call; do
+    [[ "${call%% *}" == jactionlin[t] ]] || continue
+    n=$((n + 1))
+    [[ " ${call} " == *" --no-online "* ]] || {
+      echo "online: ${call}"
+      bad=1
+    }
+  done <<<"${calls}"
+  ((n > 0)) || fail "no jactionlint call found; is linter_calls broken?"
+  ((! bad))
+}
+
+# bats test_tags=REPO-033
+@test "REPO-033: .github/jactionlint.yaml links the template's config" {
+  run -0 readlink .github/jactionlint.yaml
+  [[ "${output}" == ../.config/dev-templates/common/jactionlint.yaml ]]
+}
+
+# bats test_tags=REPO-033
+@test "REPO-033: the online jactionlint step selects action-release-cooldown and unused-ignore" {
+  yq -e '.jobs.check.steps[] | select(.id == "jactionlint-online") | .run
+    | (test("--select=([a-z-]+,)*action-release-cooldown(,|\s|$)")
+      and test("--select=([a-z-]+,)*unused-ignore(,|\s|$)"))' "${CHECK_YML}" >/dev/null
+}
+
+# bats test_tags=REPO-034
+@test "REPO-034: install is executable and passes shellcheck and shfmt" {
+  local -r f=.config/dotfiles/install
+  [[ -x "${f}" ]]
+  shellcheck --rcfile .config/dotfiles/.shellcheckrc "${f}"
+  shfmt -i 2 -ci -bn -d "${f}"
+}
+
+# bats test_tags=REPO-035
+@test "REPO-035: fresh.yml passes jactionlint's pedantic profile and check.yml lints it online" {
+  jactionlint --no-online --profile pedantic --strict-exit "${FRESH_YML}"
+  yq -e '.jobs.check.steps[] | select(.id == "jactionlint-online") | .run
+    | contains(".github/workflows/fresh.yml")' "${CHECK_YML}" >/dev/null
+}
+
+# bats test_tags=REPO-035
+@test "REPO-035: fresh.yml runs on pull requests and pushes to main, weekly and by hand" {
+  run -0 yq '.on | keys | sort | join(" ")' "${FRESH_YML}"
+  [[ "${output}" == 'pull_request push schedule workflow_dispatch' ]]
+  run -0 yq '[.on.pull_request.branches[], .on.push.branches[]] | join(" ")' "${FRESH_YML}"
+  [[ "${output}" == 'main main' ]]
+  yq -e '.on.schedule | ((length == 1) and (.[0].cron | test(" \* \* [0-6]$")))' \
+    "${FRESH_YML}" >/dev/null
+}
+
+# bats test_tags=REPO-035
+@test "REPO-035: one install job per system, in its container, with no action and the token" {
+  # shellcheck disable=SC2016 # ${{ }} is GitHub's syntax, not the shell's
+  local -r image='${{ matrix.system }}' token='${{ github.token }}'
+  run -0 yq '.jobs.install.strategy.matrix.system | join(" ")' "${FRESH_YML}"
+  [[ "${output}" == 'ubuntu:26.04 archlinux:latest' ]]
+  run -0 yq '.jobs.install.container.image' "${FRESH_YML}"
+  [[ "${output}" == "${image}" ]]
+  run -0 yq '[.jobs[].steps[] | select(has("uses"))] | length' "${FRESH_YML}"
+  [[ "${output}" == 0 ]]
+  run -0 yq '[.jobs.install.steps[].id | select(.)] | join(" ")' "${FRESH_YML}"
+  [[ "${output}" == 'refuse-sudo install head check rust typescript' ]]
+  run -0 yq '.jobs.install.steps[] | select(.id == "install") | .env.MISE_GITHUB_TOKEN' \
+    "${FRESH_YML}"
+  [[ "${output}" == "${token}" ]]
+}
+
+# bats test_tags=REPO-035
+@test "REPO-035: every install job is a status check REPO-030 requires" {
+  local s c lines found
+  local -a systems
+  lines="$(yq '.jobs.install.strategy.matrix.system[]' "${FRESH_YML}")"
+  [[ -n "${lines}" ]]
+  mapfile -t systems <<<"${lines}"
+  for s in "${systems[@]}"; do
+    found=0
+    for c in "${REQUIRED_CHECKS[@]}"; do
+      [[ "${c}" != "install (${s})" ]] || found=1
+    done
+    ((found)) || fail "install (${s}) is not among REPO-030's required checks"
+  done
+}
+
+# bats test_tags=REPO-036
+@test "REPO-036: the README is short and links the table of contents and dot_03.txt" {
+  local -r readme=.github/README.md
+  run -0 wc -l "${readme}"
+  ((${output%% *} <= 60))
+  run -0 grep -cF '](../.config/dotfiles/doc/dotfiles.txt)' "${readme}"
+  run -0 grep -cF '](../.config/dotfiles/doc/dot_03.txt)' "${readme}"
+}
+
+# bats test_tags=REPO-036
+@test "REPO-036: the manual and the maintenance guide are help chapters linked from dotfiles.txt" {
+  local -r doc=.config/dotfiles/doc
+  local f bad=0
+  [[ ! -e .config/dotfiles/manual.md ]]
+  [[ ! -e .config/dotfiles/maintaining.md ]]
+  [[ -f "${doc}/dot_10.txt" ]]
+  run -0 grep -cF '*dotfiles-after-installing*' "${doc}/dot_03.txt"
+  for f in "${doc}"/dot_0[1-7].txt "${doc}"/dot_1[0-9].txt; do
+    [[ -f "${f}" ]] || continue
+    grep -qF "|${f##*/}|" "${doc}/dotfiles.txt" || {
+      echo "${f}: not linked from dotfiles.txt"
+      bad=1
+    }
+  done
+  ((! bad))
+}
+
+# bats test_tags=REPO-036
+@test "REPO-036: every relative link in the README names a path in the checkout" {
+  local -r readme=.github/README.md
+  local l lines bad=0
+  local -a links
+  lines="$(grep -oE '\]\([^)#]+' "${readme}" | cut -c3- | grep -vE '^[a-z]+:')" || true
+  [[ -n "${lines}" ]] || fail "no relative link in ${readme}"
+  mapfile -t links <<<"${lines}"
+  for l in "${links[@]}"; do
+    [[ -e "${readme%/*}/${l}" ]] || {
+      echo "${readme}: broken link ${l}"
+      bad=1
+    }
+  done
+  ((! bad))
+}
+
+# bats test_tags=REPO-037
+@test "REPO-037: the pre-commit hook passes clean changes and rejects a staged secret" {
+  local -r hook="${PWD}/.config/dotfiles/hooks/pre-commit" repo="${BATS_TEST_TMPDIR:?}/repo"
+  local -r chars=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
+  local secret='' i
+  git init -q "${repo}"
+  cd "${repo}"
+  printf 'a\n' >a
+  git add a
+  run -0 "${hook}"
+  # A fresh token each run, so no fixed secret is tracked.
+  for ((i = 0; i < 36; i++)); do
+    secret+="${chars:RANDOM%${#chars}:1}"
+  done
+  printf 'token = "ghp_%s"\n' "${secret}" >b
+  git add b
+  run -1 "${hook}"
+  # Redacted: the secret never reaches the output.
+  [[ "${output}" != *"${secret}"* ]]
+}
+
+# bats test_tags=REPO-038
+@test "REPO-038: the help files pass the vimdoc checks" {
+  nvim --clean --headless --cmd 'set rtp^=.config/nvim' \
+    -c 'lua require("dotfiles_help").check(".config/dotfiles/doc")'
+}
+
+# bats test_tags=REPO-038
+@test "REPO-038: doc/tags is not tracked" {
+  run -1 dotfiles_git ls-files --error-unmatch .config/dotfiles/doc/tags
+}
+
+# bats test_tags=REPO-041
+@test "REPO-041: upgrade exits 2 on a usage error" {
+  local -r u=.config/dotfiles/upgrade
+  [[ -x "${u}" ]]
+  run -2 "${u}"
+  run -2 "${u}" nope
+  run -2 "${u}" tools actions
+}
+
+# bats test_tags=REPO-041
+@test "REPO-041: upgrade exits 2 in the wrong checkout" {
+  local w
+  # actions in $HOME: a worktree with this checkout's upgrade, as $HOME with a ~/.dotfiles, so
+  # that only the checkout test can stop it.
+  w="$(temp_worktree)"
+  cp .config/dotfiles/upgrade "${w}/.config/dotfiles/upgrade"
+  mkdir "${w}/.dotfiles"
+  HOME="${w}" run -2 "${w}/.config/dotfiles/upgrade" actions
+  echo "${output}"
+  # tools anywhere but $HOME.
+  HOME="${BATS_TEST_TMPDIR:?}" run -2 .config/dotfiles/upgrade tools
+  echo "${output}"
 }
 
 # bats test_tags=REPO-043
