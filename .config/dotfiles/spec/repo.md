@@ -138,9 +138,9 @@ Prefix: `REPO`
   profile, findings of every level failing. (→ D-030, D-036, D-037, D-039, D-040, D-041)
 - **REPO-030** `pauluhlenbruck/dotfiles` has one active ruleset, `main`, on the default branch.
   It requires a pull request merged by squash only and the status checks `check`,
-  `install (ubuntu:26.04)` and `install (archlinux:latest)` (REPO-035) from GitHub Actions,
-  passing on a branch up to date with `main`. Its one bypass actor is the Repository admin
-  role in mode `always`, so `live` commits are pushed to `main` from `$HOME`. The repository offers "Update branch" on pull requests. (→ D-031, D-051)
+  `templates` (REPO-045), `install (ubuntu:26.04)` and `install (archlinux:latest)` (REPO-035)
+  from GitHub Actions, passing on a branch up to date with `main`. Its one bypass actor is the Repository admin
+  role in mode `always`, so `live` commits are pushed to `main` from `$HOME`. The repository offers "Update branch" on pull requests. (→ D-031, D-051, D-075)
 - **REPO-031** Every linter the dotfiles' own checks run (the bats tests, the spec's `Check:`
   lines and `.github/workflows/check.yml`: shellcheck, jactionlint) runs at its strictest as
   TMPL-018 defines it. Each exception is named with its reason in the tool's config file, or,
@@ -256,3 +256,12 @@ Prefix: `REPO`
   line that starts with `<<<<<<<`, `|||||||` or `>>>>>>>` followed by a space or the line's
   end, or a line that is exactly `=======`. Longer runs of the same character, such as the
   help files' `=` separator lines, are not markers.
+- **REPO-045** The job `templates` of `.github/workflows/check.yml` runs on the same events as
+  the job `check` (REPO-029). When the pull request, or the push to `main`, changes a path
+  under `.config/dev-templates/` or `.config/mise/`, or `.config/dotfiles/check`,
+  `.config/dotfiles/tests/templates.bats`, `.config/dotfiles/tests/helpers.bash` or
+  `check.yml`, it runs the checkout's `.config/dotfiles/check --network --slow templates`
+  (D-074) and fails unless `check` exits 0 or 3. mise installs the tools those tests need
+  from the checkout's `mise.lock` (`--locked`), with mise itself at the `min_version` of
+  `.config/mise/config.toml`. When nothing of these changed, it passes without installing a
+  tool. (→ D-075)

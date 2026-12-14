@@ -12,7 +12,7 @@ readonly FRESH_YML=.github/workflows/fresh.yml
 readonly GITHUB_REPO=repos/pauluhlenbruck/dotfiles
 # The status checks REPO-030's ruleset requires, all from GitHub Actions (integration 15368).
 # REPO-035's test checks that every install job of fresh.yml is among them.
-readonly REQUIRED_CHECKS=(check 'install (archlinux:latest)' 'install (ubuntu:26.04)')
+readonly REQUIRED_CHECKS=(check templates 'install (archlinux:latest)' 'install (ubuntu:26.04)')
 readonly ACTIONS_INTEGRATION=15368
 
 # fail <message>: prints the message and fails.
@@ -39,6 +39,22 @@ none_tracked() {
     1) ;;
     *) fail "grep exited ${rc}" ;;
   esac
+}
+
+# step_script <job> <step id>: prints the run script of that step of check.yml.
+step_script() {
+  local script
+  script="$(yq -e ".jobs.$1.steps[] | select(.id == \"$2\") | .run" "${CHECK_YML}")" \
+    || fail "${CHECK_YML}: job $1 has no step $2 with a run script"
+  printf '%s\n' "${script}"
+}
+
+# commit_in <repo> <message>: commits everything in a throwaway repository, without the user's
+# hooks or signing.
+commit_in() {
+  git -C "$1" add -A
+  git -C "$1" -c user.name=test -c user.email=test@example.invalid -c commit.gpgsign=false \
+    -c core.hooksPath=/dev/null commit -q -m "$2"
 }
 
 # has_line <line>: true when $output has that whole line.
@@ -898,4 +914,88 @@ tombstones() {
   # git grep reads the tracked files of the work tree; -I skips binary files. Exit 1 means no
   # match; any other exit fails the test, and bats prints the matching lines.
   run -1 dotfiles_git grep -I -n -E '^(<{7}|[|]{7}|>{7})( |$)|^={7}$'
+}
+
+# bats test_tags=REPO-045
+@test "REPO-045: the job templates installs from the lock file and only when a change counts" {
+  local want
+  # shellcheck disable=SC2016 # ${{ }} is GitHub's syntax, not the shell's
+  local changed='${{ steps.changes.outputs.changed == '"'true'"' }}' \
+    unchanged='${{ steps.changes.outputs.changed == '"'false'"' }}'
+  want="$(yq -p toml -oy '.min_version' .config/mise/config.toml)"
+  [[ -n "${want}" && "${want}" != null ]]
+  run -0 yq '.jobs.templates.steps[] | select(.id == "mise") | .with.version' "${CHECK_YML}"
+  [[ "${output}" == "${want}" ]]
+  yq -e '.jobs.templates.steps[] | select(.id == "mise") | .with.install_args
+    | test("^--locked ")' "${CHECK_YML}" >/dev/null
+  # Past the checkout and the changes step, a step runs only when a change counts, or, without
+  # an action, only when none does.
+  changed="${changed}" unchanged="${unchanged}" yq -e '[.jobs.templates.steps[]
+    | select(.id != "changes" and ((.uses // "") | test("^actions/checkout@") | not))]
+    | all_c(.if == strenv(changed) or (.if == strenv(unchanged) and (has("uses") | not)))' \
+    "${CHECK_YML}" >/dev/null
+}
+
+# bats test_tags=REPO-045
+@test "REPO-045: the changes step finds a change to each watched path and none elsewhere" {
+  local script base head path want
+  local -r repo="${BATS_TEST_TMPDIR:?}/repo" out="${BATS_TEST_TMPDIR:?}/output"
+  script="$(step_script templates changes)"
+  mkdir -p "${repo}/docs"
+  git init -q "${repo}"
+  echo a >"${repo}/docs/a"
+  commit_in "${repo}" base
+  base="$(git -C "${repo}" rev-parse HEAD)"
+  for path in .config/dev-templates/rust/clippy.toml .config/mise/mise.lock \
+    .config/dotfiles/check .config/dotfiles/tests/templates.bats \
+    .config/dotfiles/tests/helpers.bash .github/workflows/check.yml \
+    docs/a .config/dotfiles/tests/repo.bats .config/mise.toml.bak; do
+    case "${path}" in
+      docs/* | */repo.bats | *.bak) want=false ;;
+      *) want=true ;;
+    esac
+    git -C "${repo}" checkout -q --detach "${base}"
+    mkdir -p "${repo}/$(dirname "${path}")"
+    echo change >>"${repo}/${path}"
+    commit_in "${repo}" "change ${path}"
+    head="$(git -C "${repo}" rev-parse HEAD)"
+    rm -f "${out}"
+    (cd "${repo}" && BASE_SHA="${base}" HEAD_SHA="${head}" GITHUB_OUTPUT="${out}" \
+      bash --noprofile --norc -eo pipefail -c "${script}") || fail "${path}: the step failed"
+    [[ "$(<"${out}")" == "changed=${want}" ]] \
+      || fail "${path}: got $(<"${out}"), want changed=${want}"
+  done
+  # An unknown commit fails the step instead of passing it.
+  run ! bash -c "cd '${repo}' && BASE_SHA=0000000 HEAD_SHA='${head}' GITHUB_OUTPUT='${out}' \
+    bash --noprofile --norc -eo pipefail -c \"\$1\"" _ "${script}"
+}
+
+# bats test_tags=REPO-045
+@test "REPO-045: the run step runs the template tests and passes only on exit 0 or 3" {
+  local script rc want
+  local -r root="${BATS_TEST_TMPDIR:?}/root"
+  script="$(step_script templates run)"
+  mkdir -p "${root}/.config/dotfiles"
+  # A stand-in check that exits 99 unless called with the arguments REPO-045 names.
+  for rc in 0 3 1 2; do
+    printf '#!/usr/bin/env bash\n[[ "$*" == "--network --slow templates" ]] || exit 99\nexit %d\n' \
+      "${rc}" >"${root}/.config/dotfiles/check"
+    chmod +x "${root}/.config/dotfiles/check"
+    case "${rc}" in
+      0 | 3) want=0 ;;
+      *) want="${rc}" ;;
+    esac
+    run -"${want}" bash -c "cd '${root}' && bash --noprofile --norc -eo pipefail -c \"\$1\"" _ \
+      "${script}"
+  done
+}
+
+# bats test_tags=REPO-045
+@test "REPO-045: the job templates is a status check REPO-030 requires" {
+  local c
+  yq -e '.jobs.templates.name == "templates"' "${CHECK_YML}" >/dev/null
+  for c in "${REQUIRED_CHECKS[@]}"; do
+    [[ "${c}" != templates ]] || return 0
+  done
+  fail "templates is not among REPO-030's required checks"
 }

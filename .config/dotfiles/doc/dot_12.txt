@@ -5,7 +5,9 @@
 Pull requests                                         *dotfiles-pull-requests*
 
 GitHub Actions runs `check` on every pull request and every push to `main`;
-the job summary names the live-only checks it could not run. It also pipes
+the job summary names the live-only checks it could not run. Its job
+`templates` runs the slow template tests when the change touches the
+templates or their tools, and passes at once otherwise. It also pipes
 the branch's install script to `sh` on clean Ubuntu and Arch containers.
 
 GitHub merges a pull request only when those jobs passed on a branch up to
