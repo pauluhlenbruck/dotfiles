@@ -1155,3 +1155,21 @@ a diff for the configs (a second entry point to keep tested, for an update nobod
 copier or cruft with three-way merges (every template restructured for it).
 Costs: a fix to a template hook or script does not reach projects set up before it.
 Affects: TMPL-002, TMPL-003, TMPL-023
+
+## D-074 · 2026-12-14 · The template setup is tested with the real tools, left out by default
+`tests/templates.bats` sets up a throwaway project per language, and one mixed project, with the
+real uv, pnpm and Rust toolchain, runs its `scripts/check` and breaks it on purpose. These tests
+need the network and take minutes, so they carry the tags `network` and `slow`, and `check` leaves
+such tests out unless `--network` and `--slow` ask for them; it prints how many it left out, so
+none is skipped silently. Two tags, not one: each names one property, and a slow test that needs
+no network still runs offline with `--slow` alone. A wrapper on `PATH` records jactionlint's
+arguments and then runs the real one, to show that `scripts/check` stays offline.
+Why: what breaks a template is mostly the tools themselves: a renamed flag, a changed file
+layout, a config key or lint name a new version rejects. Only the real tools catch that, and only
+a real run shows that a fresh project passes its own gate (TMPL-004).
+Rejected: stubs for uv, pnpm and cargo (fast and offline, but they test only what the stub
+assumes, never read the configs, and need upkeep of their own); running them in every `check`
+(minutes and a network for every small change).
+Costs: they run only when asked, so `dotfiles-change` names them for every change to
+`dev-templates/`; CI does not run them; the first Rust run downloads a toolchain.
+Affects: REPO-010, REPO-042, TMPL-002, TMPL-004, TMPL-006, TMPL-015, TMPL-018, TMPL-020, TMPL-022

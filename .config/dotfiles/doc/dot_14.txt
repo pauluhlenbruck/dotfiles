@@ -24,6 +24,13 @@ temporary folder whose dotfiles link to the checkout's. To run one file alone,
 `bats .config/dotfiles/tests/repo.bats`. A new or changed rule gets a test,
 not a new `Check:` line; the old lines keep running until they have moved.
 
+A test that needs the network carries the tag `network`, one that takes more
+than a few seconds the tag `slow`. `check` leaves them out and says how many;
+`check --network --slow` runs them too. The template tests in
+`templates.bats` are both: they set up throwaway projects with the real uv,
+pnpm and Rust toolchain, so run `check --network --slow templates` after
+changing `dev-templates/`. CI does not run them.
+
 To try a branch before it is merged, run `.config/dotfiles/try nvim` (or
 `tmux`, `herdr`, `bash`) in its worktree, with any arguments for the tool
 after it.
