@@ -26,4 +26,4 @@
 ## Agent instructions
 - Portable global agent instructions live in `~/.config/agents/AGENTS.md`. Edit them there.
 - Claude Code's user directory is `~/.config/claude` (`CLAUDE_CONFIG_DIR`). It holds config and state alike; its `.gitignore` is an allowlist and AGENT-003 lists what is tracked. Never track `.claude.json`.
-- `~/.config/claude/AGENTS.local.md` holds facts about one machine. It stays untracked and may not exist.
+- `~/.config/claude/AGENTS.local.md` holds facts about one machine. It stays untracked; `install` creates it empty.

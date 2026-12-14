@@ -3,7 +3,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh
 # Installs the system packages (MISE-001), clones the bare repo ~/.dotfiles, configures and
 # checks it out (moving what it would replace into ~/.dotfiles-backup/<timestamp>/), installs
-# mise and every tool in mise.lock, and runs mise doctor (D-049).
+# mise and every tool in mise.lock, runs mise doctor (D-049), and creates the machine-local
+# files that are missing, empty (REPO-004).
 # Overrides, e.g. for CI: DOTFILES_REPO (clone URL), DOTFILES_REF (branch, tag or commit),
 # DOTFILES_ALLOW_ROOT=1 (run as root through sudo). After the checkout, the checked-out copy of
 # this script finishes the job (DOTFILES_INSTALL_STAGE=2), so a ref's own steps run (D-060).
@@ -212,6 +213,25 @@ install_tools() {
     || die "mise doctor reported problems; run: ${mise_bin} doctor"
 }
 
+# REPO-004: creates each machine-local file empty when it is missing, and lists those it
+# created. noclobber makes the creation atomic: it fails, and changes nothing, when the path
+# exists, even as a dangling symlink, so there is no gap between a test and the creation.
+create_local_files() {
+  created=''
+  for f in .bashrc.local .config/git/config.local .config/claude/AGENTS.local.md \
+    .config/mise/config.local.toml; do
+    p="${HOME}/${f}"
+    mkdir -p "${p%/*}" || die "cannot create ${p%/*}; check its permissions, then re-run"
+    if (set -C && : >"${p}") 2>/dev/null; then
+      created="${created}
+  ~/${f}"
+    elif [ ! -e "${p}" ] && [ ! -L "${p}" ]; then
+      die "cannot create ${p}; check the permissions of ${p%/*}, then re-run"
+    fi
+  done
+  [ -z "${created}" ] || say "created empty, for this machine's settings:${created}"
+}
+
 main() {
   # dash runs no EXIT trap on a signal: exit, so the EXIT trap removes the temporary files.
   trap 'exit 130' INT
@@ -227,6 +247,7 @@ main() {
     exec env DOTFILES_INSTALL_STAGE=2 sh "${script}" </dev/null
   fi
   install_tools
+  create_local_files
 
   local_config="${HOME}/.config/git/config.local"
   if ! git config --file "${local_config}" --get user.email >/dev/null 2>&1; then
