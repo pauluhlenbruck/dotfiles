@@ -16,6 +16,9 @@ through `~/.config/claude/CLAUDE.md`, which imports it). Machine-specific facts 
 - Say how a change can be verified mechanically.
 - Never skip a check silently. Missing tools or configs fail loudly.
 - Verify tool names, flags and versions against what is installed. Do not rely on memory.
+- Several agent sessions may run on one machine at once. Delete only paths this session
+  created, each by its exact path. Never delete with a glob over a location other sessions
+  share (`/tmp`, `~/wt`, the bare dotfiles repo's `worktrees/`).
 
 ## Tools and configs
 - CLI tools and runtimes come from mise, declared as `latest` in `~/.config/mise/config.toml`
