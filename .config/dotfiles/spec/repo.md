@@ -13,9 +13,11 @@ Prefix: `REPO`
 - **REPO-003** Every tracked file works on every machine of a supported system (REPO-039). It
   finds `git` on `PATH`, never at a fixed path. Files true of one machine only (desktop and OS
   configs such as Omarchy, Hyprland, GTK, systemd units) are not tracked. (→ D-001)
-- **REPO-004** Machine-specific values live in untracked `*.local` files that load after the
-  tracked file they extend: `~/.bashrc.local`, `~/.config/git/config.local`,
-  `~/.config/claude/AGENTS.local.md`. Tracked files are identical on every machine; other
+- **REPO-004** Machine-specific values live in untracked `*.local` and `*.local.*` files that
+  load after the tracked file they extend: `~/.bashrc.local`, `~/.config/git/config.local`,
+  `~/.config/claude/AGENTS.local.md`, `~/.config/mise/config.local.toml`.
+  `.config/dotfiles/install` creates each of them empty when it is missing and never changes one
+  that exists. Tracked files are identical on every machine; other
   differences go through each tool's own conditionals (git `includeIf`, `uname` checks in
   `.bashrc`, SSH `Include`, mise `MISE_ENV` profiles and `os` filters). (→ D-001)
 - **REPO-005** No secret is tracked in plain text. A tracked secret is SOPS- or age-encrypted and
@@ -170,9 +172,10 @@ Prefix: `REPO`
   with `$DOTFILES_REF` (default `main`) checked out, and every file the checkout replaced, and
   `~/.gitconfig`, is listed and moved into a new `~/.dotfiles-backup/<timestamp>/`; mise is
   installed from one pinned release (`# pin:`) whose installer matched a pinned sha256 before
-  it ran, and `mise install` and `mise doctor` passed; and when `~/.config/git/config.local`
-  sets no git identity, the commands that set one are printed. When `~/.dotfiles` exists and
-  is not a bare clone of the same repo, it changes nothing. A second run changes no file.
+  it ran, and `mise install` and `mise doctor` passed; each machine-local file of REPO-004
+  exists; and when `~/.config/git/config.local` sets no git identity, the commands that set one
+  are printed. When `~/.dotfiles` exists and is not a bare clone of the same repo, it changes
+  nothing. A second run changes no file.
   (→ D-049, D-050, D-060, D-065)
 - **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on clean systems
   on every pull request to `main`, every push to `main`, weekly on `main` (`schedule`) and by

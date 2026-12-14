@@ -177,6 +177,20 @@ tombstones() {
   none_tracked '\.local(\.[a-z]+)?$'
 }
 
+# bats test_tags=REPO-004
+@test "REPO-004: each machine-local file exists, is ignored and is untracked" {
+  require_live
+  local f
+  for f in .bashrc.local .config/git/config.local .config/claude/AGENTS.local.md \
+    .config/mise/config.local.toml; do
+    echo "${f}"
+    [[ -f "${f}" ]]
+    dotfiles_git check-ignore -q --no-index -- "${f}"
+    run dotfiles_git ls-files --error-unmatch -- "${f}"
+    [[ "${status}" -ne 0 ]]
+  done
+}
+
 # bats test_tags=REPO-005
 @test "REPO-005: gitleaks finds no secret in the history" {
   GIT_DIR="${DOTFILES_GIT_DIR:?}" GIT_WORK_TREE=. \
