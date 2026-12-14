@@ -11,8 +11,8 @@
 !/.config/
 /.config/*
 
-# Shell: login and interactive setup, aliases (e.g. `dotfiles`), prompt, readline
-# completion; .bashrc loads the untracked ~/.bashrc.local last.
+# Shell: login and interactive setup, aliases and the `dotfiles` function, prompt,
+# readline completion; .bashrc loads the untracked ~/.bashrc.local last.
 !/.bash_profile
 !/.bashrc
 !/.config/bash/
