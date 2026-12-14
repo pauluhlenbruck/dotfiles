@@ -73,7 +73,6 @@ herdr = "latest"
 
 # Extras
 fd = "latest"
-glow = "latest"
 
 # A Rust toolchain exists only where rust-toolchain.toml asks for one. A repository's version
 # files never reach this config's mise.lock: ~/.bashrc moves this config's root from $HOME to
