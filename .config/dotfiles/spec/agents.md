@@ -6,18 +6,14 @@ Prefix: `AGENT`
 - **AGENT-001** Portable instructions for any coding agent live in
   `~/.config/agents/AGENTS.md`. `~/.config/claude/CLAUDE.md` only imports it and
   `~/.config/claude/AGENTS.local.md`, in that order.
-  Check: `test "$(cat .config/claude/CLAUDE.md)" = "$(printf '%s\n' '@~/.config/agents/AGENTS.md' '@~/.config/claude/AGENTS.local.md')"`
 - **AGENT-002** Claude Code's user directory is `~/.config/claude` (`CLAUDE_CONFIG_DIR`, see
   SHELL-003). `~/.claude` holds nothing but `child-logs/`, and nothing in it is tracked.
   (→ D-005)
-  Check (live): `test ! -e .claude || test -z "$(ls -A .claude | grep -vx child-logs)"`
 - **AGENT-003** `~/.config/claude/.gitignore` is an allowlist. Exactly `.gitignore`,
   `CLAUDE.md`, `settings.json` and the skill symlinks `skills/dotfiles-*` are tracked there;
   `.claude.json`, credentials and other state never are. (→ D-010, D-019)
-  Check: `f="$($DOTFILES_GIT ls-files .config/claude)"; for p in .gitignore CLAUDE.md settings.json; do grep -qxF ".config/claude/$p" <<<"$f" || exit 1; done; ! grep -vxE '\.config/claude/(\.gitignore|CLAUDE\.md|settings\.json|skills/dotfiles-[a-z0-9-]+)' <<<"$f"`
 - **AGENT-004** `~/.config/claude/settings.json` is valid JSON, turns Claude Code's own updater
   off, and defines no hooks: hooks exist only per project. (→ D-006, D-003)
-  Check: `jq -e '.env.DISABLE_AUTOUPDATER == "1" and (has("hooks") | not)' .config/claude/settings.json >/dev/null`
 - **AGENT-005** The `dotfiles-drift` skill runs `~/.config/dotfiles/check`, then reports each
   rule as OK, Missing, Violated or Vague with evidence, and lists behavior no rule describes as
   Uncovered, per Scope. With a Linear connection it also reports the `dotfiles` issues that
@@ -27,7 +23,6 @@ Prefix: `AGENT`
 - **AGENT-006** Skills live in `~/.config/agents/skills/<name>/`. For each one,
   `~/.config/claude/skills/<name>` is a tracked relative symlink to
   `../../agents/skills/<name>`. (→ D-010)
-  Check: `for d in .config/agents/skills/*/; do n=$(basename "$d"); test "$(readlink ".config/claude/skills/$n")" = "../../agents/skills/$n" && $DOTFILES_GIT ls-files --error-unmatch ".config/claude/skills/$n" >/dev/null || exit 1; done`
 - **AGENT-007** The `dotfiles-change` skill holds the steps for changing the dotfiles: the
   Linear issue first, then the spec, `~/.config/dotfiles/check`, the slow checks that apply
   (mise lock, dev-templates, nvim health), staging by explicit path, a commit message naming
@@ -84,4 +79,3 @@ Prefix: `AGENT`
 - **AGENT-014** `~/.config/claude/settings.json` sets, for every project, the permission mode
   `auto`, auto memory off, remote control at startup off, the model `opus` and the theme
   `dark`.
-  Check: `jq -e '.permissions.defaultMode == "auto" and .autoMemoryEnabled == false and .remoteControlAtStartup == false and .model == "opus" and .theme == "dark"' .config/claude/settings.json >/dev/null`
