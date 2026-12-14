@@ -143,6 +143,12 @@ jobs:
         with:
           version: 2026.12.5
           install_args: --locked bats cargo-deny cargo-nextest jactionlint jq node pnpm shellcheck shfmt uv yq
+      # The runner's preinstalled rustup is older than mise's: through it, mise installs the
+      # rust-toolchain.toml channel without its components (clippy, rustfmt). Without it, mise
+      # installs rustup and the toolchain as on a new machine (MISE-010).
+      - name: Remove the runner's preinstalled Rust
+        if: ${{ steps.changes.outputs.changed == 'true' }}
+        run: rm -rf "${HOME}/.cargo" "${HOME}/.rustup"
       # check exits 3 when the one live test (TMPL-005) skips outside $HOME (REPO-010).
       - id: run
         name: Run .config/dotfiles/check --network --slow templates
