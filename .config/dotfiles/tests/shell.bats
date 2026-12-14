@@ -1,0 +1,296 @@
+#!/usr/bin/env bats
+# Tests of spec/shell.md (REPO-042, D-072). $DOTFILES_* come from helpers.bash and $BATS_* from
+# bats; they are written ${VAR:?}, which shellcheck accepts and which fails when one is unset.
+# Most tests start bash as a clean login would (`env -i`) with HOME set to a fake home under
+# $BATS_TEST_TMPDIR, whose bash and readline dotfiles are links to the checkout's: they read
+# only tracked files, so a worktree tests its branch. A live test starts bash in the real
+# $HOME, with the mise tools and the bare repo that only $HOME has.
+
+load helpers
+
+# fake_home: creates a home under $BATS_TEST_TMPDIR whose bash and readline dotfiles are links
+# to the checkout's, and prints its path.
+fake_home() {
+  local home="${BATS_TEST_TMPDIR:?}/home"
+  mkdir -p "${home}/.config" || return 1
+  ln -s "${DOTFILES_ROOT:?}/.bash_profile" "${DOTFILES_ROOT}/.bashrc" "${home}/" || return 1
+  ln -s "${DOTFILES_ROOT}/.config/bash" "${DOTFILES_ROOT}/.config/readline" \
+    "${home}/.config/" || return 1
+  # Ubuntu's /etc/bash.bashrc prints a hint about sudo on stdout until this file exists.
+  touch "${home}/.sudo_as_admin_successful" || return 1
+  (cd "${home}" && pwd -P)
+}
+
+# clean <home> [NAME=value]... <command> [<arg>...]: runs the command with nothing in its
+# environment but HOME=<home>, PATH=/usr/bin:/bin and the assignments (which may replace PATH),
+# and with stdin from /dev/null.
+clean() {
+  local home="$1"
+  shift
+  env -i HOME="${home}" PATH=/usr/bin:/bin "$@" </dev/null
+}
+
+# output_is <want>: fails, saying what it got, unless the last `run --separate-stderr` exited 0
+# and printed exactly <want> on stdout.
+output_is() {
+  if [[ "${status:?}" -ne 0 || "${output?}" != "$1" ]]; then
+    printf 'exit %s\nstdout: %s\nstderr: %s\nwant:   %s\n' \
+      "${status}" "${output}" "${stderr-}" "$1"
+    return 1
+  fi
+}
+
+# ran_ok: fails, saying what it got, unless the last `run --separate-stderr` exited 0.
+ran_ok() {
+  output_is "${output?}"
+}
+
+# visible <prompt>: prints the expanded prompt as the terminal shows it: without what \001 and
+# \002 enclose (colours, the title) and without the carriage return that readline puts before
+# a newline.
+visible() {
+  local s="$1"
+  while [[ "${s}" == *$'\001'*$'\002'* ]]; do
+    s="${s%%$'\001'*}${s#*$'\002'}"
+  done
+  printf '%s\n' "${s//$'\r'/}"
+}
+
+# tool_dir <name>: prints the folder of the tool's executable. Not a mise shim's: a shim needs
+# the environment that `clean` drops.
+tool_dir() {
+  local bin
+  if ! bin="$(command -v "$1")"; then
+    echo "$1 is not on PATH" >&2
+    return 1
+  fi
+  if [[ "${bin}" == */shims/* ]]; then
+    bin="$(mise which "$1")" || return 1
+  fi
+  dirname "${bin}"
+}
+
+# bats test_tags=SHELL-001
+@test "SHELL-001: a login shell puts ~/.local/bin on PATH once" {
+  local home path n
+  home="$(fake_home)"
+  for path in /usr/bin:/bin "${home}/.local/bin:/usr/bin:/bin"; do
+    run --separate-stderr clean "${home}" PATH="${path}" \
+      bash -lc 'IFS=: read -ra dirs <<<"${PATH}"; printf "%s\n" "${dirs[@]}"'
+    ran_ok
+    n="$(grep -cxF "${home}/.local/bin" <<<"${output}")" || true
+    if [[ "${n}" -ne 1 ]]; then
+      printf 'PATH %s became:\n%s\n' "${path}" "${output}"
+      return 1
+    fi
+  done
+}
+
+# bats test_tags=SHELL-001
+@test "SHELL-001: a login shell reads ~/.bashrc" {
+  local home
+  home="$(fake_home)"
+  rm "${home}/.bashrc"
+  echo 'echo bashrc' >"${home}/.bashrc"
+  run --separate-stderr clean "${home}" bash -lc true
+  output_is bashrc
+}
+
+# bats test_tags=SHELL-002
+@test "SHELL-002: a clean login shell finds the mise tools" {
+  require_live
+  run --separate-stderr clean "${HOME}" bash -lc 'command -v uv nvim'
+  ran_ok
+  [[ "${#lines[@]}" -eq 2 ]]
+}
+
+# bats test_tags=SHELL-003
+@test "SHELL-003: login and interactive shells export the config locations" {
+  local home want
+  home="$(fake_home)"
+  want="${home}/.config/claude"$'\n'"${home}/.config/readline/inputrc"$'\n'"${home}/.config/mise"
+  run --separate-stderr clean "${home}" bash -lc \
+    'printenv CLAUDE_CONFIG_DIR INPUTRC MISE_GLOBAL_CONFIG_ROOT'
+  output_is "${want}"
+  run --separate-stderr clean "${home}" bash -ic \
+    'printenv CLAUDE_CONFIG_DIR INPUTRC MISE_GLOBAL_CONFIG_ROOT'
+  output_is "${want}"
+}
+
+# bats test_tags=SHELL-004
+@test "SHELL-004: an interactive shell loads aliases, prompt, then ~/.bashrc.local" {
+  local home name
+  home="$(fake_home)"
+  rm "${home}/.config/bash"
+  mkdir "${home}/.config/bash"
+  for name in aliases prompt; do
+    echo "echo ${name}" >"${home}/.config/bash/${name}.bash"
+  done
+  echo 'echo local' >"${home}/.bashrc.local"
+  run --separate-stderr clean "${home}" bash -ic true
+  output_is $'aliases\nprompt\nlocal'
+}
+
+# bats test_tags=SHELL-005
+@test "SHELL-005: dotfiles runs git on ~/.dotfiles with HOME as work tree" {
+  local home
+  home="$(fake_home)"
+  git init -q --bare "${home}/.dotfiles"
+  run --separate-stderr clean "${home}" bash -ic \
+    'type -t dotfiles && dotfiles rev-parse --absolute-git-dir --show-toplevel'
+  output_is "function"$'\n'"${home}/.dotfiles"$'\n'"${home}"
+}
+
+# bats test_tags=SHELL-005
+@test "SHELL-005: dotfiles completes like git" {
+  local home
+  home="$(fake_home)"
+  run --separate-stderr clean "${home}" bash -ic 'complete -p dotfiles'
+  ran_ok
+  [[ "${output}" == *" -F __git_wrap__git_main dotfiles" ]]
+}
+
+# bats test_tags=SHELL-005
+@test "SHELL-005: dotfiles reaches the bare repo in \$HOME" {
+  require_live
+  local git_dir
+  git_dir="$(cd "${HOME}/.dotfiles" && pwd -P)"
+  run --separate-stderr clean "${HOME}" bash -ic 'dotfiles rev-parse --absolute-git-dir'
+  output_is "${git_dir}"
+}
+
+# bats test_tags=SHELL-006
+@test "SHELL-006: history gets each new command at once, with a timestamp" {
+  local home
+  home="$(fake_home)"
+  # bash -i reads the commands from stdin and shows a prompt (on stderr) before each.
+  run --separate-stderr env -i HOME="${home}" PATH=/usr/bin:/bin bash -i <<'EOF'
+echo one
+ echo two
+echo one
+cat ~/.bash_history
+EOF
+  # The history file, read before the shell exits, holds only the first command: the space and
+  # the repeat kept the others out.
+  [[ "${status}" -eq 0 ]]
+  [[ "${#lines[@]}" -eq 5 ]]
+  [[ "${lines[*]:0:3}" == "one two one" ]]
+  [[ "${lines[3]}" =~ ^#[0-9]+$ && "${lines[4]}" == "echo one" ]]
+}
+
+# bats test_tags=SHELL-007
+@test "SHELL-007: a TERM without terminfo falls back to a common one" {
+  local home term want
+  home="$(fake_home)"
+  for term in tmux-nope:screen-256color screen.nope:screen-256color nope:xterm-256color \
+    xterm-256color:xterm-256color; do
+    want="${term#*:}"
+    run --separate-stderr clean "${home}" TERM="${term%%:*}" bash -ic 'echo "${TERM}"'
+    output_is "${want}"
+  done
+}
+
+# bats test_tags=SHELL-008
+@test "SHELL-008: Tab and Shift-Tab cycle through completions" {
+  local home
+  home="$(fake_home)"
+  run --separate-stderr clean "${home}" bash -ic 'bind -q menu-complete; bind -q menu-complete-backward'
+  ran_ok
+  [[ "${lines[0]}" == *'"\C-i"'* ]]
+  [[ "${lines[1]}" == *'"\M-[Z"'* || "${lines[1]}" == *'"\e[Z"'* ]]
+}
+
+# bats test_tags=SHELL-008
+@test "SHELL-008: the bindings of /etc/inputrc stay, but for Tab" {
+  local home distro="${BATS_TEST_TMPDIR:?}/distro" ours="${BATS_TEST_TMPDIR}/ours"
+  [[ -f /etc/inputrc ]] || skip "no /etc/inputrc"
+  home="$(fake_home)"
+  clean "${home}" INPUTRC=/etc/inputrc bash --norc -ic 'bind -p' >"${distro}" 2>/dev/null
+  clean "${home}" bash -ic 'bind -p' >"${ours}" 2>/dev/null
+  # Without the lines starting with #, which name the functions that are not bound.
+  sed -i '/^#/d' "${distro}" "${ours}"
+  LC_ALL=C sort -o "${distro}" "${distro}"
+  LC_ALL=C sort -o "${ours}" "${ours}"
+  run --separate-stderr env LC_ALL=C comm -23 "${distro}" "${ours}"
+  output_is '"\C-i": complete'
+}
+
+# bats test_tags=SHELL-009
+@test "SHELL-009: the prompt shows user@host:dir, the branch and \$ on its own line" {
+  local home user host visible hash
+  home="$(fake_home)"
+  user="$(id -un)"
+  host="$(uname -n)"
+  host="${host%%.*}"
+  git init -q -b trunk "${home}/r"
+  # \001 and \002 enclose what does not print: colours and the title.
+  run --separate-stderr clean "${home}" TERM=screen-256color bash -ic \
+    'cd ~/r && printf "%s" "${PS1@P}"'
+  ran_ok
+  visible="$(visible "${output}")"
+  [[ "${visible}" == "${user}@${host}:~/r (trunk)"$'\n$ ' ]]
+  [[ "${output}" != *$'\e]0;'* ]]
+
+  git -C "${home}/r" -c user.name=t -c user.email=t@t commit -q --allow-empty -m t
+  git -C "${home}/r" checkout -q --detach
+  hash="$(git -C "${home}/r" rev-parse --short HEAD)"
+  run --separate-stderr clean "${home}" TERM=xterm-256color bash -ic \
+    'cd ~/r && printf "%s" "${PS1@P}"'
+  ran_ok
+  visible="$(visible "${output}")"
+  [[ "${visible}" == "${user}@${host}:~/r (${hash})"$'\n$ ' ]]
+  [[ "${output}" == $'\001\e]0;'"${user}@${host}: ~/r"$'\a\002'* ]]
+}
+
+# bats test_tags=SHELL-010
+@test "SHELL-010: the bash dotfiles pass shellcheck, shfmt and bash -n" {
+  local f
+  local -a files=(.bashrc .bash_profile .config/bash/*.bash)
+  shellcheck --rcfile .config/dotfiles/.shellcheckrc "${files[@]}"
+  shfmt -i 2 -ci -bn -d "${files[@]}"
+  for f in "${files[@]}"; do
+    bash -n "${f}"
+  done
+}
+
+# bats test_tags=SHELL-011
+@test "SHELL-011: an interactive shell loads the system's bash-completion" {
+  local home
+  [[ -f /usr/share/bash-completion/bash_completion || -f /etc/bash_completion ]] \
+    || skip "no system bash-completion"
+  home="$(fake_home)"
+  run --separate-stderr clean "${home}" bash -ic 'echo "${BASH_COMPLETION_VERSINFO[0]-none}"'
+  ran_ok
+  [[ "${output}" =~ ^[0-9]+$ ]]
+}
+
+# bats test_tags=SHELL-011
+@test "SHELL-011: a shell in POSIX mode does not load bash-completion" {
+  local home
+  home="$(fake_home)"
+  run --separate-stderr clean "${home}" bash --norc -ic \
+    'set -o posix; . ~/.bashrc; echo "${BASH_COMPLETION_VERSINFO[0]-none}"'
+  output_is none
+}
+
+# bats test_tags=SHELL-012
+@test "SHELL-012: dotfiles help opens a help tag in Neovim as the only window" {
+  run --separate-stderr bash -c '. .config/bash/aliases.bash && nvim() { printf "%s\n" "$@"; } &&
+    dotfiles help && dotfiles help foo'
+  output_is $'+help dotfiles\n+only\n+help foo\n+only'
+}
+
+# bats test_tags=SHELL-013
+@test "SHELL-013: an interactive shell with fzf loads its bindings and keeps Tab" {
+  local home dir
+  home="$(fake_home)"
+  dir="$(tool_dir fzf)"
+  run --separate-stderr clean "${home}" PATH="/usr/bin:/bin:${dir}" bash -ic \
+    'bind -X; bind -s; declare -F _fzf_path_completion; bind -q menu-complete'
+  ran_ok
+  [[ "${output}" == *'"\C-r": "__fzf_history__"'* ]]
+  [[ "${output}" == *'"\C-t": "fzf-file-widget"'* ]]
+  [[ "${output}" == *'"\ec": '*__fzf_cd__* ]]
+  [[ "${output}" == *$'\n_fzf_path_completion\n'* ]]
+  [[ "${lines[-1]}" == *'"\C-i"'* ]]
+}
