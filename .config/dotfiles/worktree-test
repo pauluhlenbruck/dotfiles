@@ -1,0 +1,376 @@
+#!/usr/bin/env bash
+# Tests the state `worktree start` and `worktree finish` leave behind (REPO-028).
+# Runs the `worktree` next to this script against a throwaway $HOME: a bare repo ~/.dotfiles
+# cloned from a local `origin`, a `main` with a .config/mise/config.toml, and stubs of herdr
+# and gh first on PATH. The stubs are this script, called through symlinks named herdr and
+# gh; they keep their state in $WT_TEST_STUB. Nothing outside the temporary folder changes.
+# Prints one FAIL line per assertion that does not hold; exits 0 when all hold, 1 otherwise,
+# 2 when a tool it needs is missing.
+# Usage: worktree-test
+set -euo pipefail
+shopt -s inherit_errexit
+
+readonly TASK_PREFIX='Work on'
+readonly TASK_SUFFIX='with the dotfiles-change skill.'
+
+die() {
+  printf 'worktree-test: %s\n' "$1" >&2
+  exit 2
+}
+
+# --- Stubs -----------------------------------------------------------------------------------
+# Both run with $stub set to $WT_TEST_STUB, and jq on PATH.
+
+# Prints the value after option $1 in the remaining arguments (empty if absent).
+opt() {
+  local name="$1"
+  shift
+  while (($# > 1)); do
+    if [[ "$1" == "${name}" ]]; then
+      printf '%s\n' "$2"
+      return 0
+    fi
+    shift
+  done
+}
+
+# Replaces the herdr stub's state by $1.
+stub_save() {
+  printf '%s\n' "$1" >"${stub}/herdr.json"
+}
+
+# Prints a fresh id with prefix $1.
+stub_id() {
+  local n new
+  n="$(jq -r '.next' "${stub}/herdr.json")"
+  new="$(jq '.next += 1' "${stub}/herdr.json")"
+  stub_save "${new}"
+  printf '%s%s\n' "$1" "${n}"
+}
+
+# A herdr that answers the calls `worktree` makes from a JSON state, and logs every call.
+stub_herdr() {
+  local state="${stub}/herdr.json"
+  if [[ "${1:-}" == --session ]]; then
+    shift 2
+  fi
+  printf '%s\n' "$*" >>"${stub}/herdr.log"
+  if [[ ! -f "${state}" ]]; then
+    printf '{"next": 1, "workspaces": [], "panes": [], "agents": []}\n' >"${state}"
+  fi
+  local cmd="${1:-} ${2:-}"
+  shift 2 || true
+  local id path ws pane cwd label kind task new force=()
+  case "${cmd}" in
+    'workspace list')
+      jq -c '{result: {workspaces: .workspaces}}' "${state}"
+      ;;
+    'workspace create')
+      id="$(stub_id w)"
+      cwd="$(opt --cwd "$@")"
+      label="$(opt --label "$@")"
+      new="$(jq --arg id "${id}" --arg c "${cwd}" --arg l "${label}" \
+        '.workspaces += [{workspace_id: $id, label: $l,
+          worktree: {checkout_path: $c, is_linked_worktree: false}}]' "${state}")"
+      stub_save "${new}"
+      jq -cn --arg id "${id}" '{result: {workspace: {workspace_id: $id}}}'
+      ;;
+    'worktree open')
+      path="$(opt --path "$@")"
+      [[ -d "${path}" ]] || exit 1
+      id="$(stub_id w)"
+      label="$(opt --label "$@")"
+      ws="$(opt --workspace "$@")"
+      new="$(jq --arg id "${id}" --arg c "${path}" --arg l "${label}" --arg p "${ws}" \
+        '.workspaces += [{workspace_id: $id, label: $l, parent: $p,
+          worktree: {checkout_path: $c, is_linked_worktree: true}}]' "${state}")"
+      stub_save "${new}"
+      jq -cn --arg id "${id}" '{result: {workspace: {workspace_id: $id}}}'
+      ;;
+    'worktree remove')
+      ws="$(opt --workspace "$@")"
+      path="$(jq -r --arg w "${ws}" \
+        '.workspaces[] | select(.workspace_id == $w) | .worktree.checkout_path' "${state}")"
+      [[ -n "${path}" ]] || exit 1
+      if [[ " $* " == *' --force '* ]]; then
+        force=(--force)
+      fi
+      /usr/bin/git --git-dir="${HOME}/.dotfiles" worktree remove "${force[@]}" "${path}"
+      ;;
+    'workspace close')
+      jq -e --arg w "${1:-}" 'any(.workspaces[]; .workspace_id == $w)' "${state}" >/dev/null
+      new="$(jq --arg w "$1" '.workspaces |= map(select(.workspace_id != $w))
+        | .panes |= map(select(.workspace_id != $w))
+        | .agents |= map(select(.workspace_id != $w))' "${state}")"
+      stub_save "${new}"
+      ;;
+    'tab create')
+      id="$(stub_id p)"
+      ws="$(opt --workspace "$@")"
+      cwd="$(opt --cwd "$@")"
+      new="$(jq --arg id "${id}" --arg w "${ws}" --arg c "${cwd}" \
+        '.panes += [{pane_id: $id, workspace_id: $w, cwd: $c}]' "${state}")"
+      stub_save "${new}"
+      jq -cn --arg id "${id}" '{result: {root_pane: {pane_id: $id}}}'
+      ;;
+    'agent list')
+      jq -c '{result: {agents: .agents}}' "${state}"
+      ;;
+    'agent get')
+      jq -e --arg n "${1:-}" 'any(.agents[]; .name == $n)' "${state}" >/dev/null
+      ;;
+    'agent start')
+      pane="$(opt --pane "$@")"
+      kind="$(opt --kind "$@")"
+      task="$(opt -- "$@")"
+      jq -e --arg p "${pane}" 'any(.panes[]; .pane_id == $p)' "${state}" >/dev/null
+      new="$(jq --arg n "$1" --arg k "${kind}" --arg p "${pane}" --arg t "${task}" \
+        '(.panes[] | select(.pane_id == $p)) as $pane
+        | .agents += [{name: $n, agent: $k, pane_id: $p, workspace_id: $pane.workspace_id,
+            cwd: $pane.cwd, agent_status: "idle", task: $t}]' "${state}")"
+      stub_save "${new}"
+      ;;
+    'agent rename')
+      new="$(jq --arg p "${1:-}" --arg n "${2:-}" \
+        '(.agents[] | select(.pane_id == $p) | .name) = $n' "${state}")"
+      stub_save "${new}"
+      ;;
+    *)
+      printf 'herdr stub: unknown call: %s\n' "${cmd}" >&2
+      exit 1
+      ;;
+  esac
+}
+
+# A gh whose `pr view` prints the state in $stub/gh-state, or fails if that file is missing.
+stub_gh() {
+  [[ "${1:-} ${2:-}" == 'pr view' ]] || exit 1
+  if [[ -f "${stub}/gh-state" ]]; then
+    cat "${stub}/gh-state"
+  else
+    printf 'no pull requests found\n' >&2
+    exit 1
+  fi
+}
+
+# --- Test ------------------------------------------------------------------------------------
+
+failures=0
+
+fail() {
+  printf 'FAIL  %s\n' "$1"
+  failures=$((failures + 1))
+}
+
+# Runs a command in the throwaway environment.
+run() {
+  env -i HOME="${home}" PATH="${stub}/bin:/usr/bin:/bin" WT_TEST_STUB="${stub}" \
+    GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
+    GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid \
+    GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid "$@"
+}
+
+# Git on the throwaway bare repo ~/.dotfiles.
+git_home() {
+  run /usr/bin/git --git-dir="${home}/.dotfiles" "$@"
+}
+
+# Runs `worktree` with the remaining arguments; fails the test unless it exits $1.
+expect() {
+  local want="$1"
+  shift
+  local code=0 out
+  run "${worktree}" "$@" >"${tmp}/out" 2>&1 || code=$?
+  if ((code != want)); then
+    out="$(tr '\n' ' ' <"${tmp}/out")"
+    fail "worktree $*: exit ${code}, want ${want}: ${out}"
+  fi
+}
+
+# Fails the test with message $1 unless the remaining command succeeds.
+assert() {
+  local what="$1"
+  shift
+  if ! "$@" >/dev/null 2>&1; then
+    fail "${what}"
+  fi
+}
+
+# True if git lists $1 as a worktree of ~/.dotfiles.
+listed() {
+  local list
+  list="$(git_home worktree list --porcelain)"
+  grep -qxF "worktree $1" <<<"${list}"
+}
+
+# True if git does not list $1 as a worktree of ~/.dotfiles.
+unlisted() {
+  ! listed "$1"
+}
+
+# True if $1 is a worktree of ~/.dotfiles with branch $2 checked out.
+is_worktree() {
+  local head
+  listed "$1" || return 1
+  head="$(run /usr/bin/git -C "$1" symbolic-ref --short HEAD)"
+  [[ "${head}" == "$2" ]]
+}
+
+# True if the revisions $1 and $2 of the repo at git dir $3 are the same commit.
+same_commit() {
+  local a b
+  a="$(run /usr/bin/git --git-dir="$3" rev-parse "$1")"
+  b="$(run /usr/bin/git --git-dir="$3" rev-parse "$2")"
+  [[ "${a}" == "${b}" ]]
+}
+
+# True if mise loads no config of the worktree $1 and does not fail on it.
+mise_ignores() {
+  local out
+  out="$(run "${mise_bin}" -C "$1" config ls </dev/null 2>&1)" || return 1
+  [[ "${out}" != *"${1#"${home}"/}"* ]]
+}
+
+# True if herdr has workspace $2 under the parent `dotfiles` on ~/.dotfiles, with its checkout
+# at $1, and in it exactly one agent: Claude Code named $3 in $1/.config with the issue's task.
+issue_open() {
+  local issue="${3^^}"
+  jq -e --arg r "${home}/.dotfiles" --arg p "$1" --arg l "$2" --arg n "$3" \
+    --arg t "${TASK_PREFIX} ${issue} ${TASK_SUFFIX}" '
+    [.workspaces[] | select(.label == "dotfiles" and .worktree.checkout_path == $r
+      and (.worktree.is_linked_worktree | not)) | .workspace_id] as $parents
+    | [.workspaces[] | select(.worktree.checkout_path == $p)] as $ws
+    | ($parents | length) == 1 and ($ws | length) == 1
+    and $ws[0].label == $l and $ws[0].parent == $parents[0]
+    and ([.agents[] | select(.workspace_id == $ws[0].workspace_id)] as $a
+      | ($a | length) == 1 and $a[0].name == $n and $a[0].agent == "claude"
+      and $a[0].cwd == $p + "/.config" and $a[0].task == $t)' "${stub}/herdr.json"
+}
+
+# True if herdr has no workspace on $1 and no agent named $2.
+issue_closed() {
+  jq -e --arg p "$1" --arg n "$2" \
+    'all(.workspaces[]; .worktree.checkout_path != $p) and all(.agents[]; .name != $n)' \
+    "${stub}/herdr.json"
+}
+
+# True if herdr was asked to start exactly $1 agents.
+agents_started() {
+  local n
+  n="$(grep -c '^agent start' "${stub}/herdr.log")"
+  ((n == $1))
+}
+
+# True if the repo at git dir $1 has no branch $2.
+no_branch() {
+  ! run /usr/bin/git --git-dir="$1" show-ref --verify --quiet "refs/heads/$2"
+}
+
+main() {
+  case "${0##*/}" in
+    herdr | gh)
+      stub="${WT_TEST_STUB:?}"
+      "stub_${0##*/}" "$@"
+      return
+      ;;
+    *) ;;
+  esac
+  (($# == 0)) || die 'usage: worktree-test'
+
+  local here
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+  worktree="${here}/worktree"
+  [[ -x "${worktree}" ]] || die "${worktree} is missing"
+  [[ -x /usr/bin/git ]] || die '/usr/bin/git is missing'
+  command -v jq >/dev/null || die 'jq is missing'
+  mise_bin="$(command -v mise)" || die 'mise is missing'
+  # The binary, not a mise shim: shims would look for their config in the throwaway $HOME.
+  local jq_bin
+  jq_bin="$(mise which jq 2>/dev/null || command -v jq)"
+
+  tmp="$(mktemp -d)"
+  tmp="$(cd "${tmp}" && pwd -P)"
+  trap 'rm -rf "${tmp}"' EXIT
+  home="${tmp}/home"
+  stub="${tmp}/stub"
+  mkdir -p "${home}" "${stub}/bin"
+  ln -s "${here}/worktree-test" "${stub}/bin/herdr"
+  ln -s "${here}/worktree-test" "${stub}/bin/gh"
+  ln -s "${mise_bin}" "${stub}/bin/mise"
+  ln -s "${jq_bin}" "${stub}/bin/jq"
+
+  # origin with one commit on main, and ~/.dotfiles cloned from it.
+  local origin="${tmp}/origin.git" seed="${tmp}/seed"
+  run /usr/bin/git init -q --bare -b main "${origin}"
+  run /usr/bin/git init -q -b main "${seed}"
+  mkdir -p "${seed}/.config/mise"
+  printf '[env]\nWT_TEST = "1"\n' >"${seed}/.config/mise/config.toml"
+  run /usr/bin/git -C "${seed}" add .config/mise/config.toml
+  run /usr/bin/git -C "${seed}" commit -q -m seed
+  run /usr/bin/git -C "${seed}" push -q "${origin}" main
+  run /usr/bin/git clone -q --bare "${origin}" "${home}/.dotfiles"
+
+  local dots="${home}/.dotfiles" one="${home}/wt/test/one" two="${home}/wt/test/two"
+
+  # start: a new branch from main.
+  expect 0 start DEV-1 test/one 'First issue'
+  assert 'start: test/one is not checked out at ~/wt/test/one' is_worktree "${one}" test/one
+  assert 'start: test/one is not created from main' same_commit test/one main "${dots}"
+  assert 'start: mise does not ignore the worktree config' mise_ignores "${one}"
+  assert 'start: herdr state for DEV-1 is wrong' issue_open "${one}" 'DEV-1 First issue' dev-1
+
+  # start again: reuses everything, starts no second agent.
+  cp "${stub}/herdr.json" "${tmp}/after-start.json"
+  expect 0 start DEV-1 test/one 'First issue'
+  assert 'start again: herdr state changed' cmp -s "${stub}/herdr.json" "${tmp}/after-start.json"
+  assert 'start again: a second agent was started' agents_started 1
+  assert 'start again: test/one is no longer checked out' is_worktree "${one}" test/one
+
+  # start: an existing branch, no title, the parent workspace reused.
+  local tip
+  tip="$(git_home commit-tree -p main -m two 'main^{tree}')"
+  git_home branch test/two "${tip}"
+  expect 0 start DEV-2 test/two
+  assert 'start: test/two is not checked out at ~/wt/test/two' is_worktree "${two}" test/two
+  assert 'start: the existing test/two was not kept' same_commit test/two "${tip}" "${dots}"
+  assert 'start: herdr state for DEV-2 is wrong' issue_open "${two}" DEV-2 dev-2
+  assert 'start: DEV-1 changed when DEV-2 started' \
+    issue_open "${one}" 'DEV-1 First issue' dev-1
+
+  # finish refuses without a merged pull request, then with uncommitted changes.
+  git_home push -q origin test/one
+  expect 1 finish test/one
+  printf 'OPEN\n' >"${stub}/gh-state"
+  expect 1 finish test/one
+  printf 'x\n' >"${one}/uncommitted"
+  printf 'MERGED\n' >"${stub}/gh-state"
+  expect 1 finish test/one
+  assert 'finish refused: test/one was removed' is_worktree "${one}" test/one
+  assert 'finish refused: the uncommitted file is gone' test -f "${one}/uncommitted"
+  assert 'finish refused: herdr state for DEV-1 changed' \
+    issue_open "${one}" 'DEV-1 First issue' dev-1
+
+  # finish --force: no merged pull request, uncommitted changes dropped.
+  printf 'OPEN\n' >"${stub}/gh-state"
+  expect 0 finish --force test/one
+  assert 'finish --force: ~/wt/test/one remains' test ! -e "${one}"
+  assert 'finish --force: git still lists the worktree' unlisted "${one}"
+  assert 'finish --force: herdr still has DEV-1' issue_closed "${one}" dev-1
+  assert 'finish --force: the local branch remains' no_branch "${dots}" test/one
+  assert 'finish --force: the branch remains on origin' no_branch "${origin}" test/one
+  assert 'finish --force: ~/wt/test was removed while not empty' test -d "${home}/wt/test"
+  assert 'finish --force: DEV-2 changed' issue_open "${two}" DEV-2 dev-2
+
+  # finish: a merged pull request, a clean worktree; ~/wt is left empty and removed.
+  printf 'MERGED\n' >"${stub}/gh-state"
+  expect 0 finish test/two
+  assert 'finish: ~/wt/test/two remains' test ! -e "${two}"
+  assert 'finish: git still lists the worktree' unlisted "${two}"
+  assert 'finish: herdr still has DEV-2' issue_closed "${two}" dev-2
+  assert 'finish: the local branch remains' no_branch "${dots}" test/two
+  assert 'finish: the empty ~/wt remains' test ! -e "${home}/wt"
+
+  ((failures == 0))
+}
+
+main "$@"
