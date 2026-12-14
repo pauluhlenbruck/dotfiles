@@ -131,23 +131,6 @@ checksum = "sha256:551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f247
 url = "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
 url_api = "https://api.github.com/repos/gitleaks/gitleaks/releases/assets/378332058"
 
-[[tools.glow]]
-version = "3.1.0"
-backend = "aqua:charmbracelet/glow"
-specifiers = ["latest"]
-
-[tools.glow."platforms.linux-arm64"]
-checksum = "sha256:909b02376eafd60480e19b2549aded0ee7e5533c438aa0bdabafcb144bc16991"
-url = "https://github.com/charmbracelet/glow/releases/download/v3.1.0/glow_3.1.0_Linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/charmbracelet/glow/releases/assets/816452078"
-provenance = "cosign"
-
-[tools.glow."platforms.linux-x64"]
-checksum = "sha256:cd7d25a9dda31e658b543b22628838f84fb4752d531ddbef882c3ef8133096d7"
-url = "https://github.com/charmbracelet/glow/releases/download/v3.1.0/glow_3.1.0_Linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/charmbracelet/glow/releases/assets/816452206"
-provenance = "cosign"
-
 [[tools.herdr]]
 version = "0.9.5"
 backend = "aqua:herdrdev/herdr"
