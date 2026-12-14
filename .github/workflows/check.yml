@@ -2,6 +2,7 @@
 # every push to main (REPO-029, D-030, D-040). The clone's own .config/dotfiles/check checks the
 # clone (D-021); its live-only lines print `live` and its live tests skip as `live` (D-072), so
 # exit 3 passes and the job summary names those rules and tests.
+# The job templates runs the slow template tests when a change can break a template (REPO-045).
 # Tools come from the checkout's mise.lock; mise itself is the min_version of
 # .config/mise/config.toml. Actions are pinned by commit SHA, the comment names the release, and
 # the release is at least 7 days old (REPO-033, D-048).
@@ -93,3 +94,63 @@ jobs:
           --select=action-release-cooldown,archived-uses,impostor-commit,known-vulnerable-actions,ref-confusion,ref-version-mismatch,repojacking,stale-action-refs,unpinnable-action,unused-ignore
           .github/workflows/check.yml .github/workflows/fresh.yml
           .config/dev-templates/*/github/workflows/*.yml
+
+  # The template tests (REPO-045, D-075): throwaway projects set up with the real uv, pnpm and
+  # Rust toolchain (D-074). They run only when the change can break a template; otherwise the
+  # job passes at once, since it is a required status check (REPO-030) that must report.
+  templates:
+    name: templates
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env:
+      MISE_GLOBAL_CONFIG_FILE: ${{ github.workspace }}/.config/mise/config.toml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The changes step diffs against the base or the previous commit: a full clone.
+          fetch-depth: 0
+      # A pull request's base and its merge commit, or a push's previous and new commit. The
+      # three-dot diff starts at their merge base: only what this change brings in counts.
+      - id: changes
+        name: Find changes that can break a template
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          rc=0
+          git diff --quiet "${BASE_SHA}...${HEAD_SHA}" -- .config/dev-templates .config/mise \
+            .config/dotfiles/check .config/dotfiles/tests/templates.bats \
+            .config/dotfiles/tests/helpers.bash .github/workflows/check.yml || rc=$?
+          case "${rc}" in
+            0) echo changed=false >>"${GITHUB_OUTPUT}" ;;
+            1) echo changed=true >>"${GITHUB_OUTPUT}" ;;
+            *)
+              echo "git diff ${BASE_SHA}...${HEAD_SHA} failed (${rc})" >&2
+              exit "${rc}"
+              ;;
+          esac
+      - name: Say why the template tests did not run
+        if: ${{ steps.changes.outputs.changed == 'false' }}
+        run: |
+          echo 'No change to the templates, their tools or their tests: the template tests did not run.' \
+            >>"${GITHUB_STEP_SUMMARY}"
+      # The tools the template tests and the projects' scripts/check call, and bats. The Rust
+      # toolchain comes through mise from each project's rust-toolchain.toml.
+      - id: mise
+        if: ${{ steps.changes.outputs.changed == 'true' }}
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.5
+          install_args: --locked bats cargo-deny cargo-nextest jactionlint jq node pnpm shellcheck shfmt uv yq
+      # check exits 3 when the one live test (TMPL-005) skips outside $HOME (REPO-010).
+      - id: run
+        name: Run .config/dotfiles/check --network --slow templates
+        if: ${{ steps.changes.outputs.changed == 'true' }}
+        run: |
+          rc=0
+          .config/dotfiles/check --network --slow templates || rc=$?
+          case "${rc}" in
+            0 | 3) exit 0 ;;
+            *) exit "${rc}" ;;
+          esac

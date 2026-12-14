@@ -1171,5 +1171,25 @@ Rejected: stubs for uv, pnpm and cargo (fast and offline, but they test only wha
 assumes, never read the configs, and need upkeep of their own); running them in every `check`
 (minutes and a network for every small change).
 Costs: they run only when asked, so `dotfiles-change` names them for every change to
-`dev-templates/`; CI does not run them; the first Rust run downloads a toolchain.
+`dev-templates/`, and CI runs them only for a change that can break a template (D-075); the
+first Rust run downloads a toolchain.
 Affects: REPO-010, REPO-042, TMPL-002, TMPL-004, TMPL-006, TMPL-015, TMPL-018, TMPL-020, TMPL-022
+
+## D-075 · 2026-12-14 · CI runs the template tests in their own job, when a change can break a template
+A second job of `check.yml`, `templates`, runs `check --network --slow templates` when a pull
+request or a push to `main` changes the templates, the tools in `.config/mise/`, the template
+tests and what runs them (`check`, `helpers.bash`), or `check.yml`. Otherwise it passes at once.
+It is a required status check like `check`, so a failure blocks the merge. The changed paths
+come from `git diff` in the full clone, between the pull request's base and head, or a push's
+previous and new commit.
+Why: a template breaks mostly when a tool changes (D-074), so a mise upgrade starts the tests as
+much as a template edit does. A required check that never reports keeps a pull request
+pending, so the job always runs and decides inside. Its own job keeps the slow run from
+delaying `check` and leaves `check`'s summary step free to change on its own.
+Rejected: a `paths:` filter on the workflow (it would skip the required `check` too, and a
+skipped required check blocks the merge); a changed-files action (one more third-party action
+pinned and trusted for what `git diff` does); running them on every pull request (minutes for
+changes that cannot break a template).
+Costs: a pull request that touches `mise.lock` or `check.yml` waits minutes longer; every run
+starts with cold caches.
+Affects: REPO-030, REPO-045
