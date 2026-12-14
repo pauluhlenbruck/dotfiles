@@ -8,6 +8,7 @@
 # The root is the checkout this script lies in, two folders above it (D-021): $HOME with the
 # bare repo ~/.dotfiles, or a worktree or clone with its own git dir. Outside $HOME a
 # `Check (live):` line is not run; it prints `live`, and a live test skips itself as `live`.
+# A warning bats prints (BW02, ...) is a failure too.
 # Prints one line per finding; exits 1 if anything fails, 2 on a usage or setup error (a missing
 # bats included), 3 when nothing failed but a live line or live test was not run.
 # Usage: check [--network] [--slow] [<spec>]
@@ -132,11 +133,22 @@ if ((${#tests[@]} > 0)); then
   report="$(mktemp -d)" || die "mktemp failed"
   trap 'rm -rf "${report}"' EXIT
   bats_rc=0
+  : >"${report}/stderr"
   if ((kept > 0)); then
-    bats --report-formatter tap --output "${report}" "${filter[@]}" "${tests[@]}" || bats_rc=$?
+    # bats' stderr goes on to the terminal and into a file: bats exits 0 after a warning and
+    # writes it only there (REPO-010). With pipefail, a failing bats sets bats_rc.
+    { bats --report-formatter tap --output "${report}" "${filter[@]}" "${tests[@]}" \
+      2>&1 >&3 3>&- | tee "${report}/stderr" >&2; } 3>&1 || bats_rc=$?
   else
     printf '1..0\n' >"${report}/report.tap"
   fi
+  # bats lists its warnings (BW01, BW02, ...) after this header line; each counts as one.
+  warnings="$(awk '
+    /^The following warnings were encountered during tests:$/ { on = 1; next }
+    on && match($0, /^BW[0-9]+:/) { n++; c = substr($0, 1, RLENGTH - 1)
+      if (!(c in seen)) { seen[c] = 1; codes = codes (codes == "" ? "" : ", ") c } }
+    END { if (n) print n ": " codes }' "${report}/stderr")" || die "cannot read bats' stderr"
+  [[ -z "${warnings}" ]] || fail "bats: ${warnings%%:*} warning(s): ${warnings#*: }"
   tap="${report}/report.tap"
   [[ -f "${tap}" ]] || die "bats wrote no report (exit ${bats_rc})"
   failed="$(grep -c '^not ok ' "${tap}")" || (($? == 1)) || die "cannot read ${tap}"

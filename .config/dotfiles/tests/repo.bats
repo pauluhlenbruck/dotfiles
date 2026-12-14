@@ -358,6 +358,21 @@ tombstones() {
 }
 
 # bats test_tags=REPO-010
+@test "REPO-010: check fails when bats prints a warning, and names it" {
+  local w
+  w="$(check_worktree)"
+  # Without `load helpers`, so no bats_require_minimum_version: `run -0` warns BW02.
+  printf '# bats test_tags=GIT-001\n@test "GIT-001: planted" {\n  run -0 true\n}\n' \
+    >"${w}/.config/dotfiles/tests/git.bats"
+  run "${w}/.config/dotfiles/check" git
+  echo "${output}"
+  [[ "${status}" -eq 1 ]]
+  [[ "${output}" == *"ok 1 GIT-001: planted"* ]]
+  [[ "${output}" == *"FAIL  bats: 1 warning(s): BW02"* ]]
+  [[ "${output}" == *"BW02: Using flags on \`run\`"* ]]
+}
+
+# bats test_tags=REPO-010
 @test "REPO-010: check exits 3 when a live test was not run outside \$HOME" {
   local w
   w="$(check_worktree)"
