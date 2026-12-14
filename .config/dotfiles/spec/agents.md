@@ -71,7 +71,7 @@ Prefix: `AGENT`
 - **AGENT-013** In a `worktree` issue's worktree, an agent uses that checkout's own `git`, not
   the `dotfiles` function, stages by explicit path and commits only on the issue's branch. The
   user's request to commit there also covers rebasing the branch on `origin/main`, running the
-  worktree's `check` (exit 0 or 3), pushing the branch and opening its pull request with
+  worktree's `check` (exit 0), pushing the branch and opening its pull request with
   `gh pr create` (REPO-024). An agent never pushes to `main` from a worktree and never merges a
   pull request. After the user merges it, `$HOME` pulls `main` (`--ff-only`), `check` runs
   there, and then `worktree finish` cleans up. `dotfiles-change` and `dotfiles-worktree` hold

@@ -9,10 +9,10 @@
 # No checkout and no action: the install script clones what it installs, so the job runs what a
 # user runs.
 # The branch under test is installed by name (DOTFILES_REF), so HEAD is a branch as on a real
-# machine; a step then checks that it is the commit under test. A failed bats test fails it like
-# a FAIL line. The job accepts two FAIL lines
-# by design: REPO-023 (main is checked out) on a branch other than main, and REPO-030 (the
-# ruleset), whose fields GitHub's API shows only to admins, which the job's token is not.
+# machine; a step then checks that it is the commit under test. check leaves out two rules' tests
+# by design (--exclude, D-072): REPO-023's (main is checked out) on a branch other than main, and
+# REPO-030's (the ruleset), whose fields GitHub's API shows only to admins, which the job's token
+# is not. A test skipped as `live` fails the job: check ran as $HOME, so none may skip (D-021).
 name: fresh
 
 # Every pull request and push to main, weekly on main, and by hand (D-051).
@@ -114,21 +114,20 @@ jobs:
         name: Run ~/.config/dotfiles/check
         run: |
           out="${RUNNER_TEMP}/check.out"
+          # REPO-030's tests, and off main REPO-023's, cannot pass here (REPO-035).
+          excludes=(--exclude REPO-030)
+          [[ "${DOTFILES_REF}" == main ]] || excludes+=(--exclude REPO-023)
           set +e
           sudo -u "${TEST_USER}" -H bash -lc '
             cd &&
               git config --file ~/.config/git/config.local user.name "fresh" &&
               git config --file ~/.config/git/config.local user.email "fresh@example.invalid" &&
-              ~/.config/dotfiles/check' | tee "${out}"
+              ~/.config/dotfiles/check "$@"' check "${excludes[@]}" | tee "${out}"
           rc=${PIPESTATUS[0]}
           set -e
-          # FAIL lines of the Check: lines and `not ok` lines of the bats tests (TAP, D-072),
-          # but REPO-030's and, off main, REPO-023's (REPO-035).
-          fails=$(grep -E '^(FAIL|not ok )' "${out}" \
-            | grep -vE '^(FAIL  check: |not ok [0-9]+ )REPO-030: ' || true)
-          if [[ "${DOTFILES_REF}" != main ]]; then
-            fails=$(grep -vE '^(FAIL  check: |not ok [0-9]+ )REPO-023: ' <<<"${fails}" || true)
-          fi
+          # bats prints TAP here (no terminal); check adds a FAIL line for a bats warning.
+          fails=$(grep -E '^(FAIL|not ok )' "${out}" || true)
+          live=$(grep -E '^ok [0-9]+ .* # skip live$' "${out}" || true)
           {
             echo "## install on ${SYSTEM}"
             echo
@@ -139,12 +138,15 @@ jobs:
               echo
               sed -E 's/^FAIL  /- /; s/^not ok [0-9]+ /- test: /' <<<"${fails}"
             fi
+            if [[ -n "${live}" ]]; then
+              echo
+              echo "### Skipped as live, though check ran in the user's home"
+              echo
+              sed -E 's/^ok [0-9]+ (.*) # skip live$/- test: \1/' <<<"${live}"
+            fi
           } >>"${GITHUB_STEP_SUMMARY}"
-          case "${rc}" in
-            0) exit 0 ;;
-            1) [[ -z "${fails}" ]] ;;
-            *) exit "${rc}" ;;
-          esac
+          [[ "${rc}" -eq 0 ]] || exit "${rc}"
+          [[ -z "${live}" ]]
       # MISE-010: on a machine with no ~/.rustup, mise install in a repository with the Rust
       # template's rust-toolchain.toml installs rustup and that toolchain. MISE-016: it leaves the
       # global mise.lock unchanged (D-056).

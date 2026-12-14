@@ -41,12 +41,28 @@ none_tracked() {
   esac
 }
 
-# step_script <job> <step id>: prints the run script of that step of check.yml.
+# step_script <job> <step id> [<workflow>]: prints the run script of that step of the workflow,
+# check.yml by default.
 step_script() {
-  local script
-  script="$(yq -e ".jobs.$1.steps[] | select(.id == \"$2\") | .run" "${CHECK_YML}")" \
-    || fail "${CHECK_YML}: job $1 has no step $2 with a run script"
+  local script wf="${3:-${CHECK_YML}}"
+  script="$(yq -e ".jobs.$1.steps[] | select(.id == \"$2\") | .run" "${wf}")" \
+    || fail "${wf}: job $1 has no step $2 with a run script"
   printf '%s\n' "${script}"
+}
+
+# stand_in_check <root> <exit code> <line>...: writes a stand-in <root>/.config/dotfiles/check
+# that records its arguments in <root>/args, prints the lines and exits with that code.
+stand_in_check() {
+  local -r root="$1" rc="$2"
+  shift 2
+  mkdir -p "${root}/.config/dotfiles"
+  {
+    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >%q\n' "${root}/args"
+    printf 'printf "%%s\\n"'
+    printf ' %q' "$@"
+    printf '\nexit %d\n' "${rc}"
+  } >"${root}/.config/dotfiles/check"
+  chmod +x "${root}/.config/dotfiles/check"
 }
 
 # commit_in <repo> <message>: commits everything in a throwaway repository, without the user's
@@ -62,34 +78,30 @@ has_line() {
   [[ $'\n'"${output}"$'\n' == *$'\n'"$1"$'\n'* ]]
 }
 
-# Prints every call of shfmt, stylua and jactionlint in the bats tests, their helpers and the
-# spec's Check: lines, one per line, from the name to the end of the command: a name in command
+# Prints every call of shfmt, stylua and jactionlint in the bats tests and their helpers, one per
+# line, from the name to the end of the command: a name in command
 # position (line start, after ; & | ( ! or a backtick, after run [-N|!], then or do). Comment
 # lines are skipped; a call continued on the next line shows only its first line. The names
 # are written with a [] class so that this function's own source holds none of them.
 linter_calls() {
-  local src checks found rc=0
+  local src found rc=0
   # The backticks are characters of the pattern.
   # shellcheck disable=SC2016
   local -r call='(^|[;&|(!`]|\<run( -[0-9]+| !)?|\<then|\<do)[[:space:]]*(shf[m]t|styl[u]a|jactionlin[t])\>[^;&|)`]*'
   src="$(grep -hvE '^[[:space:]]*#' .config/dotfiles/tests/*.bats .config/dotfiles/tests/helpers.bash)"
-  checks="$(grep -hE '^ *Check( \(live\))?: ' .config/dotfiles/spec/*.md)" || rc=$?
-  ((rc <= 1)) || return 1
-  rc=0
-  found="$(grep -oE "${call}" <<<"${src}"$'\n'"${checks}")" || rc=$?
+  found="$(grep -oE "${call}" <<<"${src}")" || rc=$?
   ((rc <= 1)) || return 1
   [[ -z "${found}" ]] || sed -E 's/^.*\<(shf[m]t|styl[u]a|jactionlin[t])\>/\1/' <<<"${found}"
 }
 
-# Prints a temporary worktree of HEAD that holds this checkout's `check` and helpers, whose
-# git.md has no Check: lines, so that only the test planted by plant_test decides the result.
+# Prints a temporary worktree of HEAD that holds this checkout's `check` and helpers, so that
+# only the test planted by plant_test decides the result.
 check_worktree() {
   local w
   w="$(temp_worktree)" || return 1
   mkdir -p "${w}/.config/dotfiles/tests"
   cp .config/dotfiles/check "${w}/.config/dotfiles/check"
   cp .config/dotfiles/tests/helpers.bash "${w}/.config/dotfiles/tests/helpers.bash"
-  sed -i '/^ *Check/d' "${w}/.config/dotfiles/spec/git.md"
   printf '%s\n' "${w}"
 }
 
@@ -389,13 +401,14 @@ tombstones() {
 }
 
 # bats test_tags=REPO-010
-@test "REPO-010: check exits 3 when a live test was not run outside \$HOME" {
+@test "REPO-010: check exits 0 when a live test skips outside \$HOME" {
   local w
   w="$(check_worktree)"
   plant_test "${w}" require_live
   run "${w}/.config/dotfiles/check" git
   echo "${output}"
-  [[ "${status}" -eq 3 ]]
+  [[ "${status}" -eq 0 ]]
+  has_line 'ok 1 GIT-001: planted # skip live'
 }
 
 # bats test_tags=REPO-010
@@ -409,7 +422,10 @@ tombstones() {
   run "${w}/.config/dotfiles/check" no-such-spec
   echo "${output}"
   [[ "${status}" -eq 2 ]]
-  run "${w}/.config/dotfiles/check" --no-checks git
+  run "${w}/.config/dotfiles/check" --no-such-option git
+  echo "${output}"
+  [[ "${status}" -eq 2 ]]
+  run "${w}/.config/dotfiles/check" git --exclude
   echo "${output}"
   [[ "${status}" -eq 2 ]]
 }
@@ -459,29 +475,24 @@ tombstones() {
 }
 
 # bats test_tags=REPO-010
-@test "REPO-010: check runs the named spec's Check: lines and names a failing one" {
+@test "REPO-010: check --exclude leaves out the tests with that tag and counts them" {
   local w
   w="$(check_worktree)"
-  plant_test "${w}" true
-  printf -- '- **GIT-998** t\n  Check: \x60true\x60\n- **GIT-999** t\n  Check: \x60false\x60\n' \
-    >>"${w}/.config/dotfiles/spec/git.md"
-  run "${w}/.config/dotfiles/check" git
+  {
+    printf 'load helpers\n\n'
+    printf '# bats test_tags=GIT-001\n@test "GIT-001: kept" {\n  true\n}\n\n'
+    printf '# bats test_tags=GIT-002\n@test "GIT-002: left out" {\n  false\n}\n\n'
+    printf '# bats test_tags=GIT-003\n@test "GIT-003: also left out" {\n  false\n}\n'
+  } >"${w}/.config/dotfiles/tests/git.bats"
+  run "${w}/.config/dotfiles/check" --exclude GIT-002 git
   echo "${output}"
   [[ "${status}" -eq 1 ]]
-  has_line 'ok    check: GIT-998'
-  has_line 'FAIL  check: GIT-999: false'
-}
-
-# bats test_tags=REPO-010
-@test "REPO-010: check prints live for a Check (live): line outside \$HOME and exits 3" {
-  local w
-  w="$(check_worktree)"
-  plant_test "${w}" true
-  printf -- '- **GIT-999** t\n  Check (live): \x60false\x60\n' >>"${w}/.config/dotfiles/spec/git.md"
-  run "${w}/.config/dotfiles/check" git
+  [[ "${output}" != *"GIT-002"* && "${output}" == *"not ok 2 GIT-003: also left out"* ]]
+  [[ "${output}" == *"left out 1 test(s)"* ]]
+  run "${w}/.config/dotfiles/check" --exclude GIT-002 --exclude GIT-003 git
   echo "${output}"
-  [[ "${status}" -eq 3 ]]
-  has_line 'live  check: GIT-999'
+  [[ "${status}" -eq 0 ]]
+  [[ "${output}" == *"ok 1 GIT-001: kept"* && "${output}" == *"left out 2 test(s)"* ]]
 }
 
 # bats test_tags=REPO-012
@@ -636,6 +647,31 @@ tombstones() {
         and test("--strict-exit"))))' "${CHECK_YML}" >/dev/null
 }
 
+# bats test_tags=REPO-029
+@test "REPO-029: the check step passes only on exit 0 and lists failed and live tests" {
+  local script
+  local -r root="${BATS_TEST_TMPDIR:?}/root" summary="${BATS_TEST_TMPDIR:?}/summary"
+  script="$(step_script check run)"
+  run_step() {
+    rm -f "${summary}"
+    run -"$1" bash -c "cd '${root}' && RUNNER_TEMP='${BATS_TEST_TMPDIR:?}' \
+      GITHUB_STEP_SUMMARY='${summary}' bash --noprofile --norc -eo pipefail -c \"\$1\"" _ \
+      "${script}"
+  }
+  stand_in_check "${root}" 0 'ok 1 REPO-001: plain' 'ok 2 REPO-012: live # skip live' \
+    'check: all clear'
+  run_step 0
+  grep -qx -- '- test: REPO-012: live' "${summary}"
+  run ! grep -q 'REPO-001' "${summary}"
+  stand_in_check "${root}" 1 'not ok 1 REPO-001: broken' 'FAIL  bats: 1 warning(s): BW02' \
+    'check: failed (exit 1)'
+  run_step 1
+  grep -qx -- '- test: REPO-001: broken' "${summary}"
+  grep -qx -- '- bats: 1 warning(s): BW02' "${summary}"
+  stand_in_check "${root}" 3 'check: all clear'
+  run_step 3
+}
+
 # bats test_tags=REPO-030
 @test "REPO-030: the ruleset main requires squash merges and the status checks, admins bypass" {
   require_live
@@ -674,7 +710,7 @@ tombstones() {
 }
 
 # bats test_tags=REPO-031
-@test "REPO-031: every shfmt and stylua call in the tests and Check: lines only checks" {
+@test "REPO-031: every shfmt and stylua call in the tests only checks" {
   local calls call bad=0
   calls="$(linter_calls)"
   [[ "${calls}" =~ (^|$'\n')shf[m]t ]] || fail "no shfmt call found; is linter_calls broken?"
@@ -695,7 +731,7 @@ tombstones() {
 }
 
 # bats test_tags=REPO-032
-@test "REPO-032: every jactionlint call in the tests and Check: lines passes --no-online" {
+@test "REPO-032: every jactionlint call in the tests passes --no-online" {
   local calls call bad=0 n=0
   calls="$(linter_calls)"
   while IFS= read -r call; do
@@ -763,6 +799,37 @@ tombstones() {
   run -0 yq '.jobs.install.steps[] | select(.id == "install") | .env.MISE_GITHUB_TOKEN' \
     "${FRESH_YML}"
   [[ "${output}" == "${token}" ]]
+}
+
+# bats test_tags=REPO-035
+@test "REPO-035: the check step leaves out REPO-030 and, off main, REPO-023, and fails on a live skip" {
+  local script
+  local -r home="${BATS_TEST_TMPDIR:?}/home" bin="${BATS_TEST_TMPDIR:?}/bin" \
+    summary="${BATS_TEST_TMPDIR:?}/summary"
+  script="$(step_script install check "${FRESH_YML}")"
+  # A stand-in sudo that drops its options and runs the command as this user.
+  mkdir -p "${bin}" "${home}/.config/git"
+  # shellcheck disable=SC2016 # the $ belong to the stand-in's source
+  printf '#!/usr/bin/env bash\nwhile [[ "$1" != bash ]]; do shift; done\nexec "$@"\n' \
+    >"${bin}/sudo"
+  chmod +x "${bin}/sudo"
+  run_step() {
+    rm -f "${summary}"
+    run -"$2" env HOME="${home}" PATH="${bin}:${PATH}" RUNNER_TEMP="${BATS_TEST_TMPDIR:?}" \
+      GITHUB_STEP_SUMMARY="${summary}" TEST_USER=tester SYSTEM=test DOTFILES_REF="$1" \
+      bash --noprofile --norc -eo pipefail -c "${script}"
+  }
+  stand_in_check "${home}" 0 'ok 1 REPO-001: plain' 'check: all clear'
+  run_step main 0
+  [[ "$(<"${home}/args")" == '--exclude REPO-030' ]]
+  run_step a-branch 0
+  [[ "$(<"${home}/args")" == '--exclude REPO-030 --exclude REPO-023' ]]
+  stand_in_check "${home}" 0 'ok 1 REPO-012: live # skip live' 'check: all clear'
+  run_step main 1
+  grep -qx -- '- test: REPO-012: live' "${summary}"
+  stand_in_check "${home}" 1 'not ok 1 REPO-001: broken' 'check: failed (exit 1)'
+  run_step main 1
+  grep -qx -- '- test: REPO-001: broken' "${summary}"
 }
 
 # bats test_tags=REPO-035
@@ -904,7 +971,7 @@ tombstones() {
   [[ -x "${DOTFILES_ROOT}/.config/dotfiles/check" ]]
   top="$(dotfiles_git rev-parse --show-toplevel)"
   [[ "${top}" == "${DOTFILES_ROOT}" ]]
-  # $DOTFILES_GIT is the same command as a string, for bash -c like the Check: lines.
+  # $DOTFILES_GIT is the same command as a string, for bash -c.
   top="$(bash -c "${DOTFILES_GIT:?} rev-parse --show-toplevel")"
   [[ "${top}" == "${DOTFILES_ROOT}" ]]
 }
@@ -971,8 +1038,8 @@ tombstones() {
 }
 
 # bats test_tags=REPO-045
-@test "REPO-045: the run step runs the template tests and passes only on exit 0 or 3" {
-  local script rc want
+@test "REPO-045: the run step runs the template tests and passes only on exit 0" {
+  local script rc
   local -r root="${BATS_TEST_TMPDIR:?}/root"
   script="$(step_script templates run)"
   mkdir -p "${root}/.config/dotfiles"
@@ -981,11 +1048,7 @@ tombstones() {
     printf '#!/usr/bin/env bash\n[[ "$*" == "--network --slow templates" ]] || exit 99\nexit %d\n' \
       "${rc}" >"${root}/.config/dotfiles/check"
     chmod +x "${root}/.config/dotfiles/check"
-    case "${rc}" in
-      0 | 3) want=0 ;;
-      *) want="${rc}" ;;
-    esac
-    run -"${want}" bash -c "cd '${root}' && bash --noprofile --norc -eo pipefail -c \"\$1\"" _ \
+    run -"${rc}" bash -c "cd '${root}' && bash --noprofile --norc -eo pipefail -c \"\$1\"" _ \
       "${script}"
   done
 }

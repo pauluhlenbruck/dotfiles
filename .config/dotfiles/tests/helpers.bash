@@ -15,7 +15,7 @@ if [[ "${DOTFILES_ROOT}" == "${home}" ]]; then
 else
   DOTFILES_GIT_DIR="$(/usr/bin/git -C "${DOTFILES_ROOT}" rev-parse --absolute-git-dir)"
 fi
-# The root's git command as a string, the same as `check` exports for the Check: lines.
+# The root's git command as a string, for `bash -c` and other programs a test starts.
 DOTFILES_GIT="/usr/bin/git --git-dir=${DOTFILES_GIT_DIR} --work-tree=${DOTFILES_ROOT}"
 export DOTFILES_ROOT DOTFILES_GIT_DIR DOTFILES_GIT
 cd "${DOTFILES_ROOT}" || exit 1
@@ -28,8 +28,8 @@ dotfiles_git() {
   /usr/bin/git --git-dir="${DOTFILES_GIT_DIR}" --work-tree="${DOTFILES_ROOT}" "$@"
 }
 
-# Skips the test with the reason `live` unless the root is $HOME. `check` counts these skips
-# like the `live` lines.
+# Skips the test with the reason `live` unless the root is $HOME. CI's summaries list these
+# skips (REPO-029, REPO-035).
 require_live() {
   [[ "${DOTFILES_ROOT}" == "${HOME}" ]] || skip "live"
 }

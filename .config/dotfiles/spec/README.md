@@ -36,17 +36,15 @@ Every tracked file falls in exactly one Scope.
 - No rationale, alternatives, history, open questions or TODOs. A reason worth keeping goes to
   `decisions.md`; the rule ends with `(→ D-NNN)`.
 - A rule may describe something not built yet; the drift check reports it as Missing.
-- Optional, indented under a rule: `Check: <command>` in backticks. Runs with `bash -c` from
-  the checkout's root (`$HOME`, or a worktree or clone of the repo) and exits 0 when the rule
-  holds. Paths are relative to the root. `$DOTFILES_GIT` is the root's git command
-  (in `$HOME`: `/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME`).
-- A Check runs the thing the rule is about (a script, a hook, a program that loads the config),
+- A rule's checks are bats tests in `../tests/<spec>.bats`, linked to it by a
+  `# bats test_tags=<RULE-ID>` line and named `<RULE-ID>: <what it shows>` (REPO-042). The rule
+  carries no marker. A test runs from the checkout's root (`$HOME`, or a worktree or clone of
+  the repo) and passes when the rule holds; paths are relative to the root, and
+  `$DOTFILES_GIT` is the root's git command (REPO-043).
+- A test runs the thing the rule is about (a script, a hook, a program that loads the config),
   reads a value from a config file, or tests that a path, link or reference resolves. It never
   searches prose or script source for wording. A rule that only the `dotfiles-drift` review
-  can judge, such as what an agent's skill says, has no Check (→ D-071).
-- `Check (live): <command>` instead marks a check that can only look at the live system
-  (`$HOME`, global configs, the bare repo's config); it runs only when the root is `$HOME`.
-- Instead of a `Check:` line, a rule MAY have bats tests in `../tests/<spec>.bats`, linked to
-  it by a `# bats test_tags=<RULE-ID>` line and named `<RULE-ID>: <what it shows>`
-  (REPO-042). The rule carries no marker. A test that can only look at the live system calls
-  `require_live` (REPO-043). The limits of a `Check:` line apply to tests too. (→ D-071, D-072)
+  can judge, such as what an agent's skill says, has no test.
+- A test that can only look at the live system (`$HOME`, global configs, the bare repo's
+  config) calls `require_live`, which skips it unless the root is `$HOME` (REPO-043).
+  (→ D-071, D-072)
