@@ -1141,3 +1141,17 @@ Costs: bats is one more tool in mise and CI; while both runners exist `check` re
 report to find live skips; shellcheck does not follow bats' `load`, so the variables bats and
 the helpers set are written `${VAR:?}`.
 Affects: REPO-010, REPO-014, REPO-029, REPO-042, REPO-043
+
+## D-073 · 2026-12-14 · The templates start a project and never update it
+The dev-templates set up a new project once and otherwise serve as a reference for what a strict
+project can have. A project owns its copies from then on; a template change reaches it only when
+someone ports it by hand. A second run of `setup-project.sh` changing nothing (TMPL-002) is a
+safety net, not an update path.
+Why: the templates are a starting point, not a dependency. Each project grows its own exceptions
+in its configs and may diverge in its scripts, so an update would have to merge into files the
+project owns.
+Rejected: an update script that overwrites the files no project edits (scripts, hooks) and shows
+a diff for the configs (a second entry point to keep tested, for an update nobody asked for);
+copier or cruft with three-way merges (every template restructured for it).
+Costs: a fix to a template hook or script does not reach projects set up before it.
+Affects: TMPL-002, TMPL-003, TMPL-023

@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Run in the root of a TypeScript project (after `pnpm init`). Pins Node (.node-version) and
-# pnpm (packageManager) if missing, installs the type checker,
-# linter, formatter and test runner, copies the configs, the CI workflow, scripts/ and the
-# Claude Code hooks,
-# and sorts package.json the way oxfmt checks it. Never overwrites; safe to rerun.
+# pnpm (packageManager) if missing, installs the type checker, linter, formatter and test
+# runner, copies the configs, the CI workflow, scripts/ and the Claude Code hooks, and sorts
+# package.json the way oxfmt checks it. Never overwrites; safe to rerun.
 # oxlint-tsgolint powers oxlint's type-aware rules (options.typeAware in .oxlintrc.json).
 set -euo pipefail
 
