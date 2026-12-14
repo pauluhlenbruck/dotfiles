@@ -31,7 +31,7 @@ ${USAGE}" 2
 }
 
 git_repo() {
-  /usr/bin/git --git-dir="${REPO}" "$@"
+  command git --git-dir="${REPO}" "$@"
 }
 
 herdr_cmd=(herdr)
@@ -52,7 +52,7 @@ workspace_for() {
 
 check_branch() {
   [[ -n "$1" ]] || usage 'no branch given'
-  /usr/bin/git check-ref-format --branch "$1" >/dev/null 2>&1 \
+  command git check-ref-format --branch "$1" >/dev/null 2>&1 \
     || usage "not a valid branch name: $1"
 }
 

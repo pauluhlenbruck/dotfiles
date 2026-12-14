@@ -13,10 +13,10 @@ if [[ "${DOTFILES_ROOT}" == "${home}" ]]; then
   DOTFILES_ROOT="${HOME}"
   DOTFILES_GIT_DIR="${HOME}/.dotfiles"
 else
-  DOTFILES_GIT_DIR="$(/usr/bin/git -C "${DOTFILES_ROOT}" rev-parse --absolute-git-dir)"
+  DOTFILES_GIT_DIR="$(command git -C "${DOTFILES_ROOT}" rev-parse --absolute-git-dir)"
 fi
 # The root's git command as a string, for `bash -c` and other programs a test starts.
-DOTFILES_GIT="/usr/bin/git --git-dir=${DOTFILES_GIT_DIR} --work-tree=${DOTFILES_ROOT}"
+DOTFILES_GIT="command git --git-dir=${DOTFILES_GIT_DIR} --work-tree=${DOTFILES_ROOT}"
 export DOTFILES_ROOT DOTFILES_GIT_DIR DOTFILES_GIT
 cd "${DOTFILES_ROOT}" || exit 1
 
@@ -25,7 +25,7 @@ bats_require_minimum_version 1.5.0
 
 # The root's git command as a function: dotfiles_git <git args>...
 dotfiles_git() {
-  /usr/bin/git --git-dir="${DOTFILES_GIT_DIR}" --work-tree="${DOTFILES_ROOT}" "$@"
+  command git --git-dir="${DOTFILES_GIT_DIR}" --work-tree="${DOTFILES_ROOT}" "$@"
 }
 
 # Skips the test with the reason `live` unless the root is $HOME. CI's summaries list these
