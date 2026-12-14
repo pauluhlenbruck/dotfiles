@@ -108,6 +108,8 @@ tmux_keys() {
     left | right | up | down) k="${key^}" ;;
     # tmux reads a lone ';' argument as a command separator.
     ';') k='\;' ;;
+    shift+tab) k=BTab ;;
+    shift+[a-z]) k="${key#shift+}" k="${k^}" ;;
     ?) k="${key}" ;;
     *)
       echo "unknown herdr key: $1"
