@@ -45,7 +45,7 @@ the issue's own session, which `finish` closes (AGENT-013):
 1. Deploy: `dotfiles pull --ff-only` in `$HOME` (the hooks run `mise install`). If it refuses
    because `$HOME`'s `main` has unpushed commits, report that; do not merge or rebase `main`
    yourself.
-2. Run `~/.config/dotfiles/check` in `$HOME`. Fix or report every `FAIL`.
+2. Run `~/.config/dotfiles/check` in `$HOME`. Fix or report every `not ok` and `FAIL` line.
 3. Check in Linear that the issue is Done (the merged pull request sets it, REPO-027);
    report it if not, and leave the status alone (AGENT-010).
 4. Clean up: `~/.config/dotfiles/worktree finish '<gitBranchName>'`. It refuses unless

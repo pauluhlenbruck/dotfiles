@@ -56,8 +56,9 @@ housekeeping and goes through the full steps below with its own issue.
 
    A new or changed rule that can be checked mechanically gets its check as a bats test in
    `~/.config/dotfiles/tests/<spec>.bats`, tagged and named with its rule ID, as `spec/README.md`
-   (Format), REPO-042, REPO-043 and D-071 say. Add no new `Check:` line; when a changed
-   rule's `Check:` line no longer fits, replace it with a test and delete the line. Break the
+   (Format), REPO-042, REPO-043 and D-071 say; a test that needs the live system calls
+   `require_live`. A rule only the drift review can judge, such as what a skill says, gets no
+   test. When a changed rule's tests no longer fit its wording, change them with it. Break the
    rule once on purpose and see the test fail.
 4. A new tracked file must fall in a Scope (extend one, or add a spec file and its row in
    `spec/README.md`), be portable, and hold no secrets (REPO-003, REPO-004, REPO-005). If
@@ -67,11 +68,13 @@ housekeeping and goes through the full steps below with its own issue.
 
 ## 2. After editing
 
-1. Run `~/.config/dotfiles/check` (in a worktree: its own `.config/dotfiles/check`, which
-   prints `live` for the checks only `$HOME` can run). Fix or report every `FAIL`. To
-   re-check one Scope after a fix, `check <spec>` (e.g. `agents`) runs only that spec
-   file's `Check:` lines and `tests/<spec>.bats`. It leaves out the tests tagged `network`
-   or `slow` and says how many; `--network --slow` runs them too (REPO-010).
+1. Run `~/.config/dotfiles/check` (in a worktree: its own `.config/dotfiles/check`). It runs
+   the bats tests with bats' output and ends with `check: all clear` or `check: failed`. Fix or
+   report every `not ok` line and every `FAIL` line (a bats warning). In a worktree the tests
+   only `$HOME` can run show as `ok ... # skip live` and do not fail the check (REPO-043). To
+   re-check one Scope after a fix, `check <spec>` (e.g. `agents`) runs only `tests/<spec>.bats`.
+   It leaves out the tests tagged `network` or `slow` and says how many; `--network --slow`
+   runs them too (REPO-010).
 2. Run the slow checks that apply:
    - `mise/config.toml` or `mise.lock` changed: `mise install`, then
      `mise lock -g -p linux-x64,linux-arm64` twice; the second run leaves `mise.lock`
@@ -113,10 +116,10 @@ Commit only when the user asks. Where you commit depends on the issue's lane (RE
 issues go on:
 
 4. Rebase and check: `git fetch origin`, `git rebase origin/main`, then run the worktree's
-   own `.config/dotfiles/check` (exit 3, only `live` lines or tests not run, is fine). For each `ids:`
-   failure on an ID the branch added, renumber the branch's ID to the next free one on
-   `origin/main`, with every reference to it in the branch (spec, `decisions.md`, `Affects:`
-   lines, skills), and commit. Never renumber an ID that came from `main`
+   own `.config/dotfiles/check` (`# skip live` and left-out tests are fine). For each failure
+   of a `REPO-009` ID test on an ID the branch added, renumber the branch's ID to the next
+   free one on `origin/main`, with every reference to it in the branch (spec, `decisions.md`,
+   `Affects:` lines, skills), and commit. Never renumber an ID that came from `main`
    (REPO-025). Re-lock `mise.lock` if the rebase conflicted there.
    Run `check` again until nothing fails.
 5. Push the branch: `git push -u origin <branch>` (force-with-lease after a rebase of an

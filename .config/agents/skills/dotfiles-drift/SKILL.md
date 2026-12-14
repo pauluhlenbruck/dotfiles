@@ -11,17 +11,24 @@ Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracke
 
 ## Steps
 
-1. **Mechanical checks.** Run `~/.config/dotfiles/check`. It checks that every tracked file is
-   in exactly one Scope, rule IDs and `(→ D-NNN)` links, and runs every `Check:` line,
-   printing `ok` or `FAIL` per rule. Keep its output: each `FAIL` becomes a row in the report.
-   To review one Scope only, `~/.config/dotfiles/check <spec>` (e.g. `agents`) limits the
-   `Check:` lines to that spec file.
+1. **Mechanical checks.** Run `~/.config/dotfiles/check --network --slow`, so every test runs,
+   those tagged `network` or `slow` included. It runs the bats tests
+   `~/.config/dotfiles/tests/<spec>.bats`, one line per test (`ok` or `not ok`, named
+   `<RULE-ID>: <what it shows>`), and a `FAIL` line for a bats warning. Keep its output: each
+   `not ok` and `FAIL` becomes a row in the report, under the rule its name starts with. To
+   review one Scope only, `~/.config/dotfiles/check --network --slow <spec>` (e.g. `agents`)
+   runs only that spec file's tests.
 2. **Read the spec.** `~/.config/dotfiles/spec/README.md` (format, index), then every spec file.
 3. **Rules.** For each rule, find the code that satisfies or contradicts it in the files of
    its Scope (`dotfiles ls-files`; in a non-interactive shell use
-   `/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME ls-files`). A passing `Check:`
-   is evidence for OK; a rule without `Check:` needs a cited `file:line`. Give each rule a
-   status:
+   `/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME ls-files`). Read each rule
+   together with its tests, which carry its ID as a tag
+   (`grep -n 'test_tags=.*RULE-ID\b' ~/.config/dotfiles/tests/*.bats`; the rule has no marker).
+   A passing test is evidence for OK only for the part of the rule it shows: a part of the
+   wording no test covers needs a cited `file:line`, as does a rule without tests. A test that
+   no longer matches its rule's wording, or tests a rule that only this review can judge (what
+   a skill says), is a row with status **Violated** (REPO-042, spec `README.md` Format). Give
+   each rule a status:
 
    | Status | Meaning | Proposed action |
    | --- | --- | --- |
