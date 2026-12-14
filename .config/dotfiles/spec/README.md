@@ -46,3 +46,7 @@ Every tracked file falls in exactly one Scope.
   can judge, such as what an agent's skill says, has no Check (→ D-071).
 - `Check (live): <command>` instead marks a check that can only look at the live system
   (`$HOME`, global configs, the bare repo's config); it runs only when the root is `$HOME`.
+- Instead of a `Check:` line, a rule MAY have bats tests in `../tests/<spec>.bats`, linked to
+  it by a `# bats test_tags=<RULE-ID>` line and named `<RULE-ID>: <what it shows>`
+  (REPO-042). The rule carries no marker. A test that can only look at the live system calls
+  `require_live` (REPO-043). The limits of a `Check:` line apply to tests too. (→ D-071, D-072)

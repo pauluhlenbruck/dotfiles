@@ -3,15 +3,16 @@
 # Checks that every tracked file falls in exactly one spec Scope and every Scope glob matches
 # a tracked file (REPO-008), that rule IDs are unique and use their file's Prefix, that
 # decision IDs are unique and every (→ D-NNN) exists in decisions.md (REPO-009). Then runs the `Check:` lines from the root
-# with bash -c: every spec file's, or only those of the spec file named.
+# with bash -c: every spec file's, or only those of the spec file named. Then runs the bats
+# tests .config/dotfiles/tests/*.bats, or only tests/<spec>.bats, with bats' own output (D-072).
 # The root is the checkout this script lies in, two folders above it (D-021): $HOME with the
 # bare repo ~/.dotfiles, or a worktree or clone with its own git dir. Outside $HOME a
-# `Check (live):` line is not run; it prints `live`.
-# Prints one line per finding; exits 1 if anything fails, 2 on a usage or setup error, 3 when
-# nothing failed but a live line was not run.
+# `Check (live):` line is not run; it prints `live`, and a live test skips itself as `live`.
+# Prints one line per finding; exits 1 if anything fails, 2 on a usage or setup error (a missing
+# bats included), 3 when nothing failed but a live line or live test was not run.
 # Usage: check [--no-checks] [<spec>]
-#   --no-checks  skip running the Check: lines
-#   <spec>       a spec file name, e.g. agents or agents.md: run only its Check: lines
+#   --no-checks  skip running the Check: lines and the bats tests
+#   <spec>       a spec file name, e.g. agents or agents.md: run only its Check: lines and tests
 # The rule-by-rule review (OK, Missing, Violated, Vague, Uncovered) is the dotfiles-drift skill's.
 set -euo pipefail
 shopt -s inherit_errexit
@@ -60,6 +61,9 @@ while (($# > 0)); do
 done
 
 [[ -x /usr/bin/git ]] || die "/usr/bin/git is missing"
+if ((run_checks)); then
+  command -v bats >/dev/null || die "bats is missing (mise install)"
+fi
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 home="$(cd "${HOME}" && pwd -P)"
 if [[ "${root}" == "${home}" ]]; then
@@ -75,6 +79,7 @@ fi
 readonly root live git_dir
 readonly SPEC_DIR="${root}/.config/dotfiles/spec"
 readonly DECISIONS="${root}/.config/dotfiles/decisions.md"
+readonly TESTS_DIR="${root}/.config/dotfiles/tests"
 export DOTFILES_GIT="/usr/bin/git --git-dir=${git_dir} --work-tree=${root}"
 
 [[ -d "${SPEC_DIR}" ]] || die "${SPEC_DIR} is missing"
@@ -210,12 +215,40 @@ if ((run_checks)); then
   done
 fi
 
+# bats tests (REPO-010, REPO-042). bats prints its own output; its TAP report counts the
+# failed tests and those skipped as live.
+if ((run_checks)); then
+  tests=()
+  if [[ -n "${only}" ]]; then
+    [[ ! -f "${TESTS_DIR}/${only%.md}.bats" ]] || tests=("${TESTS_DIR}/${only%.md}.bats")
+  elif [[ -d "${TESTS_DIR}" ]]; then
+    for f in "${TESTS_DIR}"/*.bats; do
+      [[ ! -f "${f}" ]] || tests+=("${f}")
+    done
+  fi
+  if ((${#tests[@]} > 0)); then
+    report="$(mktemp -d)" || die "mktemp failed"
+    trap 'rm -rf "${report}"' EXIT
+    bats_rc=0
+    bats --report-formatter tap --output "${report}" "${tests[@]}" || bats_rc=$?
+    tap="${report}/report.tap"
+    [[ -f "${tap}" ]] || die "bats wrote no report (exit ${bats_rc})"
+    failed="$(grep -c '^not ok ' "${tap}")" || (($? == 1)) || die "cannot read ${tap}"
+    skipped="$(grep -cE '^ok [0-9]+ .* # skip live$' "${tap}")" \
+      || (($? == 1)) || die "cannot read ${tap}"
+    # A failure outside a test (a syntax error, a failing setup_file) counts once.
+    ((bats_rc == 0 || failed > 0)) || failed=1
+    failures=$((failures + failed))
+    live_skipped=$((live_skipped + skipped))
+  fi
+fi
+
 if ((failures > 0)); then
   printf 'check: %d failure(s)\n' "${failures}"
   exit 1
 fi
 if ((live_skipped > 0)); then
-  printf 'check: all clear except %d live-only check(s) not run (root: %s)\n' \
+  printf 'check: all clear except %d live-only check(s) or test(s) not run (root: %s)\n' \
     "${live_skipped}" "${root}"
   exit 3
 fi

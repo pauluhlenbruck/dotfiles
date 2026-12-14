@@ -1,0 +1,64 @@
+# shellcheck shell=bash
+# Helpers of the dotfiles' bats tests (REPO-043, D-072). Every tests/<spec>.bats loads them
+# with `load helpers`; bats sources them again for every test.
+# The root is the checkout these helpers lie in, three folders above them, as for `check`
+# (D-021): $HOME with the bare repo ~/.dotfiles, or a worktree or clone with its own git dir.
+# Every test starts in the root.
+
+# Variables that bats sets are written ${VAR:?}: shellcheck does not know them, and an unset one
+# fails loudly.
+DOTFILES_ROOT="$(cd "${BATS_TEST_DIRNAME:?}/../../.." && pwd -P)"
+home="$(cd "${HOME}" && pwd -P)"
+if [[ "${DOTFILES_ROOT}" == "${home}" ]]; then
+  DOTFILES_ROOT="${HOME}"
+  DOTFILES_GIT_DIR="${HOME}/.dotfiles"
+else
+  DOTFILES_GIT_DIR="$(/usr/bin/git -C "${DOTFILES_ROOT}" rev-parse --absolute-git-dir)"
+fi
+# The root's git command as a string, the same as `check` exports for the Check: lines.
+DOTFILES_GIT="/usr/bin/git --git-dir=${DOTFILES_GIT_DIR} --work-tree=${DOTFILES_ROOT}"
+export DOTFILES_ROOT DOTFILES_GIT_DIR DOTFILES_GIT
+cd "${DOTFILES_ROOT}" || exit 1
+
+# The root's git command as a function: dotfiles_git <git args>...
+dotfiles_git() {
+  /usr/bin/git --git-dir="${DOTFILES_GIT_DIR}" --work-tree="${DOTFILES_ROOT}" "$@"
+}
+
+# Skips the test with the reason `live` unless the root is $HOME. `check` counts these skips
+# like the `live` lines.
+require_live() {
+  [[ "${DOTFILES_ROOT}" == "${HOME}" ]] || skip "live"
+}
+
+# The list of worktrees temp_worktree added. A function: bats loads the helpers once before
+# any test, when $BATS_TEST_TMPDIR is not set yet.
+temp_worktrees() {
+  printf '%s\n' "${BATS_TEST_TMPDIR:?}/.temp_worktrees"
+}
+
+# Adds a detached worktree of HEAD under $BATS_TEST_TMPDIR and prints its path. teardown
+# removes it.
+temp_worktree() {
+  local dir
+  dir="$(mktemp -d "${BATS_TEST_TMPDIR:?}/worktree.XXXXXX")" || return 1
+  printf '%s\n' "${dir}/w" >>"$(temp_worktrees)"
+  dotfiles_git worktree add -q --detach "${dir}/w" HEAD >&2 || return 1
+  printf '%s\n' "${dir}/w"
+}
+
+# Removes the worktrees temp_worktree added. A test file with its own teardown calls it.
+remove_temp_worktrees() {
+  local w list
+  list="$(temp_worktrees)"
+  [[ -f "${list}" ]] || return 0
+  while IFS= read -r w; do
+    [[ ! -e "${w}" ]] || dotfiles_git worktree remove --force "${w}" || rm -rf "${w}"
+  done <"${list}"
+  rm -f "${list}"
+  dotfiles_git worktree prune
+}
+
+teardown() {
+  remove_temp_worktrees
+}
