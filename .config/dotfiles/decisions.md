@@ -1,10 +1,16 @@
 # Decisions
 
-Why the dotfiles are as they are. One entry per decision, newest at the bottom, IDs `D-NNN` never
-reused; heading with ID, date and title, the decision, `Why:`, `Affects:` (spec rule IDs). A
-reversed decision gets a new entry saying `Supersedes D-NNN`; the old one gains
-`Superseded by D-NNN`. D-001 to D-007 record reasons already stated in the README, the agent
-instructions and commit messages before this log existed.
+Why the dotfiles are as they are, as of now; git keeps how they got there. One entry per
+decision, newest at the bottom: a heading with ID, the date it was first decided and a title,
+then the decision, `Why:`, `Rejected:` and `Costs:` where they apply, and `Affects:` (spec rule
+IDs).
+
+A choice gets an entry only when it is not obvious or alternatives were argued about; a rule
+that explains itself links none. A changed or reversed decision rewrites its own entry to what
+holds now, without notes on what it said before. When another entry takes over a decision
+whole, the old entry keeps its heading and one line, `Superseded by D-NNN.`; a decision dropped
+with nothing in its place keeps `Withdrawn.`. Rules link only live entries (REPO-009). IDs are
+never reused: a new entry takes the highest ID plus one (REPO-025).
 
 ## D-001 · 2026-12-10 · One tracked tree for every machine
 Tracked configs are portable; anything true of one machine stays untracked in `*.local` files.
@@ -120,8 +126,8 @@ this repo only; project repos keep `~/.config/git/ignore`.
 Affects: REPO-002, REPO-016, REPO-017
 
 ## D-016 · 2026-12-11 · The allowlist describes what is tracked; the README only links it
-Each block of the allowlist starts with a comment saying what it opens. The README's
-tracked-files table and REPO-011, which kept it complete, are removed.
+Each block of the allowlist starts with a comment saying what it opens. No other document
+lists the tracked folders.
 Why: after D-015 the same folders were listed three times (allowlist, spec index, README
 table). The allowlist is the list git enforces, so its comments are the description least
 likely to go stale; a check can require a comment on every block, not that it is good.
@@ -177,25 +183,28 @@ Affects: AGENT-003, AGENT-009
 ## D-020 · 2026-12-11 · Worktrees and pull requests; lanes for what a worktree can't hold
 Each issue is built on its own branch in a git worktree outside `$HOME` and squash-merged
 into `main` through a GitHub pull request; `$HOME` keeps `main` checked out, so a merge and
-pull is the deploy. Issues a worktree can't hold carry a `lane` label in Linear (`live`,
-`fresh-machine`) and are committed to `main` in `$HOME`, one at a time. Until DEV-20 (the
-switchover) is merged, all work still commits to `main`.
+pull is the deploy. Issues a worktree can't hold carry the `live` lane label in Linear and are
+committed to `main` in `$HOME`, one at a time. A change to the install script, or one that
+needs a clean machine to test, goes through a pull request like any other.
 Why: the bare repo's only working tree is the live `$HOME`, so there is one shared index and
 every edit goes live at once; parallel work needs separate checkouts. Some paths are only
 read from `$HOME`, so a branch's copy never takes effect: the bare repo's `core.hooksPath`
 and `core.excludesFile` name the live hooks and allowlist; `CLAUDE.md` imports the agent
 instructions by an absolute path and agents run the live skills and settings; mise has one
 shared install directory (`~/.local/share/mise`), so an upgrade changes every worktree's
-tools. Settings in external services (Linear, GitHub) have no files to branch. The mise
-bootstrap can only be tested on a machine without mise. When an issue touches several lanes,
-the most restrictive wins. Squash: every commit on `main` is a pull request head that passed
+tools. Settings in external services (Linear, GitHub) have no files to branch. The install
+script is an ordinary tracked file that nothing reads from `$HOME`, and every pull request runs
+it on clean systems (D-051), so committing it straight to `main` would skip its only test.
+When an issue touches several lanes, the most restrictive wins. Squash: every commit on `main` is a pull request head that passed
 `check`, and `main` reads as one commit per issue.
 Rejected: rebase-merge (keeps hook-checked messages, but commits between pull request heads
-never ran `check`); merge commits (history no longer linear).
+never ran `check`); merge commits (history no longer linear); a lane for clean-machine changes
+committed straight to `main` (nothing tests them there).
 Costs: GitHub writes the squash commit, so the `commit-msg` hook never sees its message; the
-pull request title and description must carry it. `live` issues stay serial.
-Superseded in part by D-052 (the lane `fresh-machine`).
-Affects: REPO-019, REPO-022, REPO-023, REPO-024, AGENT-005, AGENT-009
+pull request title and description must carry it. `live` issues stay serial. A clean-machine
+change goes live only after the install jobs pass and the user merges it; a system outside the
+job matrix stays untested.
+Affects: REPO-019, REPO-022, REPO-023, REPO-024, REPO-030, AGENT-005, AGENT-009, AGENT-011
 
 ## D-021 · 2026-12-11 · `check` checks the checkout it lies in; live-only checks are marked
 `check` takes its root from its own location: `<root>/.config/dotfiles/check` checks `<root>`.
@@ -327,9 +336,7 @@ In a `worktree` issue, the user's request to commit covers the whole way to a pu
 commit on the issue's branch, rebase on `origin/main`, `check`, push the branch, open the pull
 request. The user reviews and merges it; agents never merge and never push to `main` from a
 worktree. After the merge, `$HOME` pulls `main` fast-forward only and runs `check`, then
-`worktree finish` removes the worktree. `live` and `fresh-machine` issues keep committing to
-`main` from `$HOME`. This ends the interim of D-020: `worktree` issues no longer commit to
-`main`.
+`worktree finish` removes the worktree. `live` issues keep committing to `main` from `$HOME`.
 Why: nothing reaches `$HOME` before the user merges, so the pull request is the review point,
 and asking a second time before the push adds a stop without adding a check. Rebasing on
 `origin/main`, not the local `main`, tests the branch against what the merge will meet.
@@ -337,8 +344,7 @@ Fast-forward only keeps `$HOME`'s `main` identical to GitHub's and fails loudly 
 holds unpushed commits.
 Rejected: asking again before the push and the pull request; holding `live` commits while an
 open pull request touches the same Scope (the rebase and `check` before the merge catch
-overlaps, REPO-025); branch protection on `main` (it would block `live` commits unless admins
-bypass it, and `check` can't test it).
+overlaps, REPO-025).
 Costs: a branch pushed to the public repo is visible before review. A `$HOME` with unpushed
 `live` commits must push them before it can pull a merge.
 Affects: AGENT-013
@@ -371,19 +377,15 @@ Affects: TMPL-016, TMPL-017
 A GitHub Actions workflow runs the checkout's own `check` on every pull request to `main` and
 every push to `main`. It installs only the tools the `Check:` lines call, from the checkout's
 `mise.lock` with `--locked`, and runs the mise that `min_version` names. Exit 3 (nothing failed,
-live-only lines not run) passes the job; the job summary lists those rules. NVIM-007 stays
-live-only (superseded by D-035).
+live-only lines not run) passes the job; the job summary lists those rules.
 Why: `check` already runs in any clone (D-021), so CI needs only the tools. Installing from the
 checkout's lock tests a pull request with the versions it would deploy, and pinning mise to
 `min_version` keeps the one mise version the config already names. A clone can't answer the
 live lines, so failing on 3 would keep every pull request red; naming them in the summary keeps
-them from reading as passed. Running NVIM-007 in CI needs a plugin install (network, make, a C
-compiler) first, which is its own change.
+them from reading as passed.
 Rejected: failing on exit 3; installing every tool in `config.toml` (claude, herdr and the
-language servers are slow and unused by `check`); a required status check (D-027 rejected
-branch protection, so a red job warns but does not block the merge).
-Costs: the user must not merge a red pull request; nothing enforces it. A tool a new `Check:`
-line needs must also be added to the workflow's install list.
+language servers are slow and unused by `check`).
+Costs: a tool a new `Check:` line needs must also be added to the workflow's install list.
 Affects: REPO-029
 
 ## D-031 · 2026-12-12 · A ruleset blocks merging a stale or red pull request; admins bypass it
@@ -391,11 +393,11 @@ A ruleset on `main` requires the `check` job to pass on a branch up to date with
 pull requests merged by squash only. The Repository admin role bypasses it in mode `always`.
 The user brings an out-of-date pull request up to date with GitHub's "Update branch" right
 before merging it; if `check` then fails, the issue's session rebases and fixes it
-(REPO-025). This reverses the rejection of branch protection in D-027 and D-030.
+(REPO-025).
 Why: merging one pull request leaves the green check of the others tested against an older
 `main`, and two branches can merge cleanly in git and still break `main` together, for
 example with the same rule ID. Requiring an up-to-date branch makes GitHub rerun `check` on
-what the merge will produce. `live` and `fresh-machine` commits are pushed to `main` with no
+what the merge will produce. `live` commits are pushed to `main` with no
 check status, so they need a bypass; GitHub has no bypass for pushes only, and in mode
 `always` the merge button stays blocked unless the admin chooses to bypass. The user knows
 which pull request merges next, so only that one is updated, and an idle session has nothing
@@ -444,7 +446,7 @@ formatter's built-in default, so the warning points at a config that is incomple
 Affects: NVIM-009
 
 ## D-035 · 2026-12-12 · The NVIM-007 check installs the plugins and runs everywhere
-Supersedes D-030 in part: NVIM-007 is no longer live-only. Its check starts nvim headless once
+NVIM-007's check runs in every checkout and in CI, not only live. It starts nvim headless once
 to install the plugins and parsers from the lockfile, ignoring the output, then checks that a
 second headless start prints nothing. In `$HOME` it runs `nvim`, elsewhere `try nvim`, whose
 plugins live in the checkout. A headless start waits for the tree-sitter parser installs.
@@ -460,19 +462,11 @@ them (network, make, a C compiler); a headless start on a new machine blocks unt
 are built.
 Affects: NVIM-002, NVIM-007
 
-## D-036 · 2026-12-12 · jactionlint replaces actionlint, with the correctness profile
-mise installs `jactionlint`, the maintained fork of actionlint (mise marks `actionlint`
-deprecated). TMPL-010 and REPO-029 run it as `jactionlint --profile correctness`.
-Why: the `correctness` profile is what actionlint checked, shellcheck on `run:` scripts
-included, so the swap changes the tool without changing what the checks require. The `default`
-profile adds security and policy rules that report missing `timeout-minutes` in every job and
-pipelines without `pipefail`. Each needs its own decision (timeouts that every project copies
-from the templates), so adopting it is its own change.
-Rejected: the `default` profile in the same change (the tool swap and new requirements in one
-commit); `pedantic` (style rules such as `require-shell` and `require-expression-wrapping` that
-the spec doesn't ask for, 53 findings).
-Costs: the security rules of `default` don't run until a later change adopts them.
-Superseded in part by D-037 (the rejection of `pedantic`) and D-039 (the `correctness` profile).
+## D-036 · 2026-12-12 · jactionlint replaces actionlint
+mise installs `jactionlint`, the maintained fork of actionlint, and TMPL-010 and REPO-029 lint
+workflows with it; its profile is D-039's.
+Why: mise marks `actionlint` deprecated, and jactionlint checks everything actionlint did,
+shellcheck on `run:` scripts included, plus security, policy and online rules.
 Affects: TMPL-010, REPO-029
 
 ## D-037 · 2026-12-12 · Every linter runs at its strictest; exceptions are explicit
@@ -482,13 +476,13 @@ tool's config with its reason (for an option of a spec `Check:` line, in that ru
 Groups whose rules contradict each other are never enabled whole; their rules are picked. Unstable
 groups (`nursery`, ruff preview) may stay off. Formatters have no strictness level: they run in
 check mode. The agent principles state the same.
-Supersedes D-036 in part: its rejection of jactionlint's `pedantic` profile no longer holds.
-Why: a milder profile chosen per tool lets rules lapse unnoticed (D-036 picked `correctness`
-without breaking any rule), and an agent cannot tell a deliberate gap from a forgotten one. With
+Why: a milder profile chosen per tool lets rules lapse unnoticed (jactionlint first ran at
+`correctness` without breaking any rule), and an agent cannot tell a deliberate gap from a
+forgotten one. With
 everything on, each gap is written down where the tool reads it. Unstable groups change between
 releases and report false positives, so requiring them would turn tool upgrades into lint work.
-Rejected: "strictest practical", decided per tool (that is what let D-036 happen); requiring
-unstable groups too.
+Rejected: "strictest practical", decided per tool (that is how a milder profile slipped in);
+requiring unstable groups too.
 Costs: more findings to fix and exceptions to maintain; on adoption, shellcheck's optional checks
 alone report about 230 findings in the dotfiles and templates.
 Affects: TMPL-018, REPO-031, TMPL-010, REPO-029
@@ -526,9 +520,7 @@ The workflows meet it this way:
 Off, with reasons: the four `opt-in` rules (`forbidden-uses`, `required-actions`,
 `unreachable-required-check`, `timeout-too-long`) check against lists or limits a config file
 sets; they have nothing to check without one, and a `timeout-too-long` limit would repeat the
-timeouts above. The `online` rules need network and a GitHub token, which `check` does not
-assume; running them in CI only is its own change.
-Supersedes D-036 in part: its `correctness` profile.
+timeouts above. The `online` rules run in CI only (D-040).
 Why: `--strict-exit` is what makes warn- and info-level findings fail; without it `pedantic`
 would only print them.
 Rejected: ignore comments for the findings (each is fixed instead); pinning `ubuntu-24.04`
@@ -539,7 +531,9 @@ Affects: TMPL-010, REPO-029
 ## D-040 · 2026-12-12 · jactionlint's online rules run in CI only
 The dotfiles' `check.yml` and the workflow templates' `check` job run jactionlint's online rules
 (`--select` of the eight rules of the `online` profile that need no config) with
-`--online=strict`, `--strict-exit` and the job's `GITHUB_TOKEN`, as a step after the check. The `Check:` lines pass `--no-online`.
+`--online=strict`, `--strict-exit` and the job's `GITHUB_TOKEN`, as a step of the `check` job
+(after `check` in the dotfiles, before `scripts/check` in the templates, D-042). The `Check:`
+lines pass `--no-online`.
 Why: the online rules catch what no local lint can see (published advisories, commits that live
 only in a fork, version comments that don't match the commit, archived or renamed repositories),
 but they need the GitHub API and a token, and the dotfiles use SSH locally and keep no GitHub
@@ -547,18 +541,15 @@ token there. `--no-online` is needed because jactionlint goes online whenever
 `JACTIONLINT_ONLINE` is set, and then takes `gh`'s token. `strict` makes a skipped lookup fail
 instead of passing silently. The step is in the `check` job, not a job of its own, so the one
 required status check (REPO-030) covers it and TMPL-016 keeps it the same in every template.
-`--select` keeps the offline rules to `check` (dotfiles) and out of projects' CI, where nothing
-lints workflows offline yet; `--profile pedantic` turns on `unpinnable-action`'s pedantic checks
+`--select` leaves the offline rules to `check` and to projects' `scripts/check` (D-042);
+`--profile pedantic` turns on `unpinnable-action`'s pedantic checks
 (TMPL-018, REPO-031). The templates use the `jdx/jactionlint` action, which downloads the version
 it is given, because projects don't use mise (TMPL-015).
 Rejected: online rules in `check` with a token from `gh` (every machine would need a GitHub
 token, and a check would depend on the network and the rate limit); a separate job (not covered
-by the required status check); `action-release-cooldown` with a cooldown and an Actions lock file
-for `actions-lock-drift` in the same change (each a new requirement; selecting
-`action-release-cooldown` alone turns on a 7-day cooldown, so neither is selected).
+by the required status check).
 Costs: a finding can appear without a change in the repository (a new advisory, an archived
 repository), and fails the next run; a GitHub API outage or rate limit fails the job.
-Carries out what D-039 left to its own change: the `online` rules.
 Affects: REPO-029, REPO-032, TMPL-010, TMPL-019
 
 ## D-041 · 2026-12-12 · No Actions lock file
@@ -587,8 +578,8 @@ Affects: REPO-029, TMPL-019
 ## D-042 · 2026-12-12 · Projects lint their workflows offline in `scripts/check`
 A project's `scripts/check` runs `jactionlint --no-online --profile pedantic --strict-exit` on
 the repository, after the shell gates. In CI, the `jdx/jactionlint` action of the `check` job
-moves before `scripts/check`: it downloads the jactionlint `version` it is given and runs the
-online rules as before, a step puts the directory of its `executable` output on `GITHUB_PATH`,
+runs before `scripts/check`: it downloads the jactionlint `version` it is given and runs the
+online rules (D-040), a step puts the directory of its `executable` output on `GITHUB_PATH`,
 and `scripts/check` runs with `if: ${{ !cancelled() && steps.jactionlint.outputs.executable != '' }}`.
 Elsewhere jactionlint comes from `PATH` (mise on this machine), like shellcheck and shfmt.
 Why: a workflow is code that the project's own check lints, for people and agents alike, not
@@ -601,11 +592,9 @@ Rejected: a separate download step with its own version and checksum (a second p
 step); jactionlint as a dev dependency (only Python has one, from PyPI; Rust and TypeScript
 projects would still need the CI pin); offline rules in the action's step (`scripts/check` would
 not lint workflows, against TMPL-008).
-Costs: the online rules now run before `scripts/check`, so a GitHub API outage fails the job
+Costs: the online rules run before `scripts/check`, so a GitHub API outage fails the job
 first (the check still runs). If the action's output were empty after a failed lint,
 `scripts/check` would be skipped; the job still fails.
-Supersedes D-040 in part: the online step's place after the check, and its note that nothing
-lints projects' workflows offline.
 Affects: TMPL-006, TMPL-019, TMPL-020
 
 ## D-043 · 2026-12-12 · mise installs only releases at least 7 days old
@@ -699,9 +688,7 @@ The dotfiles' CI and the workflow templates' `check` job add `action-release-coo
 `.github/jactionlint.yaml`; the dotfiles' `.github/jactionlint.yaml` links to it, so both use
 the same policy. Actions are updated with `jactionlint update --apply`, which picks only releases
 past the cooldown. The exception is a `# jactionlint ignore=action-release-cooldown` comment on
-the one `uses:` line, with the reason in the comment line above. Pins that were younger than the
-cooldown when this was introduced were moved back to the newest release past it (mise-action
-v5.5.0, install-action v2.90.14).
+the one `uses:` line, with the reason in the comment line above.
 Why: a compromised action release is usually found and pulled within days, and a SHA pin
 does not help when the pinned commit is the compromised one. 7 days is jactionlint's default
 and long enough for that. The config file states the number instead of relying on the default
@@ -709,22 +696,19 @@ that `--select` alone falls back to, and `update` reads the same number, so upda
 a release that CI then fails. `unused-ignore` in the online run reports an exception once its
 release has aged; offline runs leave it alone, because the rule did not run there.
 Rejected: `--select` with the built-in default (the number would be implicit, and `update`
-would need `--min-age` on every call); no exceptions (a security fix would wait a week);
-waiting out the young pins instead of moving them back (this change's CI would fail for five
-days).
+would need `--min-age` on every call); no exceptions (a security fix would wait a week).
 Costs: an action update reaches CI a week later; a project created from the templates must keep
 `.github/jactionlint.yaml`, or the rule falls back to jactionlint's default. The
 `jdx/jactionlint` action's `version` follows `mise.lock` (TMPL-019), which holds only releases
 at least 7 days old (D-043), so it passes this cooldown too.
-Supersedes D-040 in part: its rejection of `action-release-cooldown`.
 Affects: REPO-029, REPO-033, TMPL-019, TMPL-022
 
-## D-049 · 2026-12-12 · bootstrap.sh runs mise doctor with mise and its shims on PATH
-`bootstrap.sh` puts mise's own directory and its shims directory
+## D-049 · 2026-12-12 · The install script runs mise doctor with mise and its shims on PATH
+The install script puts mise's own directory and its shims directory
 (`$MISE_DATA_DIR`, else `$XDG_DATA_HOME/mise`, else `~/.local/share/mise`, plus `/shims`) at
 the front of `PATH` for its own process before it runs `mise doctor`. Every problem doctor then
-reports fails the bootstrap.
-Why: on a first install `bootstrap.sh` runs in a shell from before mise existed, and doctor
+reports fails the install.
+Why: on a first install the script runs in a shell from before mise existed, and doctor
 reports two problems that are always true there. mise is not activated, which the shims
 directory on `PATH` satisfies; doctor suggests the shims itself for non-interactive setups. And
 doctor runs `mise settings` as a subprocess found on `PATH`; with `~/.local/bin` not on it yet,
@@ -734,21 +718,21 @@ other parts of the dotfiles. With both directories on `PATH`, doctor checks what
 after activation will see.
 Rejected: filtering doctor's problems (e.g. from `mise doctor --json`; its `errors` leave out
 the settings failure anyway): a pattern list could hide a real problem and breaks when mise
-rewords one; ignoring doctor's exit status (MISE-002 would check nothing).
+rewords one; ignoring doctor's exit status (REPO-034 would check nothing).
 Costs: doctor no longer catches a `~/.bashrc` that fails to activate mise; MISE-012's live
 check does, in an activated shell.
-Affects: MISE-002 (moved into REPO-034 by D-050)
+Affects: REPO-034
 
 ## D-050 · 2026-12-12 · One install script sets up a machine
 `.config/dotfiles/install`, run with `curl … | sh`, does every step a new machine needs:
-packages, bare clone, the repo's config, checkout, mise and its tools. It replaces the README's
-step-by-step list and `.config/mise/bootstrap.sh`, whose contract (MISE-002) moved into
-REPO-034 unchanged. The package list lives only in the script. Paths the checkout would
+packages, bare clone, the repo's config, checkout, mise and its tools. There is no separate
+bootstrap script and no step-by-step list to follow by hand. The package list lives only in
+the script. Paths the checkout would
 replace, and `~/.gitconfig`, move into a new timestamped folder under `~/.dotfiles-backup/`.
 The paths come from `git ls-tree` of the ref to check out, not from `checkout`'s error
 message. An existing `~/.dotfiles` that is a bare clone of the same repo is reused; one that is
 not stops the script. `DOTFILES_REPO` and `DOTFILES_REF` let CI install a branch or a fork.
-Why: the README's steps were slow and easy to get wrong, and its package list could drift
+Why: steps run by hand were slow and easy to get wrong, and its package list could drift
 from what the tools need. One script can be tested end to end in a clean container (DEV-54).
 Two scripts would split one sequence that only makes sense in order, and the install has to
 run before anything but `sh`, `curl` and `sudo` exists anyway; `.config/dotfiles/` holds it
@@ -756,26 +740,25 @@ because most of the work is the repo's own setup, and `.config/dotfiles/**` alre
 the repo's tooling. A new timestamped folder per run never overwrites an earlier backup.
 `checkout`'s message is translated with the locale and may change wording; `ls-tree` is
 neither. POSIX sh keeps BSD and macOS open, which ship no bash.
-Rejected: keeping `bootstrap.sh` as a separate step the script calls (two entry points for
+Rejected: a separate mise bootstrap script that the install calls (two entry points for
 one setup); deleting blocking files (Omarchy's `.bash_profile` or a mise config may hold
 something worth keeping); prompting before moving (stdin is the piped script).
 Costs: a rerun after the checkout never switches branches or restores files; that stays with
 `dotfiles` itself. Supported systems are Debian, Ubuntu and Arch derivatives only; any other
 stops with a message.
-Affects: MISE-002, REPO-022, REPO-034
+Affects: REPO-022, REPO-034
 
 ## D-051 · 2026-12-12 · The fresh install runs on every pull request and weekly
 `.github/workflows/fresh.yml` runs on every pull request to `main`, every push to `main`, once a
 week on `main`, and by hand. It is meant as a required check, like `check`.
 Why: on GitHub one job takes about a minute (ubuntu:26.04 1m9s, archlinux:latest 45s,
 measured on DEV-54's pull request), about as long as `check`, and runs in parallel with it, so
-every pull request can afford it. That tests every change on a clean machine, including the
-`fresh-machine` changes that had none to test on. A filter on paths would have to list
+every pull request can afford it. That tests every change on a clean machine, including changes
+to the install script itself (D-020). A filter on paths would have to list
 everything the install reads (packages, the shell files, mise, `check` itself) and would need
 an extra always-reporting job, because a skipped required check stays pending. The weekly run
 catches `latest` tools and images breaking the install between changes.
-Rejected: only pull requests that touch certain paths, or those with the `fresh-machine` label
-(the list of paths drifts, and a required check needs a gate job); only on `main` (a breaking
+Rejected: only pull requests that touch certain paths or carry a label (the list of paths drifts, and a required check needs a gate job); only on `main` (a breaking
 change is found after the merge).
 Costs: about a minute of runner time per container job per pull request. GitHub turns a
 scheduled workflow off after 60 days without repository activity. The jobs' names carry the
@@ -783,18 +766,7 @@ image (`install (ubuntu:26.04)`), so adding a system changes the list of require
 Affects: REPO-035, REPO-030
 
 ## D-052 · 2026-12-13 · Clean-machine changes go through a pull request
-The lane `fresh-machine` is dropped. A change to the install script, or one that needs a clean
-machine to test, is in the `worktree` lane, unless something else makes it `live`.
-Supersedes D-020 in part: its lane `fresh-machine`.
-Why: D-020 committed these changes straight to `main` because nothing could test them before
-they went live. Since D-051 every pull request runs the install script on clean systems, as
-required checks (REPO-035, REPO-030), so a pull request tests exactly these changes before they
-reach `main`; committing them straight to `main` would skip the only test they have. The
-install script is an ordinary tracked file: nothing reads it from `$HOME`.
-Rejected: keeping the lane but sending it through a pull request (two names for one workflow).
-Costs: a clean-machine change goes live only after the install jobs pass (about a minute) and
-the user merges it. A system outside the job matrix stays untested.
-Affects: REPO-022, REPO-023, REPO-030, AGENT-011
+Superseded by D-020.
 
 ## D-053 · 2026-12-13 · Optional system tools are listed in MISE-015, not installed
 A tool mise cannot install, beyond MISE-001's base packages, may come from the OS package
@@ -816,30 +788,7 @@ has it. Package names are recorded for apt only until a pacman machine uses the 
 Affects: MISE-001, MISE-004, MISE-015
 
 ## D-054 · 2026-12-13 · The README is for users; the maintenance workflow is in maintaining.md
-The README's reader is the owner, installing and using the dotfiles on a new or existing
-machine. It says what they are, how to install them, how to use and adapt them, and what they
-cannot do; its install command runs as it is. Someone who wants to use them for their own
-config gets a short note on forking. How the owner maintains them
-(Linear issues, lanes, worktrees, pull requests, the `commit-msg` hook, agent skills, the
-upgrade steps for `mise.lock`, pins and diagrams) moves to `~/.config/dotfiles/maintaining.md`,
-which the README links.
-Why: the README is the repository's front page, but it had grown into the owner's maintenance
-manual, and a stranger had to read past the workflow to find what the dotfiles offer. The
-workflow is not part of using the dotfiles: a fork brings its own tracker and review. Keeping
-it in `~/.config/dotfiles/` puts it next to the spec, the decisions and the scripts it
-describes (D-011). A check on the workflow's words (`DEV-`, lanes, worktrees, Linear) keeps it
-from drifting back.
-Rejected: a section at the end of the README (it stays the first thing a stranger scrolls
-through); putting the workflow into `.config/AGENTS.md` (that is agent input, and the owner
-reads the workflow too).
-Costs: two documents to keep current; the owner looks up the workflow outside the front page.
-Updated 2026-12-13: the reader was first someone who installs from a fork, owner or stranger,
-so the install command needed the reader's GitHub account filled in. The owner is the one who
-installs, on every new machine, so the command now runs as it is (the install script defaults
-to the owner's repository), and forking is a short note.
-Narrowed 2026-12-13 by D-061: the README is only the front page now; using the dotfiles is
-described in `~/.config/dotfiles/manual.md`.
-Affects: REPO-007, REPO-036
+Superseded by D-061.
 
 ## D-055 · 2026-12-13 · The fresh install also sets up Rust from rust-toolchain.toml
 After `check`, each `fresh.yml` job runs `mise install` in a new directory holding the Rust
@@ -953,25 +902,32 @@ with the digest GitHub lists for it. The checked-out copy runs the package check
 time.
 Affects: REPO-034, REPO-035
 
-## D-061 · 2026-12-13 · The README is a front page; usage is in a user manual
+## D-061 · 2026-12-13 · The README is a front page; usage and maintenance are manuals
 `~/.github/README.md` holds a short summary, the supported systems, the install command and
-links to the other documents, in at most 60 lines. Everything else about using the dotfiles
-(the approach, what the install script does, the steps after installing, everyday use,
-upgrading, adapting them, how they fit together, known limitations) is in
-`~/.config/dotfiles/manual.md`, next to `maintaining.md`.
-Why: D-054 moved the maintenance workflow out, but the README was still the whole user manual:
-a visitor scrolled through install details, upgrading and adapting to learn what the repo is
-and whether it runs on their system. A front page answers that at a glance; the manual is read
-once the dotfiles are installed. The line cap keeps usage from creeping back into the front
-page, and a link check catches links a later move breaks.
+links to the other documents, in at most 60 lines. Its reader is the owner, installing on a new
+or existing machine, so the install command runs as it is (the install script defaults to the
+owner's repository); someone who wants the dotfiles for their own config gets a short note on
+forking. Everything else about using the dotfiles (the approach, what the install script does,
+the steps after installing, everyday use, upgrading, adapting them, how they fit together,
+known limitations) is in the user manual. How the owner maintains them (Linear issues, lanes,
+worktrees, pull requests, the `commit-msg` hook, agent skills, the upgrade steps) is in the
+maintenance guide, which the user manual's words (`DEV-`, lanes, worktrees, Linear) stay out
+of. Both are under `~/.config/dotfiles/`, in the form D-062 gives them.
+Why: a visitor should learn at a glance what the repo is and whether it runs on their system,
+without scrolling through install details, upgrading, adapting or the owner's workflow. The
+workflow is not part of using the dotfiles: a fork brings its own tracker and review. The line
+cap and the check on the workflow's words keep both from creeping back into the front page and
+the manual, and a link check catches links a later move breaks.
 Rejected: the manual in `.github/` (REPO-006 keeps documentation other than the README under
 `~/.config/dotfiles/`, next to what it describes, D-011); a GitHub wiki (not versioned with the
-files, and outside `check`).
-Costs: one more document to keep current; past installing, a reader follows a link.
+files, and outside `check`); the workflow as a section at the end of the README (still the
+first thing a stranger scrolls through) or in `.config/AGENTS.md` (that is agent input, and the
+owner reads the workflow too).
+Costs: three documents to keep current; past installing, a reader follows a link.
 Affects: REPO-007, REPO-036
 
 ## D-062 · 2026-12-13 · The manual is Neovim help, written in vimdoc
-The user manual and the maintenance guide become Neovim help files in
+The user manual and the maintenance guide are Neovim help files in
 `~/.config/dotfiles/doc/`, written by hand in vimdoc. `:help dotfiles` opens their table of
 contents. Neovim puts `~/.config/dotfiles` on its runtimepath and regenerates `doc/tags`
 when it is missing or stale; `doc/tags` is never tracked. `check` parses the files with
@@ -1039,3 +995,21 @@ exit codes; prose in the spec does not test it.
 Costs: details such as how `worktree start` recognises an agent herdr timed out on, or
 `install` re-running its checked-out copy (D-060), are now only in the code and the decisions.
 Affects: REPO-028, REPO-034, REPO-035, REPO-039, AGENT-005, MISE-001
+
+## D-066 · 2026-12-14 · Decisions state what holds now; superseded ones leave a tombstone
+An entry gets written only for a choice that is not obvious or was argued about. A changed or
+reversed decision rewrites its own entry, without notes on what it said before. An entry that
+another takes over whole keeps only its heading and `Superseded by D-NNN.`; one dropped with
+nothing in its place keeps `Withdrawn.`. `check` fails on a spec link to a tombstone and on a
+tombstone whose successor is missing or a tombstone itself.
+Why: the log is read to learn why the dotfiles are as they are now. With a new entry for every
+reversal, a reader followed chains of `Supersedes … in part` across entries written a day apart
+and had to work out which half of each still held; git already keeps every earlier wording. A
+tombstone keeps the ID taken, so nobody reuses it, and keeps its help tag and the mentions in
+commits, pull requests and Linear resolving to a line that names where the reason went.
+Rejected: deleting superseded entries (a gap reads as a free ID, and old mentions point at
+nothing); keeping them whole with a note (the reader still sorts out what holds); an entry for
+every choice (most rules explain themselves).
+Costs: a rewritten entry no longer shows how the decision changed; `git log -p` on
+`decisions.md` does.
+Affects: REPO-009

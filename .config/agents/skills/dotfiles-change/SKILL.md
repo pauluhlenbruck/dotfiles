@@ -30,9 +30,11 @@ path below means that checkout's file, and git is the checkout's own `git` (AGEN
 2. Find the rules for the files you will touch: `~/.config/dotfiles/spec/README.md` maps
    Scopes to spec files.
 3. A change in intended behavior: update the spec rule first, with the user's approval when an
-   existing rule changes. A new rule gets the next free ID of its Prefix; a reason goes to
-   `~/.config/dotfiles/decisions.md` as the next `D-NNN`, linked `(→ D-NNN)`. On a branch,
-   count from its base; step 3.4 fixes clashes before the merge (REPO-025).
+   existing rule changes. A new rule gets the next free ID of its Prefix. A reason goes to
+   `~/.config/dotfiles/decisions.md`, linked `(→ D-NNN)`, only when its header's bar is met:
+   a changed decision rewrites its own entry, a new one takes the next `D-NNN`, and one taken
+   over whole becomes a tombstone (→ D-066). On a branch, count from its base; step 3.4 fixes
+   clashes before the merge (REPO-025).
 4. A new tracked file must fall in a Scope (extend one, or add a spec file and its row in
    `spec/README.md`), be portable, and hold no secrets (REPO-003, REPO-004, REPO-005). If
    the allowlist `~/.config/dotfiles/gitignore` does not open its place yet, open it there:
