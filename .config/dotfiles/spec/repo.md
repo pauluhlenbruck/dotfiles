@@ -46,18 +46,16 @@ Prefix: `REPO`
   `decisions.md` that is not a tombstone. A tombstone is an entry whose heading is followed
   only by the line `Superseded by D-NNN.`, naming an entry that is not a tombstone, or
   `Withdrawn.`. (→ D-022, D-066)
-- **REPO-010** `~/.config/dotfiles/check` checks REPO-008 and REPO-009, runs every `Check:`
-  line and prints one line per finding, then runs the bats tests `.config/dotfiles/tests/*.bats`
-  (REPO-042) with bats' own output, and exits 1 if a `Check:` line or a test fails. Given a
-  spec file name (`agents` or `agents.md`), it runs only that file's `Check:` lines and
-  `tests/agents.bats`, if there is one; REPO-008 and REPO-009 are always checked;
-  `--no-checks` runs no `Check:` line and no test. It exits 2 on an unknown spec name, or when
-  the spec folder or a tool it needs, bats included, is missing. It checks the checkout it lies
-  in, two folders above its own (its root): `$HOME` with the bare repo, or a worktree or clone
-  with that checkout's own git dir. Outside `$HOME` it runs no `Check (live):` line and prints
-  `live` for each, and the live tests skip themselves (REPO-043); it exits 3 when nothing
-  failed but a live line or a live test was not run. (→ D-012, D-021, D-072)
-  Check: `test -x .config/dotfiles/check && { .config/dotfiles/check --no-checks no-such-spec >/dev/null 2>&1; test $? = 2; } && d=$(mktemp -d) && $DOTFILES_GIT worktree add -q --detach "$d/w" HEAD && { "$d/w/.config/dotfiles/check" --no-checks >/dev/null; r=$?; $DOTFILES_GIT worktree remove --force "$d/w"; rm -rf "$d"; test $r = 0; }`
+- **REPO-010** `~/.config/dotfiles/check` runs every `Check:` line and prints one line per
+  finding, then runs the bats tests `.config/dotfiles/tests/*.bats` (REPO-042) with bats' own
+  output, and exits 1 if a `Check:` line or a test fails. Given a spec file name (`agents` or
+  `agents.md`), it runs only that file's `Check:` lines and `tests/agents.bats`, if there is
+  one. It exits 2 on an unknown spec name, or when the spec folder or a tool it needs, bats
+  included, is missing. It checks the checkout it lies in, two folders above its own (its
+  root): `$HOME` with the bare repo, or a worktree or clone with that checkout's own git dir.
+  Outside `$HOME` it runs no `Check (live):` line and prints `live` for each, and the live tests
+  skip themselves (REPO-043); it exits 3 when nothing failed but a live line or a live test was
+  not run. (→ D-012, D-021, D-072)
   Check: `d=$(mktemp -d) && $DOTFILES_GIT worktree add -q --detach "$d/w" HEAD && { cp .config/dotfiles/check "$d/w/.config/dotfiles/check"; printf -- '- **MUX-999** t\n  Check: \x60false\x60' >>"$d/w/.config/dotfiles/spec/multiplexers.md"; "$d/w/.config/dotfiles/check" multiplexers | grep -qx 'FAIL  check: MUX-999: false'; r=$?; $DOTFILES_GIT worktree remove --force "$d/w"; rm -rf "$d"; test $r = 0; }`
 - **REPO-012** The bare repo's own config sets `core.hooksPath` to `~/.config/dotfiles/hooks`;
   `~/.config/git/config` does not set it, so project repos keep their own hooks.

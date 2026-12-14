@@ -22,6 +22,163 @@ plant_test() {
     "$2" >"$1/.config/dotfiles/tests/git.bats"
 }
 
+# header_items <file> <key>: prints the backticked items of the header line "<key>: `a`, `b`",
+# one per line; nothing when the file has no such line.
+header_items() {
+  local line
+  line="$(grep -m1 "^$2:" "$1")" || return 0
+  while [[ "${line}" =~ \`([^\`]*)\`(.*) ]]; do
+    printf '%s\n' "${BASH_REMATCH[1]}"
+    line="${BASH_REMATCH[2]}"
+  done
+}
+
+# Prints the tombstones of decisions.md as "<id> <successor>", the successor `-` for
+# `Withdrawn.`. A tombstone is a heading followed only by `Superseded by D-NNN.` or
+# `Withdrawn.`; an entry with more lines is live, whatever its first line says.
+tombstones() {
+  awk '
+    function flush() { if (id != "" && n == 1 && t != "") print id, t }
+    /^## D-[0-9][0-9][0-9] / { flush(); id = $2; n = 0; t = ""; next }
+    id != "" && NF { n++; t = ""
+      if ($0 ~ /^Superseded by D-[0-9][0-9][0-9]\.$/) t = substr($3, 1, 5)
+      else if ($0 == "Withdrawn.") t = "-" }
+    END { flush() }' .config/dotfiles/decisions.md
+}
+
+# bats test_tags=REPO-008
+@test "REPO-008: every tracked file is in exactly one Scope, and every Scope glob matches" {
+  local spec name glob path matched lines bad=0
+  local -a tracked globs own
+  local -A owners=()
+  lines="$(dotfiles_git ls-files)"
+  mapfile -t tracked <<<"${lines}"
+  ((${#tracked[@]} > 1))
+  for spec in .config/dotfiles/spec/*.md; do
+    [[ "${spec##*/}" != README.md ]] || continue
+    name="${spec##*/}"
+    lines="$(header_items "${spec}" Scope)"
+    globs=()
+    [[ -z "${lines}" ]] || mapfile -t globs <<<"${lines}"
+    if ((${#globs[@]} == 0)); then
+      echo "scope: ${name} has no Scope line"
+      bad=1
+    fi
+    for glob in "${globs[@]}"; do
+      matched=0
+      for path in "${tracked[@]}"; do
+        # shellcheck disable=SC2053 # ${glob} is a pattern on purpose
+        if [[ "${path}" == ${glob} ]]; then
+          matched=1
+          owners["${path}"]+="${name} "
+        fi
+      done
+      if ((! matched)); then
+        echo "scope: ${name}: ${glob} matches no tracked file"
+        bad=1
+      fi
+    done
+  done
+  for path in "${tracked[@]}"; do
+    read -r -a own <<<"${owners[${path}]:-}"
+    if ((${#own[@]} == 0)); then
+      echo "scope: ${path} is in no Scope"
+      bad=1
+    elif ((${#own[@]} > 1)); then
+      echo "scope: ${path} is in several Scopes: ${own[*]}"
+      bad=1
+    fi
+  done
+  ((! bad))
+}
+
+# bats test_tags=REPO-009
+@test "REPO-009: rule IDs are unique across the spec and use their file's Prefix" {
+  local spec name prefix id lines bad=0
+  local -a ids
+  local -A seen=()
+  for spec in .config/dotfiles/spec/*.md; do
+    [[ "${spec##*/}" != README.md ]] || continue
+    name="${spec##*/}"
+    prefix="$(header_items "${spec}" Prefix)"
+    if [[ -z "${prefix}" ]]; then
+      echo "ids: ${name} has no Prefix line"
+      bad=1
+    fi
+    lines="$(sed -nE 's/^- \*\*([A-Z]+-[0-9]{3})\*\*.*/\1/p' "${spec}")"
+    ids=()
+    [[ -z "${lines}" ]] || mapfile -t ids <<<"${lines}"
+    for id in "${ids[@]}"; do
+      if [[ "${id%-*}" != "${prefix}" ]]; then
+        echo "ids: ${id} in ${name} does not use Prefix ${prefix}"
+        bad=1
+      fi
+      if [[ -n "${seen[${id}]:-}" ]]; then
+        echo "ids: ${id} in ${name} also in ${seen[${id}]}"
+        bad=1
+      fi
+      seen["${id}"]="${name}"
+    done
+  done
+  ((! bad))
+}
+
+# bats test_tags=REPO-009
+@test "REPO-009: decision IDs are unique in decisions.md" {
+  local lines
+  local -a dups
+  # Each ID that heads a second entry, once.
+  lines="$(awk '/^## D-[0-9][0-9][0-9] / && n[$2]++ == 1 { print $2 }' \
+    .config/dotfiles/decisions.md)"
+  [[ -n "${lines}" ]] || return 0
+  mapfile -t dups <<<"${lines}"
+  printf 'ids: %s is in decisions.md more than once\n' "${dups[@]}"
+  false
+}
+
+# bats test_tags=REPO-009
+@test "REPO-009: every (→ D-NNN) names a live entry, and a tombstone a live successor" {
+  local spec name id successor ref lines bad=0
+  local -a refs
+  local -A tombs=()
+  local -r decisions=.config/dotfiles/decisions.md
+  lines="$(tombstones)"
+  [[ -z "${lines}" ]] || while read -r id successor; do
+    tombs["${id}"]="${successor}"
+  done <<<"${lines}"
+  for id in "${!tombs[@]}"; do
+    successor="${tombs[${id}]}"
+    [[ "${successor}" != - ]] || continue
+    if ! grep -q "^## ${successor} " "${decisions}"; then
+      echo "decisions: ${id} is superseded by ${successor}, which is not in decisions.md"
+      bad=1
+    elif [[ -n "${tombs[${successor}]+set}" ]]; then
+      echo "decisions: ${id} is superseded by ${successor}, which is a tombstone"
+      bad=1
+    fi
+  done
+  for spec in .config/dotfiles/spec/*.md; do
+    [[ "${spec##*/}" != README.md ]] || continue
+    name="${spec##*/}"
+    # Every D-NNN on a line with an arrow, once.
+    lines="$(awk '/→/ { while (match($0, /D-[0-9][0-9][0-9]/)) {
+      d = substr($0, RSTART, RLENGTH); $0 = substr($0, RSTART + RLENGTH)
+      if (!seen[d]++) print d } }' "${spec}")"
+    refs=()
+    [[ -z "${lines}" ]] || mapfile -t refs <<<"${lines}"
+    for ref in "${refs[@]}"; do
+      if ! grep -q "^## ${ref} " "${decisions}"; then
+        echo "decisions: ${ref} (in ${name}) is not in decisions.md"
+        bad=1
+      elif [[ -n "${tombs[${ref}]+set}" ]]; then
+        echo "decisions: ${ref} (in ${name}) is a tombstone; link the entry that holds"
+        bad=1
+      fi
+    done
+  done
+  ((! bad))
+}
+
 # bats test_tags=REPO-042
 @test "REPO-042: test files are named after spec files and tag and name the rules they test" {
   local f name base spec rules list tname tags id ids bad=0 ok
@@ -105,16 +262,32 @@ plant_test() {
 }
 
 # bats test_tags=REPO-010
-@test "REPO-010: check exits 2 without bats, and --no-checks runs no test" {
+@test "REPO-010: check exits 2 without bats, on an unknown spec and on an unknown option" {
   local w
   w="$(check_worktree)"
   plant_test "${w}" false
   PATH=/usr/bin:/bin run "${w}/.config/dotfiles/check" git
   echo "${output}"
   [[ "${status}" -eq 2 ]]
+  run "${w}/.config/dotfiles/check" no-such-spec
+  echo "${output}"
+  [[ "${status}" -eq 2 ]]
   run "${w}/.config/dotfiles/check" --no-checks git
   echo "${output}"
+  [[ "${status}" -eq 2 ]]
+}
+
+# bats test_tags=REPO-010
+@test "REPO-010: check <spec> runs no other spec's tests" {
+  local w
+  w="$(check_worktree)"
+  plant_test "${w}" true
+  printf '# bats test_tags=MUX-002\n@test "MUX-002: planted" {\n  false\n}\n' \
+    >"${w}/.config/dotfiles/tests/multiplexers.bats"
+  run "${w}/.config/dotfiles/check" git
+  echo "${output}"
   [[ "${status}" -eq 0 ]]
+  [[ "${output}" != *"MUX-002"* ]]
 }
 
 # bats test_tags=REPO-043
