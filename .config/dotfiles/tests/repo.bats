@@ -317,3 +317,10 @@ tombstones() {
   top="$(bash -c "${DOTFILES_GIT:?} rev-parse --show-toplevel")"
   [[ "${top}" == "${DOTFILES_ROOT}" ]]
 }
+
+# bats test_tags=REPO-044
+@test "REPO-044: no tracked text file has a conflict marker line" {
+  # git grep reads the tracked files of the work tree; -I skips binary files. Exit 1 means no
+  # match; any other exit fails the test, and bats prints the matching lines.
+  run -1 dotfiles_git grep -I -n -E '^(<{7}|[|]{7}|>{7})( |$)|^={7}$'
+}

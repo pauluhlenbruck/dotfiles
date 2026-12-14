@@ -280,3 +280,7 @@ Prefix: `REPO`
   helpers' `teardown` removes every worktree `temp_worktree` added, also when the test failed
   or bats was interrupted. The helpers require bats 1.5.0 (`bats_require_minimum_version`), so
   tests use `run !` and `run -N` without a warning. (→ D-072)
+- **REPO-044** No tracked text file has a conflict marker line left from a merge or rebase: a
+  line that starts with `<<<<<<<`, `|||||||` or `>>>>>>>` followed by a space or the line's
+  end, or a line that is exactly `=======`. Longer runs of the same character, such as the
+  help files' `=` separator lines, are not markers.
