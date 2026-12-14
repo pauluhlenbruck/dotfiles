@@ -3,22 +3,27 @@
 # Runs the `Check:` lines from the root with bash -c: every spec file's, or only those of the
 # spec file named. Then runs the bats tests .config/dotfiles/tests/*.bats, or only
 # tests/<spec>.bats, with bats' own output (D-072). The Scope and ID checks (REPO-008,
-# REPO-009) are tests in tests/repo.bats.
+# REPO-009) are tests in tests/repo.bats. Tests tagged `network` or `slow` run only when
+# --network and --slow ask for them; the others are counted and the count is printed (D-074).
 # The root is the checkout this script lies in, two folders above it (D-021): $HOME with the
 # bare repo ~/.dotfiles, or a worktree or clone with its own git dir. Outside $HOME a
 # `Check (live):` line is not run; it prints `live`, and a live test skips itself as `live`.
 # Prints one line per finding; exits 1 if anything fails, 2 on a usage or setup error (a missing
 # bats included), 3 when nothing failed but a live line or live test was not run.
-# Usage: check [<spec>]
-#   <spec>  a spec file name, e.g. agents or agents.md: run only its Check: lines and tests
+# Usage: check [--network] [--slow] [<spec>]
+#   --network  also run the tests tagged `network` (they need the network)
+#   --slow     also run the tests tagged `slow` (they take more than a few seconds)
+#   <spec>     a spec file name, e.g. agents or agents.md: run only its Check: lines and tests
+# A test tagged both runs only with both options.
 # The rule-by-rule review (OK, Missing, Violated, Vague, Uncovered) is the dotfiles-drift skill's.
 set -euo pipefail
 shopt -s inherit_errexit
 
 failures=0
 live_skipped=0
+left_out=0
 
-readonly USAGE='usage: check [<spec>]'
+readonly USAGE='usage: check [--network] [--slow] [<spec>]'
 
 die() {
   printf 'check: %s\n' "$1" >&2
@@ -31,8 +36,12 @@ fail() {
 }
 
 only=""
+network=0
+slow=0
 while (($# > 0)); do
   case "$1" in
+    --network) network=1 ;;
+    --slow) slow=1 ;;
     -*) die "unknown option: $1 (${USAGE})" ;;
     *)
       [[ -z "${only}" ]] || die "more than one spec given (${USAGE})"
@@ -111,10 +120,23 @@ elif [[ -d "${TESTS_DIR}" ]]; then
   done
 fi
 if ((${#tests[@]} > 0)); then
+  # The tags left out (REPO-010, D-074); an empty filter runs every test.
+  filter=()
+  excluded=""
+  ((network)) || excluded="!network"
+  ((slow)) || excluded="${excluded:+${excluded},}!slow"
+  [[ -z "${excluded}" ]] || filter=(--filter-tags "${excluded}")
+  all="$(bats --count "${tests[@]}")" || die "bats cannot count the tests"
+  kept="$(bats --count "${filter[@]}" "${tests[@]}")" || die "bats cannot count the tests"
+  left_out=$((all - kept))
   report="$(mktemp -d)" || die "mktemp failed"
   trap 'rm -rf "${report}"' EXIT
   bats_rc=0
-  bats --report-formatter tap --output "${report}" "${tests[@]}" || bats_rc=$?
+  if ((kept > 0)); then
+    bats --report-formatter tap --output "${report}" "${filter[@]}" "${tests[@]}" || bats_rc=$?
+  else
+    printf '1..0\n' >"${report}/report.tap"
+  fi
   tap="${report}/report.tap"
   [[ -f "${tap}" ]] || die "bats wrote no report (exit ${bats_rc})"
   failed="$(grep -c '^not ok ' "${tap}")" || (($? == 1)) || die "cannot read ${tap}"
@@ -126,6 +148,10 @@ if ((${#tests[@]} > 0)); then
   live_skipped=$((live_skipped + skipped))
 fi
 
+if ((left_out > 0)); then
+  printf 'left out %d test(s) tagged network or slow; run them with check --network --slow\n' \
+    "${left_out}"
+fi
 if ((failures > 0)); then
   printf 'check: %d failure(s)\n' "${failures}"
   exit 1

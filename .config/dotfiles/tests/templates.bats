@@ -272,3 +272,353 @@ jsonc_is() {
       || fail "${f}: jactionlint's args do not select both rules"
   done
 }
+
+# The throwaway projects (D-074). The tests below set up a project per language with the real
+# uv, pnpm and Rust toolchain, under $BATS_FILE_TMPDIR, and run its scripts/check. They need the
+# network and take minutes, so they carry the tags network and slow, and `check` runs them only
+# with --network --slow (REPO-010).
+
+# Writes the throwaway project's own code for <language> into the current folder: the least
+# that passes the strict linters, with one test, since a test runner without tests fails.
+write_code() {
+  case "$1" in
+    python)
+      cat >src/demo/__init__.py <<'PY'
+"""A throwaway project set up from the dev-templates."""
+
+
+def double(n: int) -> int:
+    """Return twice n."""
+    return 2 * n
+PY
+      mkdir -p tests
+      cat >tests/test_demo.py <<'PY'
+"""Tests of demo."""
+
+from demo import double
+
+
+def test_double() -> None:
+    """Double doubles."""
+    assert double(2) == 4
+PY
+      ;;
+    rust)
+      cat >src/lib.rs <<'RS'
+//! A throwaway project set up from the dev-templates.
+
+/// Returns twice `n`.
+#[must_use]
+pub const fn double(n: u32) -> u32 {
+    2 * n
+}
+
+#[cfg(test)]
+mod tests {
+    use super::double;
+
+    #[test]
+    fn doubles() {
+        assert_eq!(double(2), 4);
+    }
+}
+RS
+      ;;
+    typescript)
+      mkdir -p src
+      cat >src/double.ts <<'TS'
+/**
+ * Doubles a number.
+ * @param n - The number to double.
+ * @returns Twice n.
+ */
+export function double(n: number): number {
+  return 2 * n;
+}
+TS
+      cat >src/double.test.ts <<'TS'
+import { describe, expect, it } from "vitest";
+
+import { double } from "./double.ts";
+
+describe("double", () => {
+  it("doubles", () => {
+    expect(double(2)).toBe(4);
+  });
+});
+TS
+      ;;
+    *) fail "write_code: unknown language $1" ;;
+  esac
+}
+
+# The path of the code file write_code writes for <language>, from the project's root.
+code_file() {
+  case "$1" in
+    python) echo src/demo/__init__.py ;;
+    rust) echo src/lib.rs ;;
+    typescript) echo src/double.ts ;;
+    *) fail "code_file: unknown language $1" ;;
+  esac
+}
+
+# new_project <language> <dir>: creates <dir> as a new project the way dev-templates/AGENTS.md
+# says (uv init, cargo init, pnpm init), in a git repository (jactionlint needs one) with a
+# .gitignore, as a real project has.
+new_project() {
+  mkdir -p "$2" || return 1
+  (
+    cd "$2" || exit 1
+    git init -q
+    printf '%s\n' .venv/ node_modules/ target/ >.gitignore
+    case "$1" in
+      python) uv init -q --lib --vcs none --name demo ;;
+      rust) mise exec rust@stable -- cargo init -q --lib --vcs none --name demo ;;
+      typescript) pnpm init >/dev/null ;;
+      *) fail "new_project: unknown language $1" ;;
+    esac
+  )
+}
+
+# setup_project <language> <dir>: runs that language's setup-project.sh in <dir>.
+setup_project() {
+  (cd "$2" && "${DOTFILES_ROOT:?}/${TEMPLATES}/$1/setup-project.sh")
+}
+
+# commit_all <dir>: commits everything in the throwaway repository, without the user's hooks
+# or signing.
+commit_all() {
+  git -C "$1" add -A
+  git -C "$1" -c user.name=test -c user.email=test@example.invalid -c commit.gpgsign=false \
+    -c core.hooksPath=/dev/null commit -q -m "$2"
+}
+
+# project <language>: prints the path of that language's throwaway project, set up and
+# committed, and resets it to that commit, so each test starts from it. It is set up once per
+# run of this file; a failed setup is set up again by the next test that asks.
+project() {
+  local dir="${BATS_FILE_TMPDIR:?}/$1"
+  if [[ ! -f "${dir}.done" ]]; then
+    rm -rf "${dir}"
+    new_project "$1" "${dir}" >&2 || fail "$1: creating the project failed"
+    setup_project "$1" "${dir}" >&2 || fail "$1: setup-project.sh failed"
+    (cd "${dir}" && write_code "$1") || return 1
+    commit_all "${dir}" setup >&2 || fail "$1: committing the setup failed"
+    touch "${dir}.done"
+  fi
+  git -C "${dir}" reset -q --hard
+  git -C "${dir}" clean -q -f -d
+  printf '%s\n' "${dir}"
+}
+
+# record_jactionlint: puts a jactionlint first on PATH that appends its arguments, one call per
+# line, to $BATS_TEST_TMPDIR/jactionlint.log and then runs the real one. Called once per test: a
+# second call would find the recorder itself and wrap it in a loop.
+record_jactionlint() {
+  local real bin="${BATS_TEST_TMPDIR:?}/bin"
+  [[ ! -e "${bin}/jactionlint" ]] || fail "record_jactionlint: called twice"
+  real="$(command -v jactionlint)" || fail "jactionlint is missing"
+  mkdir -p "${bin}"
+  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>%q\nexec %q "$@"\n' \
+    "${BATS_TEST_TMPDIR}/jactionlint.log" "${real}" >"${bin}/jactionlint"
+  chmod +x "${bin}/jactionlint"
+  PATH="${bin}:${PATH}"
+}
+
+# bats test_tags=TMPL-004,TMPL-020,network,slow
+@test "TMPL-004: a project set up from each language's template passes its scripts/check" {
+  local l p
+  record_jactionlint
+  for l in "${LANGUAGES[@]}"; do
+    p="$(project "${l}")"
+    run "${p}/scripts/check"
+    ((status == 0)) || fail "${l}: scripts/check failed: ${output}"
+  done
+}
+
+# bats test_tags=TMPL-020,TMPL-019,network,slow
+@test "TMPL-020: scripts/check runs jactionlint offline with the pedantic profile, strict" {
+  local l p call
+  record_jactionlint
+  for l in "${LANGUAGES[@]}"; do
+    p="$(project "${l}")"
+    rm -f "${BATS_TEST_TMPDIR}/jactionlint.log"
+    run "${p}/scripts/check"
+    ((status == 0)) || fail "${l}: scripts/check failed: ${output}"
+    [[ -s "${BATS_TEST_TMPDIR}/jactionlint.log" ]] || fail "${l}: jactionlint did not run"
+    while IFS= read -r call; do
+      [[ " ${call} " == *" --no-online "* && " ${call} " == *" --profile pedantic "*
+        && " ${call} " == *" --strict-exit "* && " ${call} " != *" --online"[\ =]* ]] \
+        || fail "${l}: jactionlint ${call}"
+    done <"${BATS_TEST_TMPDIR}/jactionlint.log"
+  done
+}
+
+# bats test_tags=TMPL-020,network,slow
+@test "TMPL-020: scripts/check fails in a repository without workflows" {
+  local l p
+  for l in "${LANGUAGES[@]}"; do
+    p="$(project "${l}")"
+    rm -r "${p}/.github/workflows"
+    run "${p}/scripts/check"
+    ((status != 0)) || fail "${l}: scripts/check passed without workflows: ${output}"
+  done
+}
+
+# bats test_tags=TMPL-002,network,slow
+@test "TMPL-002: a second run of setup-project.sh changes nothing" {
+  local l p changed
+  for l in "${LANGUAGES[@]}"; do
+    p="$(project "${l}")"
+    setup_project "${l}" "${p}" >/dev/null 2>&1 || fail "${l}: the second setup failed"
+    changed="$(git -C "${p}" status --porcelain)"
+    [[ -z "${changed}" ]] || fail "${l}: the second setup changed: ${changed}"
+  done
+}
+
+# bats test_tags=TMPL-015,network,slow
+@test "TMPL-015: setup-project.sh creates no mise.toml" {
+  local l p found
+  for l in "${LANGUAGES[@]}"; do
+    p="$(project "${l}")"
+    found="$(find "${p}" \( -name .git -o -name node_modules -o -name .venv -o -name target \) \
+      -prune -o \( -name 'mise.toml' -o -name '.mise.toml' -o -name 'mise.local.toml' \
+      -o -name '.mise.local.toml' -o -path '*/.config/mise' \) -print)"
+    [[ -z "${found}" ]] || fail "${l}: ${found}"
+  done
+}
+
+# bats test_tags=TMPL-022,network,slow
+@test "TMPL-022: setup-project.sh copies common/jactionlint.yaml to .github/jactionlint.yaml" {
+  local l p
+  for l in "${LANGUAGES[@]}"; do
+    p="$(project "${l}")"
+    cmp "${TEMPLATES}/common/jactionlint.yaml" "${p}/.github/jactionlint.yaml" \
+      || fail "${l}: .github/jactionlint.yaml differs from common/jactionlint.yaml"
+  done
+}
+
+# bats test_tags=TMPL-006,network,slow
+@test "TMPL-006: scripts/check fails loudly, naming it, when a project config is missing" {
+  local l p case what remove
+  # <language>|<what the message names>|<command run in the project that removes it>
+  local -a cases=(
+    'python|ruff|awk "/^# From dev-templates\/python\/ruff.toml/{s=1} /^# From dev-templates\/python\/ty.toml/{s=0} !s" pyproject.toml >x && mv x pyproject.toml'
+    'python|ty|awk "/^# From dev-templates\/python\/ty.toml/{s=1} !s" pyproject.toml >x && mv x pyproject.toml'
+    'rust|rustfmt.toml|rm rustfmt.toml'
+    'rust|clippy.toml|rm clippy.toml'
+    'rust|deny.toml|rm deny.toml'
+    'typescript|.oxfmtrc.json|rm .oxfmtrc.json'
+    'typescript|.oxlintrc.json|rm .oxlintrc.json'
+    'typescript|tsconfig.json|rm tsconfig.json'
+    'any|.shellcheckrc|rm .shellcheckrc'
+  )
+  for case in "${cases[@]}"; do
+    IFS='|' read -r l what remove <<<"${case}"
+    [[ "${l}" != any ]] || l=python
+    p="$(project "${l}")"
+    (cd "${p}" && bash -c "${remove}") || fail "${l}: '${remove}' failed"
+    run "${p}/scripts/check"
+    ((status != 0)) || fail "${l}: scripts/check passed without ${what}"
+    [[ "${output}" == *"${what}"* ]] || fail "${l}: no ${what} in: ${output}"
+  done
+}
+
+# bats test_tags=TMPL-006,network,slow
+@test "TMPL-006: scripts/check fails loudly when a pinned tool is missing from the project" {
+  local p
+  p="$(project python)"
+  (cd "${p}" && uv remove -q --dev ty) || fail "python: uv remove failed"
+  run "${p}/scripts/check"
+  ((status != 0)) || fail "python: scripts/check passed without ty"
+  [[ "${output}" == *"ty is not a dev dependency"* ]] || fail "python: ${output}"
+  p="$(project typescript)"
+  (cd "${p}" && pnpm remove --silent oxlint) || fail "typescript: pnpm remove failed"
+  run "${p}/scripts/check"
+  ((status != 0)) || fail "typescript: scripts/check passed without oxlint"
+  [[ "${output}" == *"oxlint is not in node_modules/.bin"* ]] || fail "typescript: ${output}"
+}
+
+# bats test_tags=TMPL-018,network,slow
+@test "TMPL-018: scripts/check fails on a finding of a rule that is off by default" {
+  local l p f code rule
+  for l in "${LANGUAGES[@]}"; do
+    p="$(project "${l}")"
+    f="${p}/$(code_file "${l}")"
+    # ruff T201 (off by default), clippy print_stdout (restriction, picked; a warning) and
+    # oxlint eqeqeq (pedantic, on through the categories).
+    case "${l}" in
+      python)
+        rule=T201
+        code=$'\n\ndef shout() -> None:\n    """Print."""\n    print("x")\n'
+        ;;
+      rust)
+        rule=print_stdout
+        code=$'\n/// Prints.\npub fn shout() {\n    println!("x");\n}\n'
+        ;;
+      typescript)
+        rule=eqeqeq
+        code=$'\n/**\n * Compares loosely.\n * @param a - A value.\n * @returns Whether a is one.\n */\n'
+        code+=$'export function isOne(a: number): boolean {\n  return a == 1;\n}\n'
+        ;;
+      *) fail "unknown language ${l}" ;;
+    esac
+    printf '%s' "${code}" >>"${f}"
+    run "${p}/scripts/check"
+    ((status != 0)) || fail "${l}: scripts/check passed with a ${rule} finding: ${output}"
+    [[ "${output}" == *"${rule}"* ]] || fail "${l}: ${rule} was not the finding: ${output}"
+  done
+}
+
+# bats test_tags=TMPL-018,network,slow
+@test "TMPL-018: scripts/check fails on unformatted code and leaves it as it is" {
+  local l p f before after name
+  for l in "${LANGUAGES[@]}"; do
+    p="$(project "${l}")"
+    f="${p}/$(code_file "${l}")"
+    sed -i 's/2 \* n/2*n/' "${f}"
+    before="$(sha256sum <"${f}")"
+    run "${p}/scripts/check"
+    after="$(sha256sum <"${f}")"
+    ((status != 0)) || fail "${l}: scripts/check passed unformatted code"
+    name="$(code_file "${l}")"
+    [[ "${before}" == "${after}" ]] || fail "${l}: scripts/check changed ${name}"
+  done
+}
+
+# bats test_tags=TMPL-002,TMPL-004,network,slow
+@test "TMPL-002: a mixed repository keeps its .claude/settings.json entries and passes its check" {
+  local p="${BATS_TEST_TMPDIR}/mixed" own l settings changed
+  own='{"type":"command","command":"echo own"}'
+  new_project python "${p}" || fail "creating the project failed"
+  (cd "${p}" && pnpm init >/dev/null) || fail "pnpm init failed"
+  mkdir -p "${p}/.claude"
+  jq -n --argjson own "${own}" \
+    '{permissions: {deny: ["Read(./secret)"]}, hooks: {Stop: [{hooks: [$own]}]}}' \
+    >"${p}/.claude/settings.json"
+  for l in python typescript; do
+    setup_project "${l}" "${p}" >/dev/null 2>&1 || fail "${l}: setup-project.sh failed"
+    (cd "${p}" && write_code "${l}") || return 1
+  done
+  jq -e --argjson own "${own}" '.permissions.deny == ["Read(./secret)"]
+    and any(.hooks.Stop[].hooks[]; . == $own)' "${p}/.claude/settings.json" >/dev/null \
+    || {
+      settings="$(cat "${p}/.claude/settings.json")"
+      fail "the project's own settings are gone: ${settings}"
+    }
+  for l in python typescript; do
+    jq -e -s '.[0].hooks as $have | .[1].hooks | to_entries
+      | all(.key as $k | .value | all(. as $x | $have[$k] | any(. == $x)))' \
+      "${p}/.claude/settings.json" "${TEMPLATES}/${l}/claude/settings.json" >/dev/null \
+      || fail "${l}: a hook entry of the template is missing"
+    [[ -d "${p}/scripts/${l}" ]] || fail "${l}: no scripts/${l}"
+  done
+  commit_all "${p}" setup >/dev/null || fail "committing the setup failed"
+  for l in python typescript; do
+    setup_project "${l}" "${p}" >/dev/null 2>&1 || fail "${l}: the second setup failed"
+  done
+  changed="$(git -C "${p}" status --porcelain)"
+  [[ -z "${changed}" ]] || fail "the second setup changed: ${changed}"
+  run "${p}/scripts/check"
+  ((status == 0)) || fail "scripts/check failed: ${output}"
+}

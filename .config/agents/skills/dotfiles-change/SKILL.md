@@ -70,7 +70,8 @@ housekeeping and goes through the full steps below with its own issue.
 1. Run `~/.config/dotfiles/check` (in a worktree: its own `.config/dotfiles/check`, which
    prints `live` for the checks only `$HOME` can run). Fix or report every `FAIL`. To
    re-check one Scope after a fix, `check <spec>` (e.g. `agents`) runs only that spec
-   file's `Check:` lines and `tests/<spec>.bats`.
+   file's `Check:` lines and `tests/<spec>.bats`. It leaves out the tests tagged `network`
+   or `slow` and says how many; `--network --slow` runs them too (REPO-010).
 2. Run the slow checks that apply:
    - `mise/config.toml` or `mise.lock` changed: `mise install`, then
      `mise lock -g -p linux-x64,linux-arm64` twice; the second run leaves `mise.lock`
@@ -78,9 +79,9 @@ housekeeping and goes through the full steps below with its own issue.
      newer mise or the change relies on a newer feature. Run
      `~/.config/dev-templates/common/check-pins.sh`. Upgrade with plain `mise up`, never
      `--bump`.
-   - `dev-templates/` changed: follow "Testing changes here" in
-     `~/.config/dev-templates/AGENTS.md` (setup in a throwaway project, then `scripts/check`
-     there; TMPL-002, TMPL-004).
+   - `dev-templates/` changed: `check --network --slow templates`, which sets up throwaway
+     projects with the real tools and runs their `scripts/check` (TMPL-002, TMPL-004, D-074);
+     see "Testing changes here" in `~/.config/dev-templates/AGENTS.md`.
    - `nvim/` plugin, LSP or treesitter changes: `:checkhealth`.
 3. User-facing usage changed: update the user manual, the help chapters
    `~/.config/dotfiles/doc/dot_01.txt` to `dot_07.txt`. The summary, the supported systems or

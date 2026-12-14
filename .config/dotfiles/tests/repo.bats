@@ -384,6 +384,37 @@ tombstones() {
 }
 
 # bats test_tags=REPO-010
+@test "REPO-010: check leaves out network and slow tests, counts them, and runs them on request" {
+  local w
+  w="$(check_worktree)"
+  {
+    printf 'load helpers\n\n'
+    printf '# bats test_tags=GIT-001\n@test "GIT-001: plain" {\n  true\n}\n\n'
+    printf '# bats test_tags=GIT-001,slow\n@test "GIT-001: slow" {\n  true\n}\n\n'
+    printf '# bats test_tags=GIT-001,network\n@test "GIT-001: network" {\n  true\n}\n\n'
+    printf '# bats test_tags=GIT-001,network,slow\n@test "GIT-001: both" {\n  false\n}\n'
+  } >"${w}/.config/dotfiles/tests/git.bats"
+  run "${w}/.config/dotfiles/check" git
+  echo "${output}"
+  [[ "${status}" -eq 0 ]]
+  [[ "${output}" == *"ok 1 GIT-001: plain"* && "${output}" != *"GIT-001: slow"* ]]
+  [[ "${output}" == *"left out 3 test(s) tagged network or slow"* ]]
+  run "${w}/.config/dotfiles/check" --slow git
+  echo "${output}"
+  [[ "${status}" -eq 0 ]]
+  [[ "${output}" == *"GIT-001: slow"* && "${output}" != *"GIT-001: network"* ]]
+  [[ "${output}" == *"left out 2 test(s)"* ]]
+  run "${w}/.config/dotfiles/check" --network git
+  echo "${output}"
+  [[ "${status}" -eq 0 ]]
+  [[ "${output}" == *"GIT-001: network"* && "${output}" != *"GIT-001: slow"* ]]
+  run "${w}/.config/dotfiles/check" --network --slow git
+  echo "${output}"
+  [[ "${status}" -eq 1 ]]
+  [[ "${output}" == *"not ok 4 GIT-001: both"* && "${output}" != *"left out"* ]]
+}
+
+# bats test_tags=REPO-010
 @test "REPO-010: check <spec> runs no other spec's tests" {
   local w
   w="$(check_worktree)"

@@ -120,7 +120,13 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 
 ## Testing changes here
 - `shellcheck --rcfile common/shellcheckrc` and `shfmt -i 2 -ci -bn -d` (Google Shell Style Guide) on `common/scripts/*`, `common/setup-lib.sh` and every language's `scripts/*`, `setup-project.sh`, `claude/hooks/*` (and `common/check-pins.sh`): both silent.
-- Run the changed language's `setup-project.sh` in a throwaway project (e.g. under `/tmp`), then `scripts/check` there must pass; rerun the setup to confirm it changes nothing. After changing `common/`, also test a mixed repo (two setups, one pre-existing `.claude/settings.json`).
+- `~/.config/dotfiles/check --network --slow templates` (in a worktree: its own
+  `.config/dotfiles/check`) sets up a throwaway project per language, and a mixed one with a
+  pre-existing `.claude/settings.json`, with the real uv, pnpm and Rust toolchain. It runs each
+  project's `scripts/check`, reruns the setup to confirm it changes nothing, and breaks the
+  project on purpose (a missing config or tool, a lint finding, unformatted code) to confirm the
+  check fails. The tests are the `network`/`slow` ones in `~/.config/dotfiles/tests/templates.bats`;
+  extend them when a change adds behavior they do not cover (D-074).
 
 ## Gotchas
 - TypeScript 7 loads no `@types/*` by default: list them in `compilerOptions.types`, e.g. `["node"]`.

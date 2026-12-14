@@ -42,14 +42,15 @@ Prefix: `REPO`
   `Withdrawn.`. (→ D-022, D-066)
 - **REPO-010** `~/.config/dotfiles/check` runs every `Check:` line and prints one line per
   finding, then runs the bats tests `.config/dotfiles/tests/*.bats` (REPO-042) with bats' own
-  output, and exits 1 if a `Check:` line or a test fails. Given a spec file name (`agents` or
-  `agents.md`), it runs only that file's `Check:` lines and `tests/agents.bats`, if there is
-  one. It exits 2 on an unknown spec name, or when the spec folder or a tool it needs, bats
+  output, and exits 1 if a `Check:` line or a test fails. It leaves out the tests tagged
+  `network` or `slow` and prints how many it left out; `--network` and `--slow` run those
+  too. Given a spec file name (`agents` or `agents.md`), it runs only that file's `Check:`
+  lines and `tests/agents.bats`, if there is one. It exits 2 on an unknown spec name, or when the spec folder or a tool it needs, bats
   included, is missing. It checks the checkout it lies in, two folders above its own (its
   root): `$HOME` with the bare repo, or a worktree or clone with that checkout's own git dir.
   Outside `$HOME` it runs no `Check (live):` line and prints `live` for each, and the live tests
   skip themselves (REPO-043); it exits 3 when nothing failed but a live line or a live test was
-  not run. (→ D-012, D-021, D-072)
+  not run. (→ D-012, D-021, D-072, D-074)
 - **REPO-012** The bare repo's own config sets `core.hooksPath` to `~/.config/dotfiles/hooks`;
   `~/.config/git/config` does not set it, so project repos keep their own hooks.
 - **REPO-013** After every pull, merge or rebase (not amend) the hooks run `mise install` in
@@ -236,10 +237,12 @@ Prefix: `REPO`
   test file loads with `load helpers`. Every test carries a `# bats test_tags=` line with at
   least one rule ID, and every rule ID among its tags names a rule of the spec file its test
   file is named after. A test's name starts with `<RULE-ID>: `, naming one of its rule-ID tags.
+  A test that needs the network also carries the tag `network`; one that takes more than a few
+  seconds also carries the tag `slow`.
   The tests use no bats library (bats-support, bats-assert, bats-file). A test reads tracked
   files by their path from the root, so a worktree tests its own branch. A test that reads
   anything outside the checkout (`$HOME`, global git config, the bare repo) calls `require_live`
-  first. A rule whose check needs both gets one test of each kind. (→ D-072)
+  first. A rule whose check needs both gets one test of each kind. (→ D-072, D-074)
 - **REPO-043** `tests/helpers.bash` starts every test in the checkout's root, the folder three
   above it, and gives it `$DOTFILES_ROOT`, the root's git command `$DOTFILES_GIT` (REPO-010's,
   or the same derived from the root when bats runs without `check`), `require_live`, which
