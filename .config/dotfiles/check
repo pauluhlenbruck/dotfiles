@@ -52,7 +52,7 @@ while (($# > 0)); do
   shift
 done
 
-[[ -x /usr/bin/git ]] || die "/usr/bin/git is missing"
+command -v git >/dev/null || die "git is missing"
 command -v bats >/dev/null || die "bats is missing (mise install)"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 home="$(cd "${HOME}" && pwd -P)"
@@ -60,7 +60,7 @@ if [[ "${root}" == "${home}" ]]; then
   root="${HOME}"
   [[ -d "${HOME}/.dotfiles" ]] || die "${HOME}/.dotfiles is missing"
 else
-  /usr/bin/git -C "${root}" rev-parse --absolute-git-dir >/dev/null 2>&1 \
+  command git -C "${root}" rev-parse --absolute-git-dir >/dev/null 2>&1 \
     || die "${root} is not a git checkout"
 fi
 readonly root
@@ -109,9 +109,9 @@ left_out=$((all - kept))
 
 # The root's git command, for the worktrees of the run.
 if [[ "${root}" == "${HOME}" ]]; then
-  git=(/usr/bin/git --git-dir="${HOME}/.dotfiles" --work-tree="${HOME}")
+  git=(command git --git-dir="${HOME}/.dotfiles" --work-tree="${HOME}")
 else
-  git=(/usr/bin/git -C "${root}")
+  git=(command git -C "${root}")
 fi
 readonly git
 

@@ -13,9 +13,9 @@ Prefix: `SHELL`
   (→ D-056)
 - **SHELL-004** Interactive shells load `~/.config/bash/aliases.bash`, then
   `~/.config/bash/prompt.bash`, then `~/.bashrc.local` last if it exists.
-- **SHELL-005** The `dotfiles` function runs `/usr/bin/git --git-dir=$HOME/.dotfiles
-  --work-tree=$HOME` with its arguments, except for `help` (SHELL-012), and completes like
-  `git`.
+- **SHELL-005** The `dotfiles` function runs `git --git-dir=$HOME/.dotfiles --work-tree=$HOME`
+  with its arguments, except for `help` (SHELL-012), and completes like `git`. It runs the `git`
+  on `PATH`, not a shell function or alias of that name.
 - **SHELL-006** Interactive shells append each command, except repeats and commands starting
   with a space, to `~/.bash_history` as soon as it finishes, with a timestamp.
 - **SHELL-007** A `TERM` without a terminfo entry falls back to `screen-256color` (for `tmux*`

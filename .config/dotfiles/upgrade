@@ -29,7 +29,7 @@ case "${cmd}" in
 esac
 readonly cmd
 
-[[ -x /usr/bin/git ]] || die "/usr/bin/git is missing"
+command -v git >/dev/null || die "git is missing"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 home="$(cd "${HOME}" && pwd -P)"
 if [[ "${root}" == "${home}" ]]; then
@@ -41,14 +41,14 @@ if [[ "${root}" == "${home}" ]]; then
 else
   [[ "${cmd}" == actions ]] \
     || die "tools changes the live mise: run ${HOME}/.config/dotfiles/upgrade tools (REPO-022)"
-  git_dir="$(/usr/bin/git -C "${root}" rev-parse --absolute-git-dir 2>/dev/null)" \
+  git_dir="$(command git -C "${root}" rev-parse --absolute-git-dir 2>/dev/null)" \
     || die "${root} is not a git checkout"
 fi
 readonly root home git_dir
 cd "${root}"
 
 dgit() {
-  /usr/bin/git --git-dir="${git_dir}" --work-tree="${root}" "$@"
+  command git --git-dir="${git_dir}" --work-tree="${root}" "$@"
 }
 
 need() {

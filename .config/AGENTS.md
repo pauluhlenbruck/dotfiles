@@ -6,7 +6,7 @@
 ## Dotfiles
 
 ### Git
-- The dotfiles are a bare git repo at `~/.dotfiles` with `$HOME` as work tree; `~/.config` itself is not a git repository. Use the `dotfiles` function (`~/.config/bash/aliases.bash`) for git on them; in non-interactive shells it is undefined, so use `/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME`.
+- The dotfiles are a bare git repo at `~/.dotfiles` with `$HOME` as work tree; `~/.config` itself is not a git repository. Use the `dotfiles` function (`~/.config/bash/aliases.bash`) for git on them; in non-interactive shells it is undefined, so use `git --git-dir=$HOME/.dotfiles --work-tree=$HOME`.
 - Never `dotfiles add -A`, `add .` or `commit -a`: they sweep in all of `$HOME`. Stage explicit paths only.
 - Only tracked files (`dotfiles ls-files`) are in scope.
 

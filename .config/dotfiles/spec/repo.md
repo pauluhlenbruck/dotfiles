@@ -10,9 +10,9 @@ Prefix: `REPO`
   `core.excludesFile` to `~/.config/dotfiles/gitignore`, an allowlist that ignores everything
   under `$HOME` except what it opens; `status` shows untracked files in what it opens
   (`status.showUntrackedFiles` is unset or `normal`). (→ D-015)
-- **REPO-003** Every tracked file works on any Linux or Unix machine. Files true of one machine
-  only (desktop and OS configs such as Omarchy, Hyprland, GTK, systemd units) are not tracked.
-  (→ D-001)
+- **REPO-003** Every tracked file works on every machine of a supported system (REPO-039). It
+  finds `git` on `PATH`, never at a fixed path. Files true of one machine only (desktop and OS
+  configs such as Omarchy, Hyprland, GTK, systemd units) are not tracked. (→ D-001)
 - **REPO-004** Machine-specific values live in untracked `*.local` files that load after the
   tracked file they extend: `~/.bashrc.local`, `~/.config/git/config.local`,
   `~/.config/claude/AGENTS.local.md`. Tracked files are identical on every machine; other
