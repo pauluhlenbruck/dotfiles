@@ -15,12 +15,12 @@ Prefix: `MUX`
 - **MUX-006** herdr uses tmux's default bindings (prefix `C-b`) wherever tmux has an equivalent,
   and new panes and tabs open in the current directory. No herdr action without a tmux
   equivalent takes a key that tmux's defaults bind, so tmux's keys never do something else in
-  herdr.
+  herdr. (→ D-070)
   Check: `test -f .config/herdr/config.toml && out=$(HERDR_CONFIG_PATH=.config/herdr/config.toml herdr config check) && test "$out" = "config: ok"`
   Check: `for b in 'new_tab = "prefix+c"' 'next_tab = "prefix+n"' 'previous_tab = "prefix+p"' 'switch_tab = "prefix+1..9"' 'rename_tab = "prefix+comma"' 'close_tab = "prefix+ampersand"' 'close_pane = "prefix+x"' 'zoom = "prefix+z"' 'split_vertical = "prefix+%"' 'split_horizontal = "prefix+\""' 'last_pane = "prefix+;"' 'cycle_pane_next = "prefix+o"' 'copy_mode = "prefix+["' 'help = "prefix+?"' 'detach = "prefix+d"' 'workspace_picker = "prefix+w"' 'rename_workspace = "prefix+$"' 'previous_workspace = "prefix+("' 'next_workspace = "prefix+)"' 'new_cwd = "follow"'; do grep -qF "$b" .config/herdr/config.toml || { echo "missing: $b"; exit 1; }; done`
   Check: `! grep -qE '^open_notification_target = "prefix\+o"' .config/herdr/config.toml`
 - **MUX-007** tmux numbers windows from 1 and renumbers them without gaps when one closes, so
-  `prefix+1..9` selects the same window in tmux as the same tab in herdr.
+  `prefix+1..9` selects the same window in tmux as the same tab in herdr. (→ D-070)
   Check: `out=$(tmux -L "check-$$" -f /dev/null start-server \; source-file .config/tmux/tmux.conf \; show -gv base-index \; show -gv renumber-windows \; kill-server 2>&1) && test "$out" = "$(printf '1\non')"`
 - **MUX-008** Closing the last window of a tmux session switches the client to another session
   instead of detaching it.
