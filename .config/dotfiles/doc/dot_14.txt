@@ -15,8 +15,11 @@ file per spec file in `.config/dotfiles/tests/` (`repo.bats` for `repo.md`).
 `# bats test_tags=REPO-010` line above it and at the start of its name, so a
 red line says which rule broke. `tests/helpers.bash` gives every test the
 checkout's root, its git command, a temporary worktree and `require_live`,
-which skips a test outside `$HOME`; `check` counts such a skip as `live`. To
-run one file alone, `bats .config/dotfiles/tests/repo.bats`.
+which skips a test outside `$HOME`; `check` counts such a skip as `live`. A
+rule that lives both in a tracked file and on the machine gets two tests: one
+reads the checkout's file and runs everywhere, a live one asks the machine
+(`git.bats` has both for GIT-002). To run one file alone,
+`bats .config/dotfiles/tests/repo.bats`.
 
 To try a branch before it is merged, run `.config/dotfiles/try nvim` (or
 `tmux`, `herdr`, `bash`) in its worktree, with any arguments for the tool

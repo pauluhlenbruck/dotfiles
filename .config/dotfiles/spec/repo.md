@@ -270,11 +270,15 @@ Prefix: `REPO`
   test file loads with `load helpers`. Every test carries a `# bats test_tags=` line with at
   least one rule ID, and every rule ID among its tags names a rule of the spec file its test
   file is named after. A test's name starts with `<RULE-ID>: `, naming one of its rule-ID tags.
-  The tests use no bats library (bats-support, bats-assert, bats-file). (→ D-072)
+  The tests use no bats library (bats-support, bats-assert, bats-file). A test reads tracked
+  files by their path from the root, so a worktree tests its own branch. A test that reads
+  anything outside the checkout (`$HOME`, global git config, the bare repo) calls `require_live`
+  first. A rule whose check needs both gets one test of each kind. (→ D-072)
 - **REPO-043** `tests/helpers.bash` starts every test in the checkout's root, the folder three
   above it, and gives it `$DOTFILES_ROOT`, the root's git command `$DOTFILES_GIT` (REPO-010's,
   or the same derived from the root when bats runs without `check`), `require_live`, which
   skips the test with the reason `live` unless the root is `$HOME`, and `temp_worktree`, which
   adds a detached worktree of `HEAD` under `$BATS_TEST_TMPDIR` and prints its path. The
   helpers' `teardown` removes every worktree `temp_worktree` added, also when the test failed
-  or bats was interrupted. (→ D-072)
+  or bats was interrupted. The helpers require bats 1.5.0 (`bats_require_minimum_version`), so
+  tests use `run !` and `run -N` without a warning. (→ D-072)
