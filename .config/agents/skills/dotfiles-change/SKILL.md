@@ -94,10 +94,11 @@ housekeeping and goes through the full steps below with its own issue.
      see "Testing changes here" in `~/.config/dev-templates/AGENTS.md`.
    - `nvim/` plugin, LSP or treesitter changes: `:checkhealth`.
 3. User-facing usage changed: update the user manual, the help chapters
-   `~/.config/dotfiles/doc/dot_01.txt` to `dot_07.txt`. The summary, the supported systems or
-   the install command changed: update `~/.github/README.md` too. The maintenance workflow
-   changed (issues, lanes, worktrees, pull requests, upgrade steps, skills): update the
-   maintenance guide, the help chapters `doc/dot_10.txt` onwards (REPO-036).
+   `~/.config/dotfiles/doc/dot_0N.txt`. The summary, the supported systems or the install
+   command changed: update `~/.github/README.md`, their only home. A step the owner takes by
+   hand changed (merging, deploying, worktrees, upgrades): update the maintenance guide,
+   `doc/dot_1N.txt`. A changed rule needs no doc change when the docs only link it: they say
+   what to do and link the rule, never restate it (REPO-007, REPO-036).
 
 ## 3. Committing
 

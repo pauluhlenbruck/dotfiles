@@ -4,29 +4,20 @@
 
 Issues                                                       *dotfiles-issues*
 
-Every change belongs to an issue in the Linear team `DEV`, labeled
-`dotfiles`, and work still to do lives there too, not in a file.
+Every change, and all work still to do, is an issue in the Linear team `DEV`,
+labeled `dotfiles` (|REPO-019|). Every commit names its issue (|REPO-020|);
+the `commit-msg` hook rejects one that does not. Small changes go to the
+standing `Housekeeping` issue, straight to `main` (|REPO-040|): close it when
+you like and open the next. Linear, not you or an agent, closes the other
+issues (|AGENT-010|), and an agent that finishes one leaves an outcome comment
+on it (|AGENT-011|).
 
-- Every commit names its issue in a line `Closes DEV-N` or `Part of DEV-N`;
-  the `commit-msg` hook in `hooks/` rejects it otherwise.
-  `dotfiles commit --no-verify` skips that for a quick manual fix; agents
-  never use it. It also skips the `pre-commit` hook, which runs gitleaks on
-  the staged changes and rejects a commit that holds a secret; `check` still
-  scans the whole history for secrets, locally and in CI.
-- Agents never close an issue: Linear does, when its `Closes DEV-N` commit is
-  pushed to `main` or its pull request merges. Pushing an issue's branch or
-  opening a draft pull request sets it In Progress. When an agent finishes an
-  issue, it leaves a `## Outcome` comment on it saying what was done.
-- Small changes share one standing issue, `Housekeeping`: an alias, a typo,
-  a setting no spec rule names. They change neither the spec nor the
-  decisions, add no file, and leave the install script and the GitHub
-  workflows alone. Each is committed straight to `main` in `$HOME` with
-  `Part of DEV-N` once `check` passes, with no new issue, pull request or
-  outcome comment. You close that issue when you like and open the next.
-- In Claude Code, the `dotfiles-issue` skill finds or proposes the issue for
-  a change, the `dotfiles-change` skill walks through a change up to the
-  commit, and the `dotfiles-drift` skill adds a rule-by-rule report of where
-  the files and the spec disagree.
+`dotfiles commit --no-verify` skips the hooks for a quick manual fix; agents
+never use it (|REPO-037|). `check` still scans the whole history for secrets.
+
+In Claude Code, the `dotfiles-issue` skill finds or proposes the issue for a
+change, `dotfiles-change` walks through a change up to the commit, and
+`dotfiles-drift` reports where the files and the spec disagree.
 
 Next: |dot_11.txt|  Contents: |dotfiles|
 

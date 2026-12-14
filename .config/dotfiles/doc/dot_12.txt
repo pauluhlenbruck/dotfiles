@@ -4,17 +4,16 @@
 
 Pull requests                                         *dotfiles-pull-requests*
 
-GitHub Actions runs `check` on every pull request and every push to `main`;
-the job summary names the live-only checks it could not run. Its job
-`templates` runs the slow template tests when the change touches the
-templates or their tools, and passes at once otherwise. It also pipes
-the branch's install script to `sh` on clean Ubuntu and Arch containers.
+GitHub Actions checks every pull request: `check`, the template tests when the
+change can break a template, and the install script on clean Ubuntu and Arch
+containers (|REPO-029|, |REPO-045|, |REPO-035|). The job summary names the
+live-only tests it could not run.
 
 GitHub merges a pull request only when those jobs passed on a branch up to
-date with `main`: after another merge, click "Update branch" and wait for
-them again; if one fails, ask the issue's session to fix it. You review and
-merge it (squash); as admin you can still push to `main`. Then deploy from
-`$HOME`: >sh
+date with `main` (|REPO-030|): after another merge, click "Update branch" and
+wait for them again; if one fails, ask the issue's session to fix it. You
+review and merge it (squash); as admin you can still push to `main`. Then
+deploy from `$HOME`: >sh
     dotfiles pull --ff-only
     ~/.config/dotfiles/check
     ~/.config/dotfiles/worktree finish DEV-N

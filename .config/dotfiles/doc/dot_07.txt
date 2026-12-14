@@ -84,7 +84,6 @@ Known limitations                                  *dotfiles-limitations*
   pin first (see |dotfiles-python-rust|). Rust CLIs come from mise as prebuilt
   binaries rather than `cargo install`.
 - `claude doctor` reports Claude Code as a non-native install.
-- The install script supports only Debian, Ubuntu and Arch-based systems.
 - On FreeBSD and musl-based distros, some mise tools may lack prebuilt
   binaries.
 

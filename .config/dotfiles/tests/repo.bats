@@ -911,30 +911,38 @@ signal_check() {
 }
 
 # bats test_tags=REPO-036
-@test "REPO-036: the README is short and links the table of contents and dot_03.txt" {
-  local -r readme=.github/README.md
+@test "REPO-036: the README is short and links the contents and the steps after installing" {
+  local -r readme=.github/README.md doc=.config/dotfiles/doc
+  local chapter
   run -0 wc -l "${readme}"
   ((${output%% *} <= 60))
   run -0 grep -cF '](../.config/dotfiles/doc/dotfiles.txt)' "${readme}"
-  run -0 grep -cF '](../.config/dotfiles/doc/dot_03.txt)' "${readme}"
+  chapter="$(grep -lF '*dotfiles-after-installing*' "${doc}"/dot_*.txt)"
+  run -0 grep -cF "](../${chapter})" "${readme}"
 }
 
 # bats test_tags=REPO-036
-@test "REPO-036: the manual and the maintenance guide are help chapters linked from dotfiles.txt" {
+@test "REPO-036: every help chapter is linked from dotfiles.txt" {
   local -r doc=.config/dotfiles/doc
   local f bad=0
-  [[ ! -e .config/dotfiles/manual.md ]]
-  [[ ! -e .config/dotfiles/maintaining.md ]]
-  [[ -f "${doc}/dot_10.txt" ]]
-  run -0 grep -cF '*dotfiles-after-installing*' "${doc}/dot_03.txt"
-  for f in "${doc}"/dot_0[1-7].txt "${doc}"/dot_1[0-9].txt; do
-    [[ -f "${f}" ]] || continue
+  [[ -f "${doc}/dot_01.txt" && -f "${doc}/dot_10.txt" ]]
+  for f in "${doc}"/dot_*.txt; do
     grep -qF "|${f##*/}|" "${doc}/dotfiles.txt" || {
       echo "${f}: not linked from dotfiles.txt"
       bad=1
     }
   done
   ((! bad))
+}
+
+# bats test_tags=REPO-036
+@test "REPO-036: the user manual names nothing of the owner's workflow" {
+  run -1 grep -nwiE 'DEV-[0-9N]+|Linear|lanes?|worktrees?' .config/dotfiles/doc/dot_0[0-9].txt
+}
+
+# bats test_tags=REPO-036
+@test "REPO-036: only the README gives the owner's install command" {
+  run -1 grep -nF 'githubusercontent.com/pauluhlenbruck/' .config/dotfiles/doc/*.txt
 }
 
 # bats test_tags=REPO-036

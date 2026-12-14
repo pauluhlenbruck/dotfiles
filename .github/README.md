@@ -35,17 +35,12 @@ identity, start a new shell and check the setup.
 
 ## Documentation
 
-- [`.config/dotfiles/doc/dotfiles.txt`](../.config/dotfiles/doc/dotfiles.txt): the user
-  manual, as Neovim help (`:help dotfiles`). The approach, what the install script does,
-  forking, day to day, upgrading, adapting the dotfiles, and known limitations. Its second
-  part is how the owner maintains the dotfiles: issues, branches, pull requests, upgrades and
-  agent skills.
+- [`.config/dotfiles/doc/dotfiles.txt`](../.config/dotfiles/doc/dotfiles.txt): the manual,
+  as Neovim help (`:help dotfiles`): using the dotfiles, then how the owner maintains them.
 - [`.config/dotfiles/spec/README.md`](../.config/dotfiles/spec/README.md): what the dotfiles
   must be. Numbered rules per component, with the index of spec files and their scopes.
 - [`.config/dotfiles/decisions.md`](../.config/dotfiles/decisions.md): why, for choices that
   are not obvious.
-- [`.config/dotfiles/doc/dot_07.txt`](../.config/dotfiles/doc/dot_07.txt): how it fits
-  together, as diagrams.
 - [`.config/agents/AGENTS.md`](../.config/agents/AGENTS.md): global rules for coding agents.
 - [`.config/dev-templates/AGENTS.md`](../.config/dev-templates/AGENTS.md): Python, Rust and
   TypeScript tooling, templates and hooks.

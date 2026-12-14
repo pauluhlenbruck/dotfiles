@@ -30,11 +30,13 @@ the |dotfiles-maintaining| guide.
 ==============================================================================
 Maintenance guide                                       *dotfiles-maintaining*
 
-How the owner changes these dotfiles: issues, commits, branches, upgrades.
-Using them is in the |dotfiles-user-manual|, and `~/.github/README.md` is the
-front page; the rules are in `~/.config/dotfiles/spec/README.md`, the reasons
-in `~/.config/dotfiles/decisions.md`. In a fork, keep what fits your own way
-of working and drop the rest (see |dotfiles-in-a-fork|).
+How the owner changes these dotfiles: issues, commits, branches, upgrades. It
+gives the steps you take by hand and links the spec rules behind them instead
+of repeating them. Using them is in the |dotfiles-user-manual|, and
+`~/.github/README.md` is the front page; the rules are in
+`~/.config/dotfiles/spec/README.md`, the reasons in
+`~/.config/dotfiles/decisions.md`. In a fork, keep what fits your own way of
+working and drop the rest (see |dotfiles-in-a-fork|).
 
 |dot_10.txt|	Issues
 |dot_11.txt|	Lanes

@@ -4,21 +4,18 @@
 
 Installation                                        *dotfiles-installation*
 
-You need Ubuntu, Debian, Arch or Omarchy, `curl`, and a user that may use
-`sudo`.
+Install with the command in the README (`~/.github/README.md`), which also
+lists the supported systems. You need one of them, `curl`, and a user that
+may use `sudo`.
 
-On a new or existing machine, as your own user: >sh
-
-	u=https://raw.githubusercontent.com/pauluhlenbruck/dotfiles
-	curl -fsSL "$u/main/.config/dotfiles/install" | sh
-<
-It installs the system packages the tools need, clones the repository bare
-into `~/.dotfiles`, checks it out, and installs mise and every tool at its
-locked version. Files the checkout would replace (on a fresh Ubuntu at least
-`.bashrc`; on Omarchy also `.bash_profile` and `~/.config/mise/config.toml`),
-and `~/.gitconfig` (git would read it before `~/.config/git/config`), move
-into `~/.dotfiles-backup/<timestamp>/`, and it lists them: check them for
-anything worth keeping. Running it again changes nothing.
+The install script installs the system packages the tools need, clones the
+repository bare into `~/.dotfiles`, checks it out, and installs mise and every
+tool at its locked version. Files the checkout would replace (on a fresh
+Ubuntu at least `.bashrc`; on Omarchy also `.bash_profile` and
+`~/.config/mise/config.toml`), and `~/.gitconfig` (git would read it before
+`~/.config/git/config`), move into `~/.dotfiles-backup/<timestamp>/`, and it
+lists them: check them for anything worth keeping. Running it again changes
+nothing.
 
 Don't pipe it to `sudo sh`: that would set up root instead of you, so the
 script stops and asks for the command without `sudo` (it calls `sudo` itself

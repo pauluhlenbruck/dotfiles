@@ -12,7 +12,7 @@
 
 ### Sources of truth
 - Tracked files: what is. `~/.config/dotfiles/spec/`: what should be (numbered rules; `spec/README.md` has the format and the index). `~/.config/dotfiles/decisions.md`: why; read it only when a rule links `(→ D-NNN)` or when asked why.
-- `~/.github/README.md` and `~/.config/dotfiles/doc/` (`:help dotfiles`; `dot_10.txt` onwards is the maintenance guide): how to use and maintain, for people. Never copy spec rules into them.
+- `~/.github/README.md` and `~/.config/dotfiles/doc/` (`:help dotfiles`; `dot_10.txt` onwards is the maintenance guide): how to use and maintain, for people. Each fact has one home: never copy spec rules into them, link the rule instead (REPO-007).
 - Linear, team `DEV`, label `dotfiles`: what is still to do. Never in a tracked file.
 
 ### Rules

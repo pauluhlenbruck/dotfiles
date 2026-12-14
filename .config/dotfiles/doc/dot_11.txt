@@ -4,25 +4,11 @@
 
 Lanes                                                         *dotfiles-lanes*
 
-An issue's lane label decides where it is done.
-
-- `live`: committed to `main` in `$HOME`, one at a time. This is for what
-  only `$HOME` can read (hooks, the allowlist, agent and Claude Code config,
-  mise) and for settings in Linear or GitHub.
-- `worktree`: everything else, done on its own branch in `~/wt/dev-N`.
-  When you ask its session to commit, it rebases the branch on `origin/main`,
-  runs `check`, pushes the branch and opens a pull request. To skip the
-  worktree, ask Claude in `$HOME` to work the issue live: it is then
-  committed to `main` like a `live` issue, one at a time with other live
-  work, and CI checks it only once it is on `main`.
-
-A `worktree` issue whose change might not work the same on every supported
-system (the install script, distro-specific commands or paths) also has the
-label `ci`. It always goes through a pull request, so CI checks it before
-it reaches `main`; Claude refuses to work it live.
-
-The `Housekeeping` issue (|dotfiles-issues|) is `live`, even when its small
-changes touch files of the `worktree` lane.
+An issue's lane label decides where it is done (|REPO-019|, |REPO-023|). A
+`live` issue is committed to `main` in `$HOME`, one at a time. A `worktree`
+issue gets its own branch in `~/wt/dev-N` and a pull request; to skip the
+worktree, ask Claude in `$HOME` to work it live. Claude refuses that for an
+issue labeled `ci`, whose change might differ between systems (|REPO-046|).
 
 Next: |dot_12.txt|  Contents: |dotfiles|
 

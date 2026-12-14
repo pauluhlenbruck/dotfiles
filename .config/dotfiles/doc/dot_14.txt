@@ -6,30 +6,11 @@ Checking a branch                                  *dotfiles-check-branch*
 
 In a worktree or a clone, run that checkout's own `.config/dotfiles/check`:
 it checks the checkout's files and skips, as `live`, the tests only `$HOME`
-can answer. A skip still exits 0.
-
-The checks are bats tests, one file per spec file in `.config/dotfiles/tests/`
-(`repo.bats` for `repo.md`); `check repo` runs only `repo.bats`. A test names
-its rule twice: in a `# bats test_tags=REPO-010` line above it and at the
-start of its name, so a red line says which rule broke. `tests/helpers.bash`
-gives every test the checkout's root, its git command, a temporary worktree
-and `require_live`, which skips a test outside `$HOME`. A rule that lives both
-in a tracked file and on the machine gets two tests: one reads the
-checkout's file and runs everywhere, a live one asks the machine (`git.bats`
-has both for GIT-002). A dotfile that a program reads from `$HOME` can still
-be tested everywhere: `shell.bats` starts bash with `HOME` set to a temporary
-folder whose dotfiles link to the checkout's. To run one file alone,
-`bats .config/dotfiles/tests/repo.bats`. A new or changed rule gets a test.
-
-A test that needs the network carries the tag `network`, one that takes more
-than a few seconds the tag `slow`. `check` leaves them out and says how many;
-`check --network --slow` runs them too. The template tests in
-`templates.bats` are both: they set up throwaway projects with the real uv,
-pnpm and Rust toolchain, so run `check --network --slow templates` after
-changing `dev-templates/`. CI runs them in the job `templates` when a pull
-request changes the templates, `.config/mise/` or the template tests;
-otherwise that job passes at once. `check --exclude REPO-030` leaves out one
-rule's tests; the fresh-install job uses it for the rules it cannot pass.
+can answer. A skip still exits 0. `check repo` runs only the tests of
+`spec/repo.md`. `check` leaves out the tests tagged `network` or `slow` and
+says how many; `check --network --slow` runs them too. After changing
+`dev-templates/`, run `check --network --slow templates`. How the tests are
+written: |REPO-042|, |REPO-043|.
 
 To try a branch before it is merged, run `.config/dotfiles/try nvim` (or
 `tmux`, `herdr`, `bash`) in its worktree, with any arguments for the tool

@@ -28,13 +28,12 @@ Prefix: `REPO`
   Other tracked Markdown is agent input: `AGENTS.md` files, `CLAUDE.md` files that only import
   them, and skill `SKILL.md` files. (→ D-011, D-062)
 - **REPO-007** Rules live in `~/.config/dotfiles/spec/`, reasons in
-  `~/.config/dotfiles/decisions.md`, usage in the user manual, Neovim help in
-  `~/.config/dotfiles/doc/` (REPO-038), with `~/.github/README.md` as the front page
-  (REPO-036), the maintenance workflow in the maintenance guide, the same help's chapters
-  `doc/dot_10.txt` onwards, the diagrams as plain text in the manual (REPO-015), open work in
-  Linear (REPO-019). The README, the manual and the maintenance guide describe in plain words
-  and do not restate spec rules. Where a diagram and the spec disagree, the spec holds.
-  (→ D-007, D-011, D-014, D-017, D-061, D-062)
+  `~/.config/dotfiles/decisions.md`, open work in Linear (REPO-019), and what people read in
+  `~/.github/README.md` and the Neovim help `~/.config/dotfiles/doc/` (REPO-036, REPO-038), the
+  diagrams as plain text in the help (REPO-015). Each fact has one home. The README and the
+  help say in plain words what to do and link a spec rule where its conditions matter; they do
+  not restate rules, and neither repeats what the other holds. Where a diagram and the spec
+  disagree, the spec holds. (→ D-007, D-011, D-014, D-017, D-061, D-062)
 - **REPO-008** Every tracked file falls in exactly one spec Scope; every Scope glob matches at
   least one tracked file.
 - **REPO-009** Rule IDs are unique across the spec and use their file's Prefix; decision IDs
@@ -195,21 +194,16 @@ Prefix: `REPO`
   Each job of its matrix is a required status check of REPO-030.
   (→ D-051, D-055, D-056, D-060, D-065)
 - **REPO-036** `~/.github/README.md` is the repository's front page, written for the owner, in
-  at most 60 lines: a short summary of the dotfiles, the supported systems (for each, whether
-  the install script supports it, CI tests it and it is in daily use), the install command,
-  which runs without editing, a link to the help chapter `doc/dot_03.txt` on the steps after
-  installing, and links to the other documents. The user manual is the Neovim help chapters
-  `~/.config/dotfiles/doc/dot_01.txt` to `dot_07.txt`, each linked from the table of contents
-  `doc/dotfiles.txt`: the approach behind the dotfiles, what the install script does, a short
-  note on forking for someone who wants to use them for their own config, the steps after
-  installing (tag `dotfiles-after-installing`), everyday use, upgrading, adapting them, how
-  they fit together, and known limitations. `~/.config/dotfiles/manual.md` does not exist. How
-  the owner maintains them (issues, lanes, worktrees, pull requests, the `commit-msg` hook,
-  agent skills) is in the maintenance guide, the help chapters `doc/dot_10.txt` onwards, one
-  per section, each linked from the second part of `doc/dotfiles.txt`;
-  `~/.config/dotfiles/maintaining.md` does not exist. The README links `doc/dotfiles.txt` and
-  `doc/dot_03.txt`; every relative link in the README, `.txt` targets included, names a path
-  in the checkout.
+  at most 60 lines: what the dotfiles are, the supported systems, the install command, which
+  runs without editing, and links to the help, the spec and the decisions. Only the README
+  gives the owner's install command and the table of supported systems. The help has two
+  parts, each a set of chapters linked from the table of contents `doc/dotfiles.txt`: the user
+  manual, `doc/dot_0N.txt`, how anyone who installed the dotfiles uses, upgrades and adapts
+  them, with no word of the owner's workflow (`DEV-`, Linear, lanes, worktrees); and the
+  maintenance guide, `doc/dot_1N.txt`, the steps the owner takes by hand, linking the spec rules
+  and agent skills that govern them. The README links `doc/dotfiles.txt` and the chapter with
+  the tag `dotfiles-after-installing`; every relative link in the README, `.txt` targets
+  included, names a path in the checkout. Which chapter holds what is not a rule.
   (→ D-061, D-062)
 - **REPO-037** The `pre-commit` hook in `~/.config/dotfiles/hooks/` runs gitleaks on the staged
   changes with redacted output and rejects the commit when it finds a secret. A missing

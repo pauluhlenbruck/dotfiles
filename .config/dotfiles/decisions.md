@@ -932,28 +932,35 @@ with the digest GitHub lists for it. The checked-out copy runs the package check
 time.
 Affects: REPO-034, REPO-035
 
-## D-061 · 2026-12-13 · The README is a front page; usage and maintenance are manuals
+## D-061 · 2026-12-13 · The README is a front page; the help says each thing once
 `~/.github/README.md` holds a short summary, the supported systems, the install command and
-links to the other documents, in at most 60 lines. Its reader is the owner, installing on a new
-or existing machine, so the install command runs as it is (the install script defaults to the
-owner's repository); someone who wants the dotfiles for their own config gets a short note on
-forking. Everything else about using the dotfiles (the approach, what the install script does,
-the steps after installing, everyday use, upgrading, adapting them, how they fit together,
-known limitations) is in the user manual. How the owner maintains them (Linear issues, lanes,
-worktrees, pull requests, the `commit-msg` hook, agent skills, the upgrade steps) is in the
-maintenance guide, which the user manual's words (`DEV-`, lanes, worktrees, Linear) stay out
-of. Both are under `~/.config/dotfiles/`, in the form D-062 gives them.
-Why: a visitor should learn at a glance what the repo is and whether it runs on their system,
-without scrolling through install details, upgrading, adapting or the owner's workflow. The
-workflow is not part of using the dotfiles: a fork brings its own tracker and review. The line
-cap and the check on the workflow's words keep both from creeping back into the front page and
-the manual, and a link check catches links a later move breaks.
-Rejected: the manual in `.github/` (REPO-006 keeps documentation other than the README under
+links to the other documents, in at most 60 lines, and it is the only place for the install
+command and the supported systems. Its reader is the owner, installing on a new or existing
+machine, so the install command runs as it is (the install script defaults to the owner's
+repository). Everything else about using the dotfiles is in the user manual, which the owner's
+workflow (`DEV-`, Linear, lanes, worktrees) stays out of. The maintenance guide holds only the
+steps the owner takes by hand (merging and deploying, worktrees, upgrades, forking); for the
+conditions behind them (commit lines, lanes, the Housekeeping issue, how tests are written) it
+links the spec rule, which the agent skills follow. The spec names the documents and their
+jobs, not their chapters. Both manuals are under `~/.config/dotfiles/`, in the form D-062
+gives them.
+Why: 60 of the first 138 commits touched the README or the help, mostly because the
+maintenance guide restated rules the spec and the skills already held, and because REPO-036
+listed the chapters and their topics, so moving a paragraph changed the spec. One home per fact
+leaves a workflow change to the spec and the skills; a rule link (`:help REPO-023`) costs the
+reader one keystroke. A visitor still learns at a glance what the repo is and whether it runs
+on their system, and the workflow is still not part of using the dotfiles: a fork brings its
+own tracker and review. The line cap, the check on the workflow's words and the check that the
+install command appears only in the README keep the documents in their jobs; a link check
+catches links a later move breaks.
+Rejected: no change (the cost above stays); one or two help files instead of a file per
+chapter (drops boilerplate, but the cost came from overlap, not from the file count); the
+manual in `.github/` (REPO-006 keeps documentation other than the README under
 `~/.config/dotfiles/`, next to what it describes, D-011); a GitHub wiki (not versioned with the
-files, and outside `check`); the workflow as a section at the end of the README (still the
-first thing a stranger scrolls through) or in `.config/AGENTS.md` (that is agent input, and the
-owner reads the workflow too).
-Costs: three documents to keep current; past installing, a reader follows a link.
+files, and outside `check`); the workflow in the README (the first thing a stranger scrolls
+through) or in `.config/AGENTS.md` (agent input, and the owner reads the workflow too).
+Costs: the maintenance guide no longer reads on its own: the conditions are a link away. Past
+installing, a reader follows a link.
 Affects: REPO-007, REPO-036
 
 ## D-062 · 2026-12-13 · The manual is Neovim help, written in vimdoc
