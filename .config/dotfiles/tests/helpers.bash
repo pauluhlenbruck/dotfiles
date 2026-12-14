@@ -20,6 +20,9 @@ DOTFILES_GIT="/usr/bin/git --git-dir=${DOTFILES_GIT_DIR} --work-tree=${DOTFILES_
 export DOTFILES_ROOT DOTFILES_GIT_DIR DOTFILES_GIT
 cd "${DOTFILES_ROOT}" || exit 1
 
+# `run !` and `run -N` need bats 1.5.0; without this call bats warns (BW02).
+bats_require_minimum_version 1.5.0
+
 # The root's git command as a function: dotfiles_git <git args>...
 dotfiles_git() {
   /usr/bin/git --git-dir="${DOTFILES_GIT_DIR}" --work-tree="${DOTFILES_ROOT}" "$@"
