@@ -69,7 +69,8 @@ The language managers are uv, pnpm and rustup; mise installs rustup the first
 time a repository needs Rust, and from then on it updates itself. The setup
 script is `~/.config/dev-templates/<language>/setup-project.sh`. A project
 created by hand, an existing one, or one you only contribute to works the
-same without it.
+same without it. The script starts a new project; it does not update one.
+Later template changes reach a project only when you port them by hand.
 
 ------------------------------------------------------------------------------
 Known limitations                                  *dotfiles-limitations*

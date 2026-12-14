@@ -76,3 +76,7 @@ Prefix: `TMPL`
   younger than 7 days fails the job unless its `uses:` line carries
   `# jactionlint ignore=action-release-cooldown`, and that comment fails it once the release
   has aged. (→ D-048)
+- **TMPL-023** The templates are an optional starter for a new project and a reference for a
+  strict setup. `setup-project.sh` is for a project that is being created, not for bringing an
+  existing project up to date, and no script carries template changes into a project: after
+  setup the project owns its copies. (→ D-073)

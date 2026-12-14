@@ -1,8 +1,9 @@
-# Copy to .github/workflows/typescript.yml (typescript/setup-project.sh does). CI runs scripts/check, the
-# same command agents and people run. Tool versions are pinned here and kept in step with
-# ~/.config/mise/mise.lock (dev-templates/common/check-pins.sh compares them). Actions are
-# pinned by commit SHA, the comment names the release. In a mixed repo every language's
-# workflow runs the full check; delete all but one to avoid duplicate runs.
+# Copy to .github/workflows/typescript.yml (typescript/setup-project.sh does). CI runs
+# scripts/check, the same command agents and people run. Tool versions are pinned here and kept
+# in step with ~/.config/mise/mise.lock (dev-templates/common/check-pins.sh compares them).
+# Actions are pinned by commit SHA, the comment names the release. In a mixed repo every
+# language's workflow runs the full check; delete all but one to avoid duplicate runs, and keep
+# rust.yml in a Rust repo: its msrv and advisories jobs exist only there.
 name: typescript
 
 on:

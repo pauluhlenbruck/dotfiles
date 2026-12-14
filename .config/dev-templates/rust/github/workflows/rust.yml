@@ -3,7 +3,8 @@
 # cargo tools; keep the versions in step with ~/.config/mise/mise.lock
 # (dev-templates/common/check-pins.sh compares them). Actions are pinned by commit SHA,
 # the comment names the release. In a mixed repo every language's workflow runs the full
-# check; delete all but one to avoid duplicate runs.
+# check; delete all but one to avoid duplicate runs, and keep this one: its msrv and
+# advisories jobs exist only here.
 name: rust
 
 on:
