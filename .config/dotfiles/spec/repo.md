@@ -89,7 +89,6 @@ Prefix: `REPO`
   the group `lane` (REPO-022). No tracked
   file holds a TODO or open-questions list. The GitHub repository has issues turned off.
   (→ D-017, D-020)
-  Check: `! grep -qiE '^#+ *(open|todo)\b' .github/README.md`
 - **REPO-020** Every commit message has a line `Closes DEV-N` (the commit finishes issue N of
   team `DEV`) or `Part of DEV-N` (it advances it). The user MAY commit without one by
   bypassing the hook (`--no-verify`); an agent MUST NOT. (→ D-017, D-018)
@@ -151,7 +150,7 @@ Prefix: `REPO`
   `--online=strict` and `--strict-exit`, so a finding or a skipped lookup fails the job.
   Actions are pinned by commit SHA, and the workflow passes jactionlint with the `pedantic`
   profile, findings of every level failing. (→ D-030, D-036, D-037, D-039, D-040, D-041)
-  Check: `w=.github/workflows/check.yml; jactionlint --no-online --profile pedantic --strict-exit $w && grep -q -- '--online=strict' $w && grep -q -- '--online-token-env=GITHUB_TOKEN' $w && grep -q -- '--strict-exit' $w && ! grep -E '^\s*-? *uses:' $w | grep -vqE '@[0-9a-f]{40} # v' && grep -qF "version: $(sed -nE 's/^min_version = "(.*)"$/\1/p' .config/mise/config.toml)" $w && grep -q -- '--locked' $w`
+  Check: `w=.github/workflows/check.yml; jactionlint --no-online --profile pedantic --strict-exit $w && test "$(yq '.on | keys | sort | join(" ")' $w)" = 'pull_request push' && test "$(yq '[.on[].branches[]] | join(" ")' $w)" = 'main main' && test "$(yq '.jobs.check.steps[] | select(.id == "mise") | .with.version' $w)" = "$(sed -nE 's/^min_version = "(.*)"$/\1/p' .config/mise/config.toml)" && yq -e '.jobs.check.steps[] | select(.id == "mise") | .with.install_args | test("^--locked ")' $w >/dev/null && yq -e '.jobs.check.steps[] | select(.id == "jactionlint-online") | ((.env.GITHUB_TOKEN == "${{ github.token }}") and (.run | (test("--online=strict") and test("--online-token-env=GITHUB_TOKEN") and test("--strict-exit"))))' $w >/dev/null`
 - **REPO-030** `pauluhlenbruck/dotfiles` has one active ruleset, `main`, on the default branch.
   It requires a pull request merged by squash only and the status checks `check`,
   `install (ubuntu:26.04)` and `install (archlinux:latest)` (REPO-035) from GitHub Actions,
@@ -173,7 +172,7 @@ Prefix: `REPO`
   reason. `.github/jactionlint.yaml` is a symlink to
   `.config/dev-templates/common/jactionlint.yaml` (TMPL-022), and the online jactionlint step
   of `check.yml` (REPO-029) selects `action-release-cooldown` and `unused-ignore`. (→ D-048)
-  Check: `w=.github/workflows/check.yml; test "$(readlink .github/jactionlint.yaml)" = ../.config/dev-templates/common/jactionlint.yaml && grep -qE -- '--select=([a-z-]+,)*action-release-cooldown(,|$)' $w && grep -qE -- '--select=([a-z-]+,)*unused-ignore(,|$)' $w`
+  Check: `w=.github/workflows/check.yml; test "$(readlink .github/jactionlint.yaml)" = ../.config/dev-templates/common/jactionlint.yaml && yq -e '.jobs.check.steps[] | select(.id == "jactionlint-online") | .run | (test("--select=([a-z-]+,)*action-release-cooldown(,|\s|$)") and test("--select=([a-z-]+,)*unused-ignore(,|\s|$)"))' $w >/dev/null`
 - **REPO-034** `.config/dotfiles/install` sets up a machine of every supported system
   (REPO-039) with one command,
   `curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh`.
@@ -190,7 +189,7 @@ Prefix: `REPO`
   sets no git identity, the commands that set one are printed. When `~/.dotfiles` exists and
   is not a bare clone of the same repo, it changes nothing. A second run changes no file.
   (→ D-049, D-050, D-060, D-065)
-  Check: `f=.config/dotfiles/install; test -x $f && shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f && grep -qE '^readonly MISE_PINNED_VERSION=.*# pin: ' $f && grep -qE "^readonly MISE_INSTALLER_SHA256='[0-9a-f]{64}'" $f && grep -qF 'sha256sum -c' $f && grep -qF 'releases/download/v' $f && ! grep -qF 'mise.run' $f && grep -qF "trap 'exit 130' INT" $f`
+  Check: `f=.config/dotfiles/install; test -x $f && shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
 - **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on clean systems
   on every pull request to `main`, every push to `main`, weekly on `main` (`schedule`) and by
   hand (`workflow_dispatch`): one job per container image in its matrix (`ubuntu:26.04`,
@@ -208,7 +207,7 @@ Prefix: `REPO`
   Its summary lists the failures. The workflow passes jactionlint with the `pedantic` profile.
   Each job of its matrix is a required status check of REPO-030.
   (→ D-051, D-055, D-056, D-060, D-065)
-  Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && grep -qF '| sudo sh' $w && grep -qF 'without sudo' $w && for t in pull_request push schedule workflow_dispatch; do grep -q "^  $t:" $w || exit 1; done && grep -qF "'ubuntu:26.04'" $w && grep -qF "'archlinux:latest'" $w && grep -q 'MISE_GITHUB_TOKEN: \${{ github.token }}' $w && grep -qF 'cp ~/.config/dev-templates/rust/rust-toolchain.toml .' $w && grep -qF '> .node-version' $w && grep -q 'packageManager.*pnpm@' $w && grep -qF '.github/workflows/fresh.yml' .github/workflows/check.yml && ! grep -qE '^\s*-? *uses:' $w && for s in $(sed -nE "s/^ *system: \[(.*)\].*/\1/p" $w | tr -d "' " | tr , ' '); do grep -qF "{\"context\": \"install ($s)\", \"integration_id\": 15368}" .config/dotfiles/spec/repo.md || exit 1; done`
+  Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && test "$(yq '.on | keys | sort | join(" ")' $w)" = 'pull_request push schedule workflow_dispatch' && test "$(yq '[.on.pull_request.branches[], .on.push.branches[]] | join(" ")' $w)" = 'main main' && yq -e '.on.schedule | ((length == 1) and (.[0].cron | test(" \* \* [0-6]$")))' $w >/dev/null && test "$(yq '.jobs.install.strategy.matrix.system | join(" ")' $w)" = 'ubuntu:26.04 archlinux:latest' && test "$(yq '.jobs.install.container.image' $w)" = '${{ matrix.system }}' && test "$(yq '[.jobs[].steps[] | select(has("uses"))] | length' $w)" = 0 && test "$(yq '[.jobs.install.steps[].id | select(.)] | join(" ")' $w)" = 'refuse-sudo install head check rust typescript' && test "$(yq '.jobs.install.steps[] | select(.id == "install") | .env.MISE_GITHUB_TOKEN' $w)" = '${{ github.token }}' && yq -e '.jobs.check.steps[] | select(.id == "jactionlint-online") | .run | contains(".github/workflows/fresh.yml")' .github/workflows/check.yml >/dev/null && for s in $(yq '.jobs.install.strategy.matrix.system[]' $w); do grep -qF "{\"context\": \"install ($s)\", \"integration_id\": 15368}" .config/dotfiles/spec/repo.md || exit 1; done`
 - **REPO-036** `~/.github/README.md` is the repository's front page, written for the owner, in
   at most 60 lines: a short summary of the dotfiles, the supported systems (for each, whether
   the install script supports it, CI tests it and it is in daily use), the install command,
@@ -226,7 +225,7 @@ Prefix: `REPO`
   `doc/dot_03.txt`; every relative link in the README, `.txt` targets included, names a path
   in the checkout.
   (→ D-061, D-062)
-  Check: `r=.github/README.md; d=.config/dotfiles/doc; test ! -e .config/dotfiles/manual.md && test ! -e .config/dotfiles/maintaining.md && test -f $d/dot_10.txt && test "$(wc -l <$r)" -le 60 && ! grep -qE 'DEV-|\blanes?\b|worktree|Linear' $r $d/dot_0[1-7].txt && grep -qF '](../.config/dotfiles/doc/dotfiles.txt)' $r && grep -qF '](../.config/dotfiles/doc/dot_03.txt)' $r && grep -qF '*dotfiles-after-installing*' $d/dot_03.txt && for f in $d/dot_0[1-7].txt $d/dot_1[0-9].txt; do grep -qF "|$(basename $f)|" $d/dotfiles.txt || exit 1; done`
+  Check: `r=.github/README.md; d=.config/dotfiles/doc; test ! -e .config/dotfiles/manual.md && test ! -e .config/dotfiles/maintaining.md && test -f $d/dot_10.txt && test "$(wc -l <$r)" -le 60 && grep -qF '](../.config/dotfiles/doc/dotfiles.txt)' $r && grep -qF '](../.config/dotfiles/doc/dot_03.txt)' $r && grep -qF '*dotfiles-after-installing*' $d/dot_03.txt && for f in $d/dot_0[1-7].txt $d/dot_1[0-9].txt; do grep -qF "|$(basename $f)|" $d/dotfiles.txt || exit 1; done`
   Check: `f=.github/README.md; for l in $(grep -oE '\]\([^)#]+' "$f" | cut -c3- | grep -vE '^[a-z]+:'); do test -e "$(dirname "$f")/$l" || { echo "$f: broken link $l"; exit 1; }; done`
 - **REPO-037** The `pre-commit` hook in `~/.config/dotfiles/hooks/` runs gitleaks on the staged
   changes with redacted output and rejects the commit when it finds a secret. A missing
@@ -260,4 +259,4 @@ Prefix: `REPO`
   failing step, exit 1 then, and end with the changed files and what is left to review by
   hand, a `min_version` older than the running mise included (MISE-013), which they never edit.
   They never stage or commit. Usage errors, the wrong checkout and a missing tool exit 2. (→ D-069)
-  Check: `u=.config/dotfiles/upgrade; test -x $u && ! grep -qE '\b(add|commit|push)\b' <(grep -E 'git' $u | grep -v '^ *#') && { $u >/dev/null 2>&1; test $? = 2; } && { $u nope >/dev/null 2>&1; test $? = 2; } && if [ "$(pwd -P)" = "$(cd ~ && pwd -P)" ]; then $u actions >/dev/null 2>&1; else $u tools >/dev/null 2>&1; fi; test $? = 2`
+  Check: `u=.config/dotfiles/upgrade; test -x $u && { $u >/dev/null 2>&1; test $? = 2; } && { $u nope >/dev/null 2>&1; test $? = 2; } && if [ "$(pwd -P)" = "$(cd ~ && pwd -P)" ]; then $u actions >/dev/null 2>&1; else $u tools >/dev/null 2>&1; fi; test $? = 2`

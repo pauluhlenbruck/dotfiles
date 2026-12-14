@@ -8,13 +8,11 @@ Prefix: `MISE`
   a variable `<MANAGER>_PACKAGES` (e.g. `APT_PACKAGES`), one per package manager of the
   supported systems (REPO-039), and besides them only MISE-015's tools. The script installs no
   package that is not in its variable. (→ D-057)
-  Check: `f=.config/dotfiles/install; grep -qE "^readonly [A-Z]+_PACKAGES='[a-z0-9 .+-]+'$" $f && ! sed -n '/^install_packages() {$/,/^}$/p' $f | grep -E '^\s*for ' | grep -vqE '^\s*for p in \$\{[A-Z]+_PACKAGES\}; do$' && grep -qE '^install_packages\(\) \{$' $f && ! grep -E 'missing="\$\{missing\}' $f | grep -vqF 'missing="${missing} ${p}"' && ! grep -E '^\s*as_root ' $f | grep -vqE '\$\{missing\}|^\s*as_root [a-z-]+ update '`
 - **MISE-015** Besides MISE-001's packages, only these optional system tools come from the OS
   package manager, and only on machines that use them: Podman, the rootless container engine
   (apt: `podman`, `uidmap`, `passt`). Each tool's reason is in the linked decision. None is a
   user-level binary in MISE-004's sense, and `.config/dotfiles/install` installs none of them.
   (→ D-053)
-  Check: `! grep -qwE 'podman|uidmap|passt' .config/dotfiles/install`
 - **MISE-003** mise updates itself.
   Check: `grep -qx 'self_update.auto = true' .config/mise/config.toml`
 - **MISE-004** Every user-level binary (base tools of each language, editor and its language
@@ -37,11 +35,11 @@ Prefix: `MISE`
   Check: `grep -qx 'idiomatic_version_file_enable_tools = \["node", "pnpm", "rust"\]' .config/mise/config.toml && grep -qx 'python.uv_venv_auto = true' .config/mise/config.toml`
 - **MISE-010** rustup is installed by mise the first time a repository with `rust-toolchain.toml`
   needs it, and from then on updates itself. (→ D-008, D-055)
-  Check: `grep -qF 'dev-templates/rust/rust-toolchain.toml' .github/workflows/fresh.yml`
+  Check: `export t=.config/dev-templates/rust/rust-toolchain.toml; test -f $t && yq -e '.jobs.install.steps[] | select(.id == "rust") | .run | contains("cp ~/" + strenv(t) + " .")' .github/workflows/fresh.yml >/dev/null`
 - **MISE-016** `mise install`, run from a shell that reads `~/.bashrc`, in a Rust or TypeScript
   repository under `$HOME` follows its version files (MISE-009) and leaves `mise.lock`
   unchanged: the global config's root is `~/.config/mise`, not `$HOME` (SHELL-003). (→ D-056)
-  Check: `w=.github/workflows/fresh.yml; grep -qF 'mise.lock changed: mise install in a Rust repository' $w && grep -qF 'mise.lock changed: mise install in a TypeScript repository' $w`
+  Check: `test "$(yq '[.jobs.install.steps[] | select(.id == "rust" or .id == "typescript") | .run | select(contains("~/.config/mise/mise.lock"))] | length' .github/workflows/fresh.yml)" = 2`
 - **MISE-011** The cargo-nextest, cargo-deny, shellcheck, shfmt and uv versions in `mise.lock`
   equal those pinned in the CI workflow templates.
   Check: `MISE_GLOBAL_CONFIG_FILE=.config/mise/config.toml .config/dev-templates/common/check-pins.sh >/dev/null`

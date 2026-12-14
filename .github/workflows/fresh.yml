@@ -5,6 +5,7 @@
 # that, it checks that the script refuses to run through sudo (REPO-034, D-060).
 # Last, it sets up Rust as a Rust repository does (MISE-010, D-055), and Node and pnpm as a
 # TypeScript repository does; neither may change the global mise.lock (MISE-016, D-056).
+# The step ids are what the spec's Check lines look for (D-071).
 # No checkout and no action: the install script clones what it installs, so the job runs what a
 # user runs.
 # The branch under test is installed by name (DOTFILES_REF), so HEAD is a branch as on a real
@@ -72,7 +73,8 @@ jobs:
           chmod 0440 "/etc/sudoers.d/${TEST_USER}"
       # REPO-034: piped to `sudo sh`, the script stops with a message naming the command without
       # sudo, before it changes anything in root's home (D-060).
-      - name: Check that the install script refuses to run through sudo
+      - id: refuse-sudo
+        name: Check that the install script refuses to run through sudo
         run: |
           set +e
           out=$(sudo -u "${TEST_USER}" -H \
@@ -91,21 +93,24 @@ jobs:
       # The README's one command, with pipefail so a failed download fails the step instead of
       # piping nothing to sh. mise reads the token for GitHub's API (rate limits); it is never
       # printed.
-      - name: Run the install script
+      - id: install
+        name: Run the install script
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: >-
           sudo -u "${TEST_USER}" -H
           --preserve-env=DOTFILES_REPO,DOTFILES_REF,MISE_GITHUB_TOKEN
           bash -c 'set -o pipefail; cd && curl -fsSL "$1" | sh' install "${INSTALL_URL}"
-      - name: Check that the commit under test is checked out
+      - id: head
+        name: Check that the commit under test is checked out
         run: |
           head=$(sudo -u "${TEST_USER}" -H git --git-dir="/home/${TEST_USER}/.dotfiles" rev-parse HEAD)
           if [[ "${head}" != "${SHA}" ]]; then
             echo "::error::~/.dotfiles has ${head} checked out, not ${SHA}"
             exit 1
           fi
-      - name: Run ~/.config/dotfiles/check
+      - id: check
+        name: Run ~/.config/dotfiles/check
         run: |
           out="${RUNNER_TEMP}/check.out"
           set +e
@@ -139,7 +144,8 @@ jobs:
       # MISE-010: on a machine with no ~/.rustup, mise install in a repository with the Rust
       # template's rust-toolchain.toml installs rustup and that toolchain. MISE-016: it leaves the
       # global mise.lock unchanged (D-056).
-      - name: Set up Rust from rust-toolchain.toml
+      - id: rust
+        name: Set up Rust from rust-toolchain.toml
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -163,7 +169,8 @@ jobs:
       # packageManager (MISE-009) and leaves the global mise.lock unchanged (D-056). Both
       # versions are older than the global node (lts) and pnpm (latest), so a lock that records
       # the repository's tools differs from the global one.
-      - name: Set up Node and pnpm from .node-version and packageManager
+      - id: typescript
+        name: Set up Node and pnpm from .node-version and packageManager
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
