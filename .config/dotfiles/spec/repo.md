@@ -40,18 +40,17 @@ Prefix: `REPO`
   `decisions.md` that is not a tombstone. A tombstone is an entry whose heading is followed
   only by the line `Superseded by D-NNN.`, naming an entry that is not a tombstone, or
   `Withdrawn.`. (→ D-022, D-066)
-- **REPO-010** `~/.config/dotfiles/check` runs every `Check:` line and prints one line per
-  finding, then runs the bats tests `.config/dotfiles/tests/*.bats` (REPO-042) with bats' own
-  output, and exits 1 if a `Check:` line or a test fails, or bats prints a warning (it prints a
-  FAIL line naming the warnings, such as BW02). It leaves out the tests tagged
-  `network` or `slow` and prints how many it left out; `--network` and `--slow` run those
-  too. Given a spec file name (`agents` or `agents.md`), it runs only that file's `Check:`
-  lines and `tests/agents.bats`, if there is one. It exits 2 on an unknown spec name, or when the spec folder or a tool it needs, bats
-  included, is missing. It checks the checkout it lies in, two folders above its own (its
-  root): `$HOME` with the bare repo, or a worktree or clone with that checkout's own git dir.
-  Outside `$HOME` it runs no `Check (live):` line and prints `live` for each, and the live tests
-  skip themselves (REPO-043); it exits 3 when nothing failed but a live line or a live test was
-  not run. (→ D-012, D-021, D-072, D-074)
+- **REPO-010** `~/.config/dotfiles/check` runs the bats tests `.config/dotfiles/tests/*.bats`
+  (REPO-042) with bats' own output and exits with bats' exit code; it also exits 1 when bats
+  prints a warning, and prints a FAIL line naming the warnings, such as BW02. It leaves out the
+  tests tagged `network` or `slow` and prints how many it left out; `--network` and `--slow`
+  run those too, and `--exclude <tag>`, given once per tag, leaves out the tests with that tag
+  as well. Given a spec file name (`agents` or `agents.md`), it runs only `tests/agents.bats`,
+  if there is one. It exits 2 on a usage error, an unknown spec name, or when the spec folder
+  or a tool it needs, bats included, is missing. It checks the checkout it lies in, two folders
+  above its own (its root): `$HOME` with the bare repo, or a worktree or clone with that
+  checkout's own git dir. Outside `$HOME` the live tests skip themselves (REPO-043) and do not
+  change the exit code. (→ D-012, D-021, D-072, D-074)
 - **REPO-012** The bare repo's own config sets `core.hooksPath` to `~/.config/dotfiles/hooks`;
   `~/.config/git/config` does not set it, so project repos keep their own hooks.
 - **REPO-013** After every pull, merge or rebase (not amend) the hooks run `mise install` in
@@ -127,10 +126,9 @@ Prefix: `REPO`
   the parent workspace `dotfiles` stays. Usage errors exit 2. (→ D-026, D-065)
 - **REPO-029** `.github/workflows/check.yml` runs the checkout's `.config/dotfiles/check` on
   GitHub Actions for every pull request to `main` and every push to `main`. mise installs the
-  tools the `Check:` lines and the bats tests need, bats included, from the checkout's `mise.lock` (`--locked`), with mise itself
-  at the `min_version` of `.config/mise/config.toml`. The job fails unless `check` exits 0 or
-  3; its summary names every failed `Check:` line and test, and every rule whose line printed
-  `live` or whose test skipped as live. A step of the `check` job runs
+  tools the bats tests need, bats included, from the checkout's `mise.lock` (`--locked`), with
+  mise itself at the `min_version` of `.config/mise/config.toml`. The job fails unless `check`
+  exits 0; its summary names every failed test and every test skipped as `live`. A step of the `check` job runs
   jactionlint's online rules on `check.yml`, `fresh.yml` (REPO-035) and the workflow templates
   with the job's token,
   `--online=strict` and `--strict-exit`, so a finding or a skipped lookup fails the job.
@@ -141,12 +139,12 @@ Prefix: `REPO`
   `templates` (REPO-045), `install (ubuntu:26.04)` and `install (archlinux:latest)` (REPO-035)
   from GitHub Actions, passing on a branch up to date with `main`. Its one bypass actor is the Repository admin
   role in mode `always`, so `live` commits are pushed to `main` from `$HOME`. The repository offers "Update branch" on pull requests. (→ D-031, D-051, D-075)
-- **REPO-031** Every linter the dotfiles' own checks run (the bats tests, the spec's `Check:`
-  lines and `.github/workflows/check.yml`: shellcheck, jactionlint) runs at its strictest as
+- **REPO-031** Every linter the dotfiles' own checks run (the bats tests and
+  `.github/workflows/check.yml`: shellcheck, jactionlint) runs at its strictest as
   TMPL-018 defines it. Each exception is named with its reason in the tool's config file, or,
-  for an option left off in a test or a `Check:` line, in the decision that rule links.
+  for an option left off in a test, in the decision that rule links.
   Formatters (shfmt, stylua) run in check mode. (→ D-037, D-038)
-- **REPO-032** Every jactionlint call in a bats test or a `Check:` line passes `--no-online`:
+- **REPO-032** Every jactionlint call in a bats test passes `--no-online`:
   `check` never queries the GitHub API for jactionlint and needs no token for it. (→ D-040)
 - **REPO-033** Every action that `.github/workflows/check.yml` and the workflow templates pin is
   a release at least 7 days old, unless its `uses:` line carries
@@ -179,8 +177,8 @@ Prefix: `REPO`
   repository and the branch under test, and fails unless:
   `curl … | sudo sh` is refused as REPO-034 says and leaves no `/root/.dotfiles`;
   `HEAD` of `~/.dotfiles` is then the commit under test;
-  `~/.config/dotfiles/check`, in a login shell, prints no `FAIL` and fails no bats test but
-  REPO-030's and, off `main`, REPO-023's, and does not exit 3;
+  `~/.config/dotfiles/check --exclude REPO-030`, plus `--exclude REPO-023` off `main`, in a
+  login shell, exits 0 and skips no test as `live`;
   `mise install` in a new Rust project (MISE-010) and in a new TypeScript project that pins a
   `node` and a `pnpm` older than the global ones gets their toolchains and leaves
   `~/.config/mise/mise.lock` unchanged (MISE-016).
@@ -245,10 +243,9 @@ Prefix: `REPO`
   anything outside the checkout (`$HOME`, global git config, the bare repo) calls `require_live`
   first. A rule whose check needs both gets one test of each kind. (→ D-072, D-074)
 - **REPO-043** `tests/helpers.bash` starts every test in the checkout's root, the folder three
-  above it, and gives it `$DOTFILES_ROOT`, the root's git command `$DOTFILES_GIT` (REPO-010's,
-  or the same derived from the root when bats runs without `check`), `require_live`, which
-  skips the test with the reason `live` unless the root is `$HOME`, and `temp_worktree`, which
-  adds a detached worktree of `HEAD` under `$BATS_TEST_TMPDIR` and prints its path. The
+  above it, and gives it `$DOTFILES_ROOT`, the root's git command `$DOTFILES_GIT`,
+  `require_live`, which skips the test with the reason `live` unless the root is `$HOME`, and
+  `temp_worktree`, which adds a detached worktree of `HEAD` under `$BATS_TEST_TMPDIR` and prints its path. The
   helpers' `teardown` removes every worktree `temp_worktree` added, also when the test failed
   or bats was interrupted. The helpers require bats 1.5.0 (`bats_require_minimum_version`), so
   tests use `run !` and `run -N` without a warning. (→ D-072)
@@ -261,7 +258,7 @@ Prefix: `REPO`
   under `.config/dev-templates/` or `.config/mise/`, or `.config/dotfiles/check`,
   `.config/dotfiles/tests/templates.bats`, `.config/dotfiles/tests/helpers.bash` or
   `check.yml`, it runs the checkout's `.config/dotfiles/check --network --slow templates`
-  (D-074) and fails unless `check` exits 0 or 3. mise installs the tools those tests need
+  (D-074) and fails unless `check` exits 0. mise installs the tools those tests need
   from the checkout's `mise.lock` (`--locked`), with mise itself at the `min_version` of
   `.config/mise/config.toml`. When nothing of these changed, it passes without installing a
   tool. (→ D-075)

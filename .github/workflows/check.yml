@@ -1,7 +1,6 @@
 # Runs the dotfiles check and jactionlint's online rules on every pull request to main and
 # every push to main (REPO-029, D-030, D-040). The clone's own .config/dotfiles/check checks the
-# clone (D-021); its live-only lines print `live` and its live tests skip as `live` (D-072), so
-# exit 3 passes and the job summary names those rules and tests.
+# clone (D-021); its live tests skip as `live` (D-072), and the job summary names them.
 # The job templates runs the slow template tests when a change can break a template (REPO-045).
 # Tools come from the checkout's mise.lock; mise itself is the min_version of
 # .config/mise/config.toml. Actions are pinned by commit SHA, the comment names the release, and
@@ -38,15 +37,15 @@ jobs:
           persist-credentials: false
           # REPO-005's check scans every commit with gitleaks (D-059): a full clone.
           fetch-depth: 0
-      # Only the tools the Check: lines and the bats tests call, and bats; add one here when a new
-      # Check: line or test needs it.
+      # Only the tools the bats tests call, and bats; add one here when a new test needs it.
       # NVIM-007 installs the nvim plugins and parsers itself (D-035): network, make and gcc.
       - id: mise
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           version: 2026.12.5
           install_args: --locked bats fzf gitleaks herdr jactionlint jq neovim shellcheck shfmt stylua tmux tree-sitter yq
-      - name: Run .config/dotfiles/check
+      - id: run
+        name: Run .config/dotfiles/check
         run: |
           set +e
           .config/dotfiles/check | tee "${RUNNER_TEMP}/check.out"
@@ -56,29 +55,25 @@ jobs:
             echo '## dotfiles check'
             echo
             echo "\`check\` exited ${rc}: $(tail -n 1 "${RUNNER_TEMP}/check.out")"
-            # check prints FAIL and live lines for the Check: lines, then bats' TAP output (no
-            # terminal here): `not ok N <name>` and `ok N <name> # skip live` (D-072).
+            # bats prints TAP here (no terminal): `not ok N <name>` and `ok N <name> # skip live`;
+            # check adds a FAIL line when bats prints a warning (REPO-010, D-072).
             if grep -qE '^(FAIL|not ok )' "${RUNNER_TEMP}/check.out"; then
               echo
               echo '### Failed'
               echo
               sed -nE 's/^FAIL  /- /p; s/^not ok [0-9]+ /- test: /p' "${RUNNER_TEMP}/check.out"
             fi
-            if grep -qE '^live|^ok [0-9]+ .* # skip live$' "${RUNNER_TEMP}/check.out"; then
+            if grep -qE '^ok [0-9]+ .* # skip live$' "${RUNNER_TEMP}/check.out"; then
               echo
-              echo "### Not run: live-only (run \`~/.config/dotfiles/check\` in \$HOME after the merge)"
+              echo "### Skipped: live-only (run \`~/.config/dotfiles/check\` in \$HOME after the merge)"
               echo
-              sed -nE 's/^live  check: /- /p; s/^ok [0-9]+ (.*) # skip live$/- test: \1/p' \
-                "${RUNNER_TEMP}/check.out"
+              sed -nE 's/^ok [0-9]+ (.*) # skip live$/- test: \1/p' "${RUNNER_TEMP}/check.out"
             fi
           } >>"${GITHUB_STEP_SUMMARY}"
-          case "${rc}" in
-            0 | 3) exit 0 ;;
-            *) exit "${rc}" ;;
-          esac
+          exit "${rc}"
       # jactionlint's online rules (REPO-029, D-040) on this workflow, fresh.yml (REPO-035) and
       # the workflow templates: GitHub's view of every pinned action. Only CI runs them, with the job's token; the
-      # Check: lines pass --no-online (REPO-032). --select names every online rule but
+      # bats tests pass --no-online (REPO-032). --select names every online rule but
       # actions-lock-drift (no Actions lock file, D-041), plus unused-ignore, so an
       # action-release-cooldown exception is reported once its release has aged; the cooldown is
       # in .github/jactionlint.yaml (REPO-033, D-048). The offline rules stay with check. The
@@ -150,14 +145,8 @@ jobs:
       - name: Remove the runner's preinstalled Rust
         if: ${{ steps.changes.outputs.changed == 'true' }}
         run: rm -rf "${HOME}/.cargo" "${HOME}/.rustup"
-      # check exits 3 when the one live test (TMPL-005) skips outside $HOME (REPO-010).
+      # The one live test (TMPL-005) skips outside $HOME; a skip passes (REPO-010).
       - id: run
         name: Run .config/dotfiles/check --network --slow templates
         if: ${{ steps.changes.outputs.changed == 'true' }}
-        run: |
-          rc=0
-          .config/dotfiles/check --network --slow templates || rc=$?
-          case "${rc}" in
-            0 | 3) exit 0 ;;
-            *) exit "${rc}" ;;
-          esac
+        run: .config/dotfiles/check --network --slow templates

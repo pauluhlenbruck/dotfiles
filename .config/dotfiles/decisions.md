@@ -89,12 +89,11 @@ Affects: REPO-006, REPO-007, REPO-036
 
 ## D-012 · 2026-12-10 · `check` is the gate, drift is the review
 The script is `~/.config/dotfiles/check` (was `drift-check.sh`) and takes an optional spec
-name; "drift" names only the `dotfiles-drift` skill.
-`check` also runs the bats tests that replace the `Check:` lines step by step (D-072).
+name; "drift" names only the `dotfiles-drift` skill. It runs the bats tests (D-072).
 Why: the script is the fast gate run before every commit and the skill is the slow rule-by-rule
 review; one word for both suggested they were the same. `check` matches the `scripts/check` gate
 of projects made from dev-templates. A spec name re-checks one Scope after a fix without running
-every `Check:` line. The script stays in `~/.config/dotfiles/`, not in the skill: people and
+every test. The script stays in `~/.config/dotfiles/`, not in the skill: people and
 `~/.config/AGENTS.md` run it directly.
 Affects: REPO-010, REPO-014, AGENT-005
 
@@ -213,27 +212,26 @@ change goes live only after the install jobs pass and the user merges it; a syst
 job matrix stays untested.
 Affects: REPO-019, REPO-022, REPO-023, REPO-024, REPO-030, AGENT-005, AGENT-009, AGENT-011
 
-## D-021 · 2026-12-11 · `check` checks the checkout it lies in; live-only checks are marked
+## D-021 · 2026-12-11 · `check` checks the checkout it lies in; live-only tests skip
 `check` takes its root from its own location: `<root>/.config/dotfiles/check` checks `<root>`.
-In `$HOME` it uses the bare repo as before; in a worktree or a clone it uses that checkout's
-own git dir. A `Check:` line that can only see the live system is written `Check (live):`.
-Outside `$HOME` such a line is not run, prints `live`, and makes `check` exit 3 when nothing
-else failed.
-A bats test that can only see the live system skips itself as `live`, and counts like a live
-line (D-072).
+In `$HOME` it uses the bare repo; in a worktree or a clone it uses that checkout's own git dir.
+A test that can only see the live system calls `require_live` and, outside `$HOME`, skips with
+the reason `live`. A skip does not change `check`'s exit code; CI's summary lists the live
+skips, and the fresh-install job, which runs `check` in `$HOME`, fails on any.
 Why: worktrees (D-020) and CI (a plain clone) need `check` to test a branch's files, with the
 branch's own `check` and spec. Taking the root from the script's location gives that without
 an option, and running the live `check` stays exactly as before. Some checks read state no
 checkout holds (a clean login shell, global git config, the bare repo's config, `$HOME`
-itself), so they can't speak for a branch; marking them in the spec keeps them visible and
-counted. A separate exit code keeps "not run" from passing as ok, while CI can still tell it
-from a failure.
+itself), so they can't speak for a branch; a named skip keeps them visible in bats' output.
+The fresh-install job is where a live skip would mean something broke (`check` not running as
+`$HOME`), so only it fails on one.
 Rejected: the root from the current directory (the live `check` would test a branch with a
-script that may differ from the branch's own); a variable each live line tests itself
-(boilerplate in every line, and `check` can't count them); exit 1 for unrun live checks
-(indistinguishable from a failure).
-Costs: a live check only runs after the merge reaches `$HOME`; CI must accept exit 3.
-Affects: REPO-010
+script that may differ from the branch's own); a variable each live test reads itself
+(boilerplate in every test); a separate exit code for unrun live tests (every caller had to
+accept it, and bats' own exit code no longer passed through); failing the fresh job on any
+skip (a clean container can lack `/etc/inputrc` or a terminfo entry, which other tests skip on).
+Costs: a live test only runs after the merge reaches `$HOME`.
+Affects: REPO-010, REPO-035, REPO-043
 
 ## D-022 · 2026-12-11 · Branches renumber clashing IDs before the merge
 A branch numbers its new rules and decisions from its base, as if it were alone. Before the
@@ -382,19 +380,18 @@ whose marker file exists; with one job, any one workflow passes in a mixed repo,
 delete the others. One commit per action keeps a pin update to a single change.
 Affects: TMPL-016, TMPL-017
 
-## D-030 · 2026-12-12 · CI runs check on every pull request; live-only lines pass but are named
+## D-030 · 2026-12-12 · CI runs check on every pull request; live-only tests skip but are named
 A GitHub Actions workflow runs the checkout's own `check` on every pull request to `main` and
-every push to `main`. It installs only the tools the `Check:` lines call, from the checkout's
-`mise.lock` with `--locked`, and runs the mise that `min_version` names. Exit 3 (nothing failed,
-live-only lines not run) passes the job; the job summary lists those rules.
+every push to `main`. It installs only the tools the bats tests call, from the checkout's
+`mise.lock` with `--locked`, and runs the mise that `min_version` names. The job passes only
+when `check` exits 0; the live tests skip in a clone (D-021), and the job summary lists them.
 Why: `check` already runs in any clone (D-021), so CI needs only the tools. Installing from the
 checkout's lock tests a pull request with the versions it would deploy, and pinning mise to
 `min_version` keeps the one mise version the config already names. A clone can't answer the
-live lines, so failing on 3 would keep every pull request red; naming them in the summary keeps
-them from reading as passed.
-Rejected: failing on exit 3; installing every tool in `config.toml` (claude, herdr and the
-language servers are slow and unused by `check`).
-Costs: a tool a new `Check:` line needs must also be added to the workflow's install list.
+live tests; naming them in the summary keeps them from reading as passed.
+Rejected: installing every tool in `config.toml` (claude, herdr and the language servers are
+slow and unused by `check`).
+Costs: a tool a new test needs must also be added to the workflow's install list.
 Affects: REPO-029
 
 ## D-031 · 2026-12-12 · A ruleset blocks merging a stale or red pull request; admins bypass it
@@ -481,7 +478,7 @@ Affects: TMPL-010, REPO-029
 ## D-037 · 2026-12-12 · Every linter runs at its strictest; exceptions are explicit
 Every linter and type checker, in the templates and in the dotfiles' own checks, runs with every
 stable rule, group and strictness option on, and warnings fail. What stays off is named in the
-tool's config with its reason (for an option of a spec `Check:` line, in that rule's decision).
+tool's config with its reason (for an option left off in a test, in that rule's decision).
 Groups whose rules contradict each other are never enabled whole; their rules are picked. Unstable
 groups (`nursery`, ruff preview) may stay off. Formatters have no strictness level: they run in
 check mode. The agent principles state the same.
@@ -499,7 +496,7 @@ Affects: TMPL-018, REPO-031, TMPL-010, REPO-029
 ## D-038 · 2026-12-12 · shellcheck's config is a file in the repo, passed with `--rcfile`
 shellcheck's optional checks are turned on by `enable=all` in a config file, with each check
 turned off named below it and its reason. The dotfiles' file is `.config/dotfiles/.shellcheckrc`;
-the spec's `Check:` lines pass it with `--rcfile`. The templates' file is `common/shellcheckrc`:
+the bats tests pass it with `--rcfile`. The templates' file is `common/shellcheckrc`:
 `setup-project.sh` copies it to the project as `.shellcheckrc`, and `scripts/check` passes it
 with `--rcfile`. `dev-templates/.shellcheckrc` links to it, so the templates check themselves
 with the file their projects get.
@@ -541,8 +538,8 @@ Affects: TMPL-010, REPO-029
 The dotfiles' `check.yml` and the workflow templates' `check` job run jactionlint's online rules
 (`--select` of the eight rules of the `online` profile that need no config) with
 `--online=strict`, `--strict-exit` and the job's `GITHUB_TOKEN`, as a step of the `check` job
-(after `check` in the dotfiles, before `scripts/check` in the templates, D-042). The `Check:`
-lines pass `--no-online`.
+(after `check` in the dotfiles, before `scripts/check` in the templates, D-042). The bats
+tests pass `--no-online`.
 Why: the online rules catch what no local lint can see (published advisories, commits that live
 only in a fork, version comments that don't match the commit, archived or renamed repositories),
 but they need the GitHub API and a token, and the dotfiles use SSH locally and keep no GitHub
@@ -1092,14 +1089,14 @@ Costs: the MUX rules cover two configs; herdr actions without a tmux equivalent 
 key tmux binds by default (MUX-006).
 Affects: MUX-006, MUX-007
 
-## D-071 · 2026-12-14 · Check lines run things or read config, never wording
-A `Check:` line runs the thing its rule is about, reads a value from a config file, or tests
-that a path, link or reference resolves. It never searches prose or script source for wording.
+## D-071 · 2026-12-14 · Tests run things or read config, never wording
+A test runs the thing its rule is about, reads a value from a config file, or tests that a
+path, link or reference resolves. It never searches prose or script source for wording.
 Rules about what an agent's skill says, and rules whose behavior only a slow test shows (the
-install script in `fresh.yml`, the templates in a throwaway project), have no such line or keep
-only their lint part; the `dotfiles-drift` review judges them. Workflows are config: their
-Check lines query them with yq, and the steps they look for carry an `id:`.
-The same holds for the bats tests that replace the `Check:` lines (D-072).
+install script in `fresh.yml`), have no test or keep only their lint part; the
+`dotfiles-drift` review judges them. Workflows are config: their tests query them with yq, and
+the steps they look for carry an `id:`; a step's `run:` script can be run with stand-ins for
+the commands it calls.
 Why: a grep for a phrase passes while the behavior is broken and fails when a sentence is
 reworded, so it locks the wording without proving anything. A yq query does not depend on
 indentation, quoting or comments, and can say which job and in which order.
@@ -1117,30 +1114,33 @@ AGENT-013, REPO-019, REPO-029, REPO-033, REPO-034, REPO-035, REPO-036, REPO-041,
 MISE-010, MISE-015, MISE-016, TMPL-006, TMPL-014, TMPL-015, TMPL-016, TMPL-017, TMPL-018,
 TMPL-019, TMPL-020, TMPL-022
 
-## D-072 · 2026-12-14 · The checks move to bats tests, run by `check`
-The checks move from `Check:` lines in the spec to bats tests, one file per spec file,
-`.config/dotfiles/tests/<spec>.bats`; `check agents` runs `tests/agents.bats`. A test links to
-its rule by a `# bats test_tags=<RULE-ID>` line only, and its name starts with the rule ID, so a
-failure names the rule in bats' pretty and TAP output alike; the spec carries no marker. The
-tests use plain bats and one tracked `tests/helpers.bash`: the root, its git command, the live
-skip and a temporary worktree that `teardown` removes. While both kinds of check exist, `check`
-runs the `Check:` lines first, then bats with its own output (pretty on a terminal, TAP
-otherwise), and keeps its exit codes: 2 for setup errors, a missing bats included, and 3 when a
-live line or a test skipped as `live` was not run. The end state is a thin wrapper around bats:
-the `Check:` lines and exit code 3 go away.
+## D-072 · 2026-12-14 · The checks are bats tests, run by `check`
+The checks are bats tests, one file per spec file, `.config/dotfiles/tests/<spec>.bats`;
+`check agents` runs `tests/agents.bats`. A test links to its rule by a
+`# bats test_tags=<RULE-ID>` line only, and its name starts with the rule ID, so a failure names
+the rule in bats' pretty and TAP output alike; the spec carries no marker. The tests use plain
+bats and one tracked `tests/helpers.bash`: the root, its git command, the live skip and a
+temporary worktree that `teardown` removes. `check` is a thin wrapper: it finds the root,
+verifies its tools (exit 2 otherwise), runs bats with its own output (pretty on a terminal, TAP
+otherwise) and exits with bats' exit code, or 1 when bats prints a warning, after which bats
+itself exits 0. `--exclude <tag>` leaves out tests by tag, such as a rule ID, and the count of
+left-out tests is printed; CI reads failures and live skips from the TAP lines.
 Why: one-line `bash -c` commands in Markdown grew to hundreds of characters with their own
 cleanup, no shared helpers and no lint; bats gives each check a name, a body that shellcheck
 and shfmt read, `setup`/`teardown` for temporary worktrees, and output people and CI know. A
 tag keeps the link next to the test without a second marker in the spec that could disagree.
 The rule ID in the name costs nothing and makes a red line readable without the source.
+Leaving a test out by tag, rather than grepping its failure out of the output, keeps the exit
+code meaning what it says.
 Rejected: a homemade test runner (bats already does it); bats-support, bats-assert and
 bats-file (three more tools to pin for little gain over `run` and `[[ ]]`); a marker in the
-spec naming its tests (two places to keep in step); moving every `Check:` line in one go (too
-big to review; the spec files move one by one).
-Costs: bats is one more tool in mise and CI; while both runners exist `check` reads bats' TAP
-report to find live skips; shellcheck does not follow bats' `load`, so the variables bats and
-the helpers set are written `${VAR:?}`.
-Affects: REPO-010, REPO-014, REPO-029, REPO-042, REPO-043
+spec naming its tests (two places to keep in step); bats' junit report for CI's summary (a
+second format to parse where the TAP lines already name every failure and skip); passing bats'
+own `--filter-tags` through (it would have to be merged with the network and slow filters).
+Costs: bats is one more tool in mise and CI; shellcheck does not follow bats' `load`, so the
+variables bats and the helpers set are written `${VAR:?}`; `check` reads bats' stderr to find
+its warnings.
+Affects: REPO-010, REPO-014, REPO-029, REPO-035, REPO-042, REPO-043
 
 ## D-073 · 2026-12-14 · The templates start a project and never update it
 The dev-templates set up a new project once and otherwise serve as a reference for what a strict
