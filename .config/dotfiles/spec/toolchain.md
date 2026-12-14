@@ -5,9 +5,9 @@ Prefix: `MISE`
 
 - **MISE-001** On the system scope, mise is the only tool installed outside a package manager.
   The OS package manager provides the packages that `.config/dotfiles/install` lists for it in
-  a variable `<MANAGER>_PACKAGES` (e.g. `APT_PACKAGES`), one per supported package manager, and
-  besides them only MISE-015's tools. The script installs no package that is not in its
-  variable. (→ D-057)
+  a variable `<MANAGER>_PACKAGES` (e.g. `APT_PACKAGES`), one per package manager of the
+  supported systems (REPO-039), and besides them only MISE-015's tools. The script installs no
+  package that is not in its variable. (→ D-057)
   Check: `f=.config/dotfiles/install; grep -qE "^readonly [A-Z]+_PACKAGES='[a-z0-9 .+-]+'$" $f && ! sed -n '/^install_packages() {$/,/^}$/p' $f | grep -E '^\s*for ' | grep -vqE '^\s*for p in \$\{[A-Z]+_PACKAGES\}; do$' && grep -qE '^install_packages\(\) \{$' $f && ! grep -E 'missing="\$\{missing\}' $f | grep -vqF 'missing="${missing} ${p}"' && ! grep -E '^\s*as_root ' $f | grep -vqE '\$\{missing\}|^\s*as_root [a-z-]+ update '`
 - **MISE-015** Besides MISE-001's packages, only these optional system tools come from the OS
   package manager, and only on machines that use them: Podman, the rootless container engine
