@@ -1013,3 +1013,18 @@ every choice (most rules explain themselves).
 Costs: a rewritten entry no longer shows how the decision changed; `git log -p` on
 `decisions.md` does.
 Affects: REPO-009
+
+## D-067 · 2026-12-14 · Git defaults for the rebase workflow
+The git config adds well-known defaults: rerere, `zdiff3` conflict markers and
+`rebase.updateRefs` for conflicts; `push.autoSetupRemote` and `fetch.prune` for remotes;
+`init.defaultBranch=main`. Taste settings without a rule: `diff.algorithm=histogram`,
+`commit.verbose`, `branch.sort=-committerdate`, `help.autocorrect=prompt`.
+Why: every pull request branch is rebased onto `main` before it merges (REPO-025), often more
+than once; rerere replays a resolution already made, and the base in the markers shows what
+each side changed. Merged branches are deleted on GitHub, so fetches prune them. All of these
+work with git 2.39 (Debian 12), the oldest the install script gets.
+Rejected: `rerere.autoUpdate` (a replayed resolution would be staged unseen); a rule per
+setting (the taste settings are not contracts).
+Costs: a wrong resolution is replayed until `git rerere forget <path>` drops it;
+`rebase.updateRefs` moves every branch that points into the rebased range.
+Affects: GIT-005, GIT-006, GIT-007
