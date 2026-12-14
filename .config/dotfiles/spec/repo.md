@@ -50,7 +50,10 @@ Prefix: `REPO`
   or a tool it needs, bats included, is missing. It checks the checkout it lies in, two folders
   above its own (its root): `$HOME` with the bare repo, or a worktree or clone with that
   checkout's own git dir. Outside `$HOME` the live tests skip themselves (REPO-043) and do not
-  change the exit code. (→ D-012, D-021, D-072, D-074)
+  change the exit code. It runs bats in a temporary folder of its own under `$TMPDIR` and,
+  however it exits, SIGINT, SIGHUP and SIGTERM included, removes every worktree registered
+  under that folder and the folder itself; after one of those signals it exits 130, 129 or
+  143. (→ D-012, D-021, D-072, D-074, D-076)
 - **REPO-012** The bare repo's own config sets `core.hooksPath` to `~/.config/dotfiles/hooks`;
   `~/.config/git/config` does not set it, so project repos keep their own hooks.
 - **REPO-013** After every pull, merge or rebase (not amend) the hooks run `mise install` in
@@ -249,8 +252,8 @@ Prefix: `REPO`
   `require_live`, which skips the test with the reason `live` unless the root is `$HOME`, and
   `temp_worktree`, which adds a detached worktree of `HEAD` under `$BATS_TEST_TMPDIR` and prints its path. The
   helpers' `teardown` removes every worktree `temp_worktree` added, also when the test failed
-  or bats was interrupted. The helpers require bats 1.5.0 (`bats_require_minimum_version`), so
-  tests use `run !` and `run -N` without a warning. (→ D-072)
+  or bats was interrupted with SIGINT. The helpers require bats 1.5.0 (`bats_require_minimum_version`), so
+  tests use `run !` and `run -N` without a warning. (→ D-072, D-076)
 - **REPO-044** No tracked text file has a conflict marker line left from a merge or rebase: a
   line that starts with `<<<<<<<`, `|||||||` or `>>>>>>>` followed by a space or the line's
   end, or a line that is exactly `=======`. Longer runs of the same character, such as the

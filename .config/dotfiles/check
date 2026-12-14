@@ -8,6 +8,8 @@
 # The root is the checkout this script lies in, two folders above it (D-021): $HOME with the
 # bare repo ~/.dotfiles, or a worktree or clone with its own git dir. Outside $HOME the live
 # tests skip themselves as `live` (REPO-043); a skip does not change the exit code.
+# bats runs in a temporary folder of check's own; on exit, SIGINT, SIGHUP and SIGTERM included,
+# check removes the worktrees registered under it and the folder (D-076).
 # Exits 0 when every test run passes, 1 when a test fails or bats prints a warning (bats' own
 # exit code otherwise), 2 on a usage or setup error (a missing bats included).
 # Usage: check [--network] [--slow] [--exclude <tag>]... [<spec>]
@@ -105,11 +107,46 @@ all="$(bats --count "${tests[@]}")" || die "bats cannot count the tests"
 kept="$(bats --count "${filter[@]}" "${tests[@]}")" || die "bats cannot count the tests"
 left_out=$((all - kept))
 
+# The root's git command, for the worktrees of the run.
+if [[ "${root}" == "${HOME}" ]]; then
+  git=(/usr/bin/git --git-dir="${HOME}/.dotfiles" --work-tree="${HOME}")
+else
+  git=(/usr/bin/git -C "${root}")
+fi
+readonly git
+
+# Removes the run's folder and every worktree registered under it, then prunes the git dir's
+# worktree list. bats removes the tests' worktrees itself after SIGINT, but not after SIGHUP
+# or SIGTERM, which kill it before `teardown` (REPO-010, D-076). Deletes only the folder this
+# run created (AGENT-015).
+remove_run_tmp() {
+  local w
+  [[ -n "${run_tmp:-}" && -d "${run_tmp}" ]] || return 0
+  while IFS= read -r -d '' w; do
+    [[ "${w}" == "worktree ${run_tmp}/"* ]] || continue
+    w="${w#worktree }"
+    # A worktree whose `worktree add` was killed is still locked; remove skips a locked one.
+    "${git[@]}" worktree unlock "${w}" 2>/dev/null || true
+    "${git[@]}" worktree remove --force --force "${w}" 2>/dev/null || true
+  done < <("${git[@]}" worktree list --porcelain -z || true)
+  rm -rf "${run_tmp}"
+  "${git[@]}" worktree prune || true
+}
+
 bats_rc=0
 warnings=""
 if ((kept > 0)); then
-  stderr="$(mktemp)" || die "mktemp failed"
-  trap 'rm -f "${stderr}"' EXIT
+  # bats runs in a folder of its own, so that the worktrees its tests add can be found and
+  # removed when check exits, however it exits (REPO-010, D-076). The path is the physical
+  # one: git registers worktrees by it.
+  run_tmp="$(mktemp -d)" || die "mktemp failed"
+  run_tmp="$(cd "${run_tmp}" && pwd -P)" || die "cannot enter ${run_tmp}"
+  trap remove_run_tmp EXIT
+  trap 'exit 130' INT
+  trap 'exit 129' HUP
+  trap 'exit 143' TERM
+  export TMPDIR="${run_tmp}"
+  stderr="${run_tmp}/stderr"
   # bats' stderr goes on to the terminal and into a file: bats exits 0 after a warning and
   # writes it only there (REPO-010). With pipefail, a failing bats sets bats_rc.
   { bats "${filter[@]}" "${tests[@]}" 2>&1 >&3 3>&- | tee "${stderr}" >&2; } 3>&1 || bats_rc=$?

@@ -495,6 +495,45 @@ tombstones() {
   [[ "${output}" == *"ok 1 GIT-001: kept"* && "${output}" == *"left out 2 test(s)"* ]]
 }
 
+# signal_check <worktree> <signal> <status>: starts the worktree's `check git` in a process group
+# of its own, as a terminal runs a foreground job, waits until its planted test has added a
+# worktree, sends <signal> to the whole group, and fails unless check exits with <status> and
+# the worktree is gone from disk and from the git dir. `env --default-signal` undoes the ignored
+# SIGINT that a background job of a non-interactive shell starts with.
+signal_check() {
+  local -r w="$1" sig="$2" want="$3" made="${BATS_TEST_TMPDIR:?}/made.$2"
+  local pid i rc=0 path
+  plant_test "${w}" "temp_worktree >'${made}.tmp'; mv '${made}.tmp' '${made}'; sleep 60"
+  setsid env --default-signal=INT "${w}/.config/dotfiles/check" git \
+    >"${BATS_TEST_TMPDIR:?}/out.${sig}" 2>&1 &
+  pid=$!
+  for ((i = 0; i < 300; i++)); do
+    [[ ! -s "${made}" ]] || break
+    sleep 0.1
+  done
+  [[ -s "${made}" ]] || {
+    kill -KILL -- "-${pid}"
+    fail "${sig}: the planted test added no worktree"
+  }
+  kill "-${sig}" -- "-${pid}"
+  wait "${pid}" || rc=$?
+  cat "${BATS_TEST_TMPDIR:?}/out.${sig}"
+  path="$(<"${made}")"
+  ((rc == want)) || fail "${sig}: check exited ${rc}, not ${want}"
+  [[ ! -e "${path}" ]] || fail "${sig}: ${path} is still there"
+  run dotfiles_git worktree list --porcelain
+  [[ "${output}" != *"${path}"* ]] || fail "${sig}: ${path} is still registered"
+}
+
+# bats test_tags=REPO-010
+@test "REPO-010: check removes its run's worktrees when it gets SIGINT, SIGHUP or SIGTERM" {
+  local w
+  w="$(check_worktree)"
+  signal_check "${w}" INT 130
+  signal_check "${w}" HUP 129
+  signal_check "${w}" TERM 143
+}
+
 # bats test_tags=REPO-012
 @test "REPO-012: the bare repo's hooksPath is the dotfiles' hooks, the global config sets none" {
   require_live
