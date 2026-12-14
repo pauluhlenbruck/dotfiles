@@ -42,8 +42,7 @@ of working and drop the rest (see |dotfiles-in-a-fork|).
 |dot_13.txt|	Several issues at once
 |dot_14.txt|	Checking a branch
 |dot_15.txt|	Upgrades
-|dot_16.txt|	Diagrams
-|dot_17.txt|	Agent skills
-|dot_18.txt|	In a fork
+|dot_16.txt|	Agent skills
+|dot_17.txt|	In a fork
 
  vim:tw=78:ts=8:noet:ft=help:norl:

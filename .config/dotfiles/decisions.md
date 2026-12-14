@@ -104,14 +104,20 @@ Why: `AGENTS.md` loads in every session in `~/.config`, while the procedure is n
 a change is made; a skill loads its body only when used.
 Affects: AGENT-007
 
-## D-014 · 2026-12-11 · Diagrams are D2 sources rendered to SVG, outside the README
-The layer × scope table, the ownership map and the architecture diagram live in
-`~/.config/dotfiles/diagrams/` as D2 sources with their rendered SVGs; the README links to them.
-Why: they help a person grasp the design at a glance, but they are neither usage (the README's
-job) nor checkable rules (the spec's). Text sources diff and review like code, and re-rendering
-in `check` catches a stale SVG. D2 is a single binary from mise; mermaid-cli would need a
-headless browser.
-Affects: REPO-007, REPO-014, REPO-015
+## D-014 · 2026-12-11 · Diagrams show only the model, as plain text in the manual
+Two diagrams, layers × scopes and who owns what, sit in the manual's chapter "How it fits
+together", drawn by hand as plain text. They name no tool besides mise and no file or command:
+the language managers, the package manager and the setup script stand in for the tools.
+Why: they show at a glance the model the spec only implies, one owner per layer and scope.
+Every edit they needed while they named tools, files and commands came from a change to one of
+those details, never to the model; without them they change only when the model does. Plain
+text needs no renderer, diffs like the rest, and reads where the manual is read, in `:help`
+and the terminal.
+Rejected: D2 sources rendered to SVG (a tool in mise and CI, a render script and a stale-SVG
+check, for pictures the manual cannot show); hand-written SVG (coordinates to edit, and a
+second place for the overview); dropping the diagrams (the model would be visible nowhere).
+Costs: no colour, and at most 78 columns.
+Affects: REPO-007, REPO-015
 
 ## D-015 · 2026-12-11 · An allowlist instead of hiding untracked files
 The bare repo's `core.excludesFile` is a tracked allowlist: it ignores all of `$HOME`, opens
@@ -235,7 +241,7 @@ the spec.
 Why: pull requests are squash-merged (D-020), so the branch's own commit messages, which may
 name the old ID, never reach `main`; only the pull request title must be fixed. `check`
 already fails on duplicate rule IDs, so a clash cannot slip through a rebase unnoticed. The
-rebase and `check` before the merge are needed anyway, for the diagrams' SVGs and `mise.lock`.
+rebase and `check` before the merge are needed anyway, for `mise.lock`.
 Rejected: reserving IDs in the Linear issue when it is planned (a lookup across open issues,
 and plans change); placeholders such as `SHELL-NEW` replaced at merge time (`check` would have
 to accept them on branches and reject them on `main`, and links to a placeholder decision
@@ -1056,7 +1062,7 @@ judgment, stop at the first failure and say what is left to review; Neovim plugi
 `tools` refuses to start while `.config/mise/` has uncommitted changes, so its diff is only the
 upgrade; other uncommitted work does not block it. It reports an old `min_version` but does not
 raise it, and neither subcommand commits.
-Why: a missed step (the second lock, `check-pins.sh`, the diagrams) only showed up later as a
+Why: a missed step (the second lock, `check-pins.sh`) only showed up later as a
 failing check or CI run. `tools` changes the live mise (`live` lane) and `actions` changes
 `.github/**` and the templates (`worktree` lane, REPO-022), so each refuses the other's
 checkout. Raising `min_version` is right only when the lock ran on a newer mise or a change

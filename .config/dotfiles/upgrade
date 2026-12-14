@@ -4,9 +4,8 @@
 # stages or commits.
 # The root is the checkout this script lies in, two folders above it, as in `check` (D-021).
 # Usage: upgrade tools|actions
-#   tools    in $HOME: mise up and install, lock twice (MISE-007), check-pins.sh (MISE-011),
-#            re-render stale diagrams (REPO-015); refuses while .config/mise/ has uncommitted
-#            changes
+#   tools    in $HOME: mise up and install, lock twice (MISE-007), check-pins.sh (MISE-011);
+#            refuses while .config/mise/ has uncommitted changes
 #   actions  in a worktree or clone: jactionlint update --apply on check.yml and the workflow
 #            templates, then check-pins.sh
 # Exits 1 when a step fails or tools refuses, 2 on a usage error, the wrong checkout or a
@@ -72,8 +71,7 @@ summary() {
   fi
   printf 'upgrade: changed files:\n'
   dgit --no-pager diff --stat
-  dgit ls-files --others --exclude-standard -- .config/mise .config/dotfiles/diagrams \
-    | sed 's/^/ new: /'
+  dgit ls-files --others --exclude-standard -- .config/mise | sed 's/^/ new: /'
   if ((${#review[@]} > 0)); then
     printf 'upgrade: review by hand:\n'
     printf -- '- %s\n' "${review[@]}"
@@ -99,7 +97,7 @@ check_pins() {
 }
 
 upgrade_tools() {
-  need mise d2
+  need mise
   if ! dgit diff --quiet HEAD -- .config/mise; then
     printf 'upgrade: .config/mise/ has uncommitted changes; commit or discard them first:\n' >&2
     dgit status --short -- .config/mise >&2
@@ -129,18 +127,8 @@ upgrade_tools() {
 
   step check_pins
 
-  current='diagrams/render --check'
-  printf 'upgrade: %s\n' "${current}"
-  local r=0
-  .config/dotfiles/diagrams/render --check || r=$?
-  case "${r}" in
-    0) ;;
-    1) step .config/dotfiles/diagrams/render ;;
-    *) exit 1 ;;
-  esac
-
   current=''
-  review+=("commit config.toml, mise.lock and locks/ together (MISE-007), with the SVGs if they changed")
+  review+=("commit config.toml, mise.lock and locks/ together (MISE-007)")
 }
 
 upgrade_actions() {

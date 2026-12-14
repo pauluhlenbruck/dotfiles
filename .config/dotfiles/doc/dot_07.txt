@@ -9,9 +9,67 @@ mise installs every user-level tool from `~/.config/mise/config.toml`, and
 toolchain, dependencies and lint configs, so it works without mise or
 `~/.config`.
 
-The diagrams in `~/.config/dotfiles/diagrams/` show this at a glance: layers
-× scopes (`layers.svg`), who owns what (`ownership.svg`) and the architecture
-(`architecture.svg`).
+The two diagrams below show the model at a glance. Where they and the spec
+disagree, the spec holds.
+
+------------------------------------------------------------------------------
+Layers and scopes                                           *dotfiles-layers*
+
+Each layer has one scope, one owner and one place where it is version
+controlled; the cells off the diagonal stay empty. >
+
+                   System             User               Repository
+                   not tracked        ~/.dotfiles        its own repo
+                 ┌──────────────────┬──────────────────┬──────────────────┐
+   OS            │ installed by     │                  │                  │
+   package       │ hand; true of    │         –        │         –        │
+   manager       │ one machine only │                  │                  │
+                 ├──────────────────┼──────────────────┼──────────────────┤
+   Toolchain     │                  │ every other      │                  │
+   mise          │         –        │ tool; the same   │         –        │
+                 │                  │ on every machine │                  │
+                 ├──────────────────┼──────────────────┼──────────────────┤
+   Language      │                  │                  │ all that changes │
+   language      │         –        │         –        │ a result; works  │
+   managers      │                  │                  │ without mise     │
+                 └──────────────────┴──────────────────┴──────────────────┘
+<
+Where is a tool pinned? Would CI or a teammate get a different result with
+another version? Yes: in the repository. No: in mise. Scope is where a
+version is chosen, not where its files live: toolchains sit in user-level
+caches, and a pin in the repository picks which one runs.
+
+------------------------------------------------------------------------------
+Who owns what                                            *dotfiles-ownership*
+
+Each owner installs and upgrades what its arrows point to. Solid arrows are
+always there; the dashed one is optional. >
+
+  ┌─ System · not tracked, true of one machine only ─────────────────────────┐
+  │  package manager ──▶ build prerequisites      machine-local files        │
+  │     │                                           │                        │
+  └─────┼───────────────────────────────────────────┼────────────────────────┘
+        │ installs mise once                        │ load on top of
+        ▼                                           ▼
+  ┌─ User · ~/.dotfiles, the same on every machine ──────────────────────────┐
+  │  mise, updates itself                         tracked configs            │
+  │     │                                                                    │
+  │     ├──▶ every other tool, one version for all projects                  │
+  │     └──▶ language managers                    project templates          │
+  │          │                                      ╎                        │
+  └──────────┼──────────────────────────────────────╎────────────────────────┘
+             │ install what the pins ask for        ╎ optional setup script:
+             │                                      ╎ copies, never overwrites
+             ▼                                      ▼
+  ┌─ Repository · its own repo, works without the user scope ────────────────┐
+  │  toolchain pins, lockfiles                    configs, scripts, CI       │
+  └──────────────────────────────────────────────────────────────────────────┘
+<
+The language managers are uv, pnpm and rustup; mise installs rustup the first
+time a repository needs Rust, and from then on it updates itself. The setup
+script is `~/.config/dev-templates/<language>/setup-project.sh`. A project
+created by hand, an existing one, or one you only contribute to works the
+same without it.
 
 ------------------------------------------------------------------------------
 Known limitations                                  *dotfiles-limitations*

@@ -35,7 +35,7 @@ Prefix: `REPO`
   `~/.config/dotfiles/decisions.md`, usage in the user manual, Neovim help in
   `~/.config/dotfiles/doc/` (REPO-038), with `~/.github/README.md` as the front page
   (REPO-036), the maintenance workflow in the maintenance guide, the same help's chapters
-  `doc/dot_10.txt` onwards, a visual overview in `~/.config/dotfiles/diagrams/`, open work in
+  `doc/dot_10.txt` onwards, the diagrams as plain text in the manual (REPO-015), open work in
   Linear (REPO-019). The README, the manual and the maintenance guide describe in plain words
   and do not restate spec rules. Where a diagram and the spec disagree, the spec holds.
   (→ D-007, D-011, D-014, D-017, D-061, D-062)
@@ -64,12 +64,12 @@ Prefix: `REPO`
   to run.
 - **REPO-014** The hooks are POSIX sh; `check` is bash. All scripts under
   `~/.config/dotfiles/` follow the Google Shell Style Guide.
-  Check: `f=".config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/try .config/dotfiles/worktree .config/dotfiles/worktree-test .config/dotfiles/upgrade .config/dotfiles/diagrams/render"; shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
-- **REPO-015** `~/.config/dotfiles/diagrams/` holds D2 sources (`*.d2`) and, for each, the SVG
-  of the same name. `diagrams/render` renders every source with `d2`; `render --check` exits 1
-  when an SVG is missing, extra or differs from its source's rendering, and 2 when `d2` is
-  missing. (→ D-014)
-  Check: `.config/dotfiles/diagrams/render --check`
+  Check: `f=".config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/try .config/dotfiles/worktree .config/dotfiles/worktree-test .config/dotfiles/upgrade"; shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f`
+- **REPO-015** The diagrams are plain text in the user manual's chapter `doc/dot_07.txt`,
+  drawn by hand, and there are no diagrams anywhere else. They show the model: layers, scopes,
+  owners and how they connect. Besides mise they name no tool, file or command, so they change
+  only when the model does. (→ D-014)
+  Check: `test ! -e .config/dotfiles/diagrams && ! $DOTFILES_GIT ls-files | grep -qiE '\.(d2|svg|png|mmd|dot)$'`
 - **REPO-016** The allowlist opens a whole folder only if nothing but the dotfiles writes to
   it, or if the folder's own tracked `.gitignore` is an allowlist; single files anywhere else.
   Every tracked `.gitignore` inside an opened folder is an allowlist: its first rule is `*`.
@@ -254,11 +254,10 @@ Prefix: `REPO`
 - **REPO-041** `.config/dotfiles/upgrade tools` runs only in `$HOME` and stops, changing
   nothing, while a tracked file under `.config/mise/` has uncommitted changes. It runs
   `mise up` (never `--bump`) and `mise install`, locks as MISE-007 says and fails when the
-  second lock changes a file, runs `check-pins.sh` (MISE-011), and re-renders the diagrams when
-  `render --check` finds them stale (REPO-015). `upgrade actions` runs only outside `$HOME`,
-  in a worktree or clone: it applies `jactionlint update` to `check.yml` and the workflow
-  templates, then runs that checkout's `check-pins.sh`. Both stop at the first failing step,
-  exit 1 then, and end with the changed files and what is left to review by hand, a
-  `min_version` older than the running mise included (MISE-013), which they never edit. They
-  never stage or commit. Usage errors, the wrong checkout and a missing tool exit 2. (→ D-069)
+  second lock changes a file, and runs `check-pins.sh` (MISE-011). `upgrade actions` runs only
+  outside `$HOME`, in a worktree or clone: it applies `jactionlint update` to `check.yml` and
+  the workflow templates, then runs that checkout's `check-pins.sh`. Both stop at the first
+  failing step, exit 1 then, and end with the changed files and what is left to review by
+  hand, a `min_version` older than the running mise included (MISE-013), which they never edit.
+  They never stage or commit. Usage errors, the wrong checkout and a missing tool exit 2. (→ D-069)
   Check: `u=.config/dotfiles/upgrade; test -x $u && ! grep -qE '\b(add|commit|push)\b' <(grep -E 'git' $u | grep -v '^ *#') && { $u >/dev/null 2>&1; test $? = 2; } && { $u nope >/dev/null 2>&1; test $? = 2; } && if [ "$(pwd -P)" = "$(cd ~ && pwd -P)" ]; then $u actions >/dev/null 2>&1; else $u tools >/dev/null 2>&1; fi; test $? = 2`

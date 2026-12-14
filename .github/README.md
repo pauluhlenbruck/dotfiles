@@ -44,8 +44,8 @@ identity, start a new shell and check the setup.
   must be. Numbered rules per component, with the index of spec files and their scopes.
 - [`.config/dotfiles/decisions.md`](../.config/dotfiles/decisions.md): why, for choices that
   are not obvious.
-- [`.config/dotfiles/diagrams/`](../.config/dotfiles/diagrams/): how it fits together, as
-  diagrams.
+- [`.config/dotfiles/doc/dot_07.txt`](../.config/dotfiles/doc/dot_07.txt): how it fits
+  together, as diagrams.
 - [`.config/agents/AGENTS.md`](../.config/agents/AGENTS.md): global rules for coding agents.
 - [`.config/dev-templates/AGENTS.md`](../.config/dev-templates/AGENTS.md): Python, Rust and
   TypeScript tooling, templates and hooks.

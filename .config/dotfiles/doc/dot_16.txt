@@ -1,11 +1,13 @@
-*dot_16.txt*  Diagrams
+*dot_16.txt*  Agent skills
 
                           DOTFILES MAINTENANCE GUIDE
 
-Diagrams                                                   *dotfiles-diagrams*
+Agent skills                                           *dotfiles-agent-skills*
 
-Edit a `.d2` source in `~/.config/dotfiles/diagrams/`, run `diagrams/render`
-and commit both files.
+The skills live in `~/.config/agents/skills/`. A new skill also needs its
+symlink in `~/.config/claude/skills/`; that folder's `.gitignore` opens
+`dotfiles-*` names only. `~/.config/AGENTS.md` is what agents read when they
+change the dotfiles.
 
 Next: |dot_17.txt|  Contents: |dotfiles|
 

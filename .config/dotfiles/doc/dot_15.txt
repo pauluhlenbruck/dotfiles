@@ -11,14 +11,13 @@ left to review. It never commits.
 - Tools: in `$HOME`, with `.config/mise/` committed, run >sh
     ~/.config/dotfiles/upgrade tools
 <
-  It runs `mise up` and `mise install`, locks twice for both platforms,
-  checks the CI pins with `check-pins.sh` and re-renders stale diagrams. Then
+  It runs `mise up` and `mise install`, locks twice for both platforms and
+  checks the CI pins with `check-pins.sh`. Then
   - if `check-pins.sh` failed, update the CI workflow templates (a `worktree`
     issue) and run it again;
   - raise `min_version` in `config.toml` to `mise version` when the summary
     asks and mise itself changed;
-  - commit `config.toml`, `mise.lock` and `locks/` together, with the SVGs if
-    they changed.
+  - commit `config.toml`, `mise.lock` and `locks/` together.
 - GitHub Actions: in a worktree, run >sh
     .config/dotfiles/upgrade actions
 <

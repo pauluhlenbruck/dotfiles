@@ -109,8 +109,8 @@ issues go on:
    own `.config/dotfiles/check` (exit 3, only `live` lines not run, is fine). For each `ids:`
    failure on an ID the branch added, renumber the branch's ID to the next free one on
    `origin/main`, with every reference to it in the branch (spec, `decisions.md`, `Affects:`
-   lines, skills, diagrams), and commit. Never renumber an ID that came from `main`
-   (REPO-025). Re-render the diagrams and re-lock `mise.lock` if the rebase conflicted there.
+   lines, skills), and commit. Never renumber an ID that came from `main`
+   (REPO-025). Re-lock `mise.lock` if the rebase conflicted there.
    Run `check` again until nothing fails.
 5. Push the branch: `git push -u origin <branch>` (force-with-lease after a rebase of an
    already pushed branch).
