@@ -1,6 +1,6 @@
 ---
 name: dotfiles-worktree
-description: Start a `worktree` dotfiles issue (Linear team DEV) in its own git worktree at ~/wt/<branch>, herdr workspace and Claude Code session, or finish it after its pull request merges. Use when asked to start, open or spin up work on a DEV issue in parallel or in a worktree, or to clean up, remove or finish a merged issue's worktree.
+description: Start a `worktree` dotfiles issue (Linear team DEV) in its own git worktree at ~/wt/dev-N, herdr workspace and Claude Code session, or finish it after its pull request merges. Use when asked to start, open or spin up work on a DEV issue in parallel or in a worktree, or to clean up, remove or finish a merged issue's worktree.
 allowed-tools: mcp__claude_ai_Linear__get_issue, Bash(~/.config/dotfiles/worktree *)
 ---
 
@@ -48,10 +48,9 @@ the issue's own session, which `finish` closes (AGENT-013):
 2. Run `~/.config/dotfiles/check` in `$HOME`. Fix or report every `not ok` and `FAIL` line.
 3. Check in Linear that the issue is Done (the merged pull request sets it, REPO-027);
    report it if not, and leave the status alone (AGENT-010).
-4. Clean up: `~/.config/dotfiles/worktree finish '<gitBranchName>'`. It refuses unless
-   GitHub reports the pull request merged; it then closes the herdr workspace (and the
-   Claude Code session in it), and removes the worktree, its branch and empty folders under
-   `~/wt`.
+4. Clean up: `~/.config/dotfiles/worktree finish DEV-N`. It refuses unless GitHub reports
+   the pull request merged; it then closes the herdr workspace (and the Claude Code session
+   in it), and removes the worktree, its temp folder `/tmp/wt/dev-N` and its branch.
    - `--force` finishes without a merged pull request and drops uncommitted changes in the
      worktree. Use it only when the user asks, e.g. for an abandoned issue.
    - If it fails on uncommitted changes, report them; do not add `--force` yourself.

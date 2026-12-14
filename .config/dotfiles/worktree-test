@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests the state `worktree start` and `worktree finish` leave behind (REPO-028).
-# Runs the `worktree` next to this script against a throwaway $HOME: a bare repo ~/.dotfiles
+# Runs the `worktree` next to this script against a throwaway $HOME and temp root (in place of
+# /tmp/wt): a bare repo ~/.dotfiles
 # cloned from a local `origin`, a `main` with a .config/mise/config.toml, and stubs of herdr
 # and gh first on PATH. The stubs are this script, called through symlinks named herdr and
 # gh; they keep their state in $WT_TEST_STUB. Nothing outside the temporary folder changes.
@@ -60,7 +61,7 @@ stub_herdr() {
   fi
   local cmd="${1:-} ${2:-}"
   shift 2 || true
-  local id path ws pane cwd label kind task new force=()
+  local id path ws pane cwd env label kind task new force=()
   case "${cmd}" in
     'workspace list')
       jq -c '{result: {workspaces: .workspaces}}' "${state}"
@@ -108,8 +109,9 @@ stub_herdr() {
       id="$(stub_id p)"
       ws="$(opt --workspace "$@")"
       cwd="$(opt --cwd "$@")"
-      new="$(jq --arg id "${id}" --arg w "${ws}" --arg c "${cwd}" \
-        '.panes += [{pane_id: $id, workspace_id: $w, cwd: $c}]' "${state}")"
+      env="$(opt --env "$@")"
+      new="$(jq --arg id "${id}" --arg w "${ws}" --arg c "${cwd}" --arg e "${env}" \
+        '.panes += [{pane_id: $id, workspace_id: $w, cwd: $c, env: $e}]' "${state}")"
       stub_save "${new}"
       jq -cn --arg id "${id}" '{result: {root_pane: {pane_id: $id}}}'
       ;;
@@ -127,7 +129,7 @@ stub_herdr() {
       new="$(jq --arg n "$1" --arg k "${kind}" --arg p "${pane}" --arg t "${task}" \
         '(.panes[] | select(.pane_id == $p)) as $pane
         | .agents += [{name: $n, agent: $k, pane_id: $p, workspace_id: $pane.workspace_id,
-            cwd: $pane.cwd, agent_status: "idle", task: $t}]' "${state}")"
+            cwd: $pane.cwd, env: $pane.env, agent_status: "idle", task: $t}]' "${state}")"
       stub_save "${new}"
       ;;
     'agent rename')
@@ -165,6 +167,7 @@ fail() {
 # Runs a command in the throwaway environment.
 run() {
   env -i HOME="${home}" PATH="${stub}/bin:/usr/bin:/bin" WT_TEST_STUB="${stub}" \
+    WORKTREE_TMP_ROOT="${tmp_root}" \
     GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
     GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid \
     GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid "$@"
@@ -231,12 +234,28 @@ mise_ignores() {
   [[ "${out}" != *"${1#"${home}"/}"* ]]
 }
 
+# Prints the temp folder of the worktree $1.
+tmp_of() {
+  printf '%s\n' "${tmp_root}/${1#"${home}/wt/"}"
+}
+
+# True if the temp folder of the worktree $1 is a folder, not a link, with mode 700.
+private_tmp() {
+  local dir mode
+  dir="$(tmp_of "$1")"
+  [[ -d "${dir}" && ! -L "${dir}" ]] || return 1
+  mode="$(stat -c %a "${dir}")"
+  [[ "${mode}" == 700 ]]
+}
+
 # True if herdr has workspace $2 under the parent `dotfiles` on ~/.dotfiles, with its checkout
-# at $1, and in it exactly one agent: Claude Code named $3 in $1/.config with the issue's task.
+# at $1, and in it exactly one agent: Claude Code named $3 in $1/.config with the issue's task
+# and TMPDIR set to the worktree's temp folder.
 issue_open() {
-  local issue="${3^^}"
+  local issue="${3^^}" dir
+  dir="$(tmp_of "$1")"
   jq -e --arg r "${home}/.dotfiles" --arg p "$1" --arg l "$2" --arg n "$3" \
-    --arg t "${TASK_PREFIX} ${issue} ${TASK_SUFFIX}" '
+    --arg t "${TASK_PREFIX} ${issue} ${TASK_SUFFIX}" --arg e "TMPDIR=${dir}" '
     [.workspaces[] | select(.label == "dotfiles" and .worktree.checkout_path == $r
       and (.worktree.is_linked_worktree | not)) | .workspace_id] as $parents
     | [.workspaces[] | select(.worktree.checkout_path == $p)] as $ws
@@ -244,7 +263,8 @@ issue_open() {
     and $ws[0].label == $l and $ws[0].parent == $parents[0]
     and ([.agents[] | select(.workspace_id == $ws[0].workspace_id)] as $a
       | ($a | length) == 1 and $a[0].name == $n and $a[0].agent == "claude"
-      and $a[0].cwd == $p + "/.config" and $a[0].task == $t)' "${stub}/herdr.json"
+      and $a[0].cwd == $p + "/.config" and $a[0].task == $t and $a[0].env == $e)' \
+    "${stub}/herdr.json"
 }
 
 # True if herdr has no workspace on $1 and no agent named $2.
@@ -292,8 +312,9 @@ main() {
   tmp="$(cd "${tmp}" && pwd -P)"
   trap 'rm -rf "${tmp}"' EXIT
   home="${tmp}/home"
+  tmp_root="${tmp}/tmp/wt"
   stub="${tmp}/stub"
-  mkdir -p "${home}" "${stub}/bin"
+  mkdir -p "${home}" "${tmp}/tmp" "${stub}/bin"
   ln -s "${here}/worktree-test" "${stub}/bin/herdr"
   ln -s "${here}/worktree-test" "${stub}/bin/gh"
   ln -s "${mise_bin}" "${stub}/bin/mise"
@@ -310,65 +331,103 @@ main() {
   run /usr/bin/git -C "${seed}" push -q "${origin}" main
   run /usr/bin/git clone -q --bare "${origin}" "${home}/.dotfiles"
 
-  local dots="${home}/.dotfiles" one="${home}/wt/test/one" two="${home}/wt/test/two"
+  # Branches named as Linear names them; the folders are named after the issue.
+  local dots="${home}/.dotfiles" one="${home}/wt/dev-1" two="${home}/wt/dev-2"
+  local b1=u/dev-1-first-issue b2=u/dev-2-second
 
   # start: a new branch from main.
-  expect 0 start DEV-1 test/one 'First issue'
-  assert 'start: test/one is not checked out at ~/wt/test/one' is_worktree "${one}" test/one
-  assert 'start: test/one is not created from main' same_commit test/one main "${dots}"
+  expect 0 start DEV-1 "${b1}" 'First issue'
+  assert "start: ${b1} is not checked out at ~/wt/dev-1" is_worktree "${one}" "${b1}"
+  assert "start: ${b1} is not created from main" same_commit "${b1}" main "${dots}"
   assert 'start: mise does not ignore the worktree config' mise_ignores "${one}"
   assert 'start: herdr state for DEV-1 is wrong' issue_open "${one}" 'DEV-1 First issue' dev-1
+  assert 'start: no private temp folder for DEV-1' private_tmp "${one}"
 
   # start again: reuses everything, starts no second agent.
   cp "${stub}/herdr.json" "${tmp}/after-start.json"
-  expect 0 start DEV-1 test/one 'First issue'
+  expect 0 start DEV-1 "${b1}" 'First issue'
   assert 'start again: herdr state changed' cmp -s "${stub}/herdr.json" "${tmp}/after-start.json"
   assert 'start again: a second agent was started' agents_started 1
-  assert 'start again: test/one is no longer checked out' is_worktree "${one}" test/one
+  assert "start again: ${b1} is no longer checked out" is_worktree "${one}" "${b1}"
 
-  # start: an existing branch, no title, the parent workspace reused.
-  local tip
+  # start: an existing branch, no title, the parent workspace reused, a temp folder left
+  # open to others made private.
+  local tip two_tmp
   tip="$(git_home commit-tree -p main -m two 'main^{tree}')"
-  git_home branch test/two "${tip}"
-  expect 0 start DEV-2 test/two
-  assert 'start: test/two is not checked out at ~/wt/test/two' is_worktree "${two}" test/two
-  assert 'start: the existing test/two was not kept' same_commit test/two "${tip}" "${dots}"
+  git_home branch "${b2}" "${tip}"
+  two_tmp="$(tmp_of "${two}")"
+  mkdir -m 755 "${two_tmp}"
+  expect 0 start DEV-2 "${b2}"
+  assert "start: ${b2} is not checked out at ~/wt/dev-2" is_worktree "${two}" "${b2}"
+  assert "start: the existing ${b2} was not kept" same_commit "${b2}" "${tip}" "${dots}"
   assert 'start: herdr state for DEV-2 is wrong' issue_open "${two}" DEV-2 dev-2
   assert 'start: DEV-1 changed when DEV-2 started' \
     issue_open "${one}" 'DEV-1 First issue' dev-1
+  assert 'start: the temp folder for DEV-2 is not private' private_tmp "${two}"
+
+  # start refuses a temp folder that is a link, before it creates anything.
+  local three="${home}/wt/dev-3" link mode
+  link="$(tmp_of "${three}")"
+  mkdir -m 755 "${tmp}/elsewhere"
+  ln -s "${tmp}/elsewhere" "${link}"
+  expect 1 start DEV-3 u/dev-3-third
+  assert 'start refused: ~/wt/dev-3 was created' test ! -e "${three}"
+  assert 'start refused: herdr was asked to start a third agent' agents_started 2
+  mode="$(stat -c %a "${tmp}/elsewhere")"
+  assert 'start refused: the link target changed mode' test "${mode}" = 755
+  rm "${link}"
 
   # finish refuses without a merged pull request, then with uncommitted changes.
-  git_home push -q origin test/one
-  expect 1 finish test/one
+  git_home push -q origin "${b1}"
+  printf 'x\n' >"$(tmp_of "${one}")/left-by-the-session"
+  expect 2 finish "${b1}"
+  expect 1 finish DEV-9
+  expect 1 finish DEV-1
   printf 'OPEN\n' >"${stub}/gh-state"
-  expect 1 finish test/one
+  expect 1 finish DEV-1
   printf 'x\n' >"${one}/uncommitted"
   printf 'MERGED\n' >"${stub}/gh-state"
-  expect 1 finish test/one
-  assert 'finish refused: test/one was removed' is_worktree "${one}" test/one
+  expect 1 finish DEV-1
+  assert "finish refused: ${b1} was removed" is_worktree "${one}" "${b1}"
   assert 'finish refused: the uncommitted file is gone' test -f "${one}/uncommitted"
+  assert 'finish refused: the temp folder is gone' private_tmp "${one}"
   assert 'finish refused: herdr state for DEV-1 changed' \
     issue_open "${one}" 'DEV-1 First issue' dev-1
 
   # finish --force: no merged pull request, uncommitted changes dropped.
   printf 'OPEN\n' >"${stub}/gh-state"
-  expect 0 finish --force test/one
-  assert 'finish --force: ~/wt/test/one remains' test ! -e "${one}"
+  expect 0 finish --force DEV-1
+  local one_tmp
+  one_tmp="$(tmp_of "${one}")"
+  assert 'finish --force: ~/wt/dev-1 remains' test ! -e "${one}"
   assert 'finish --force: git still lists the worktree' unlisted "${one}"
   assert 'finish --force: herdr still has DEV-1' issue_closed "${one}" dev-1
-  assert 'finish --force: the local branch remains' no_branch "${dots}" test/one
-  assert 'finish --force: the branch remains on origin' no_branch "${origin}" test/one
-  assert 'finish --force: ~/wt/test was removed while not empty' test -d "${home}/wt/test"
+  assert 'finish --force: the local branch remains' no_branch "${dots}" "${b1}"
+  assert 'finish --force: the branch remains on origin' no_branch "${origin}" "${b1}"
+  assert 'finish --force: the temp folder remains' test ! -e "${one_tmp}"
+  assert 'finish --force: ~/wt was removed while not empty' test -d "${home}/wt"
+  assert 'finish --force: the temp folder of DEV-2 is gone' private_tmp "${two}"
   assert 'finish --force: DEV-2 changed' issue_open "${two}" DEV-2 dev-2
 
-  # finish: a merged pull request, a clean worktree; ~/wt is left empty and removed.
+  # finish: an issue whose worktree is gone already; its branch is found by name, not
+  # confused with the branch of DEV-40.
+  local b4=u/dev-4-gone b40=u/dev-40-other
+  git_home branch "${b4}" main
+  git_home branch "${b40}" main
   printf 'MERGED\n' >"${stub}/gh-state"
-  expect 0 finish test/two
-  assert 'finish: ~/wt/test/two remains' test ! -e "${two}"
+  expect 0 finish DEV-4
+  assert 'finish: the branch of DEV-4 remains' no_branch "${dots}" "${b4}"
+  assert "finish: ${b40} was removed" same_commit "${b40}" main "${dots}"
+
+  # finish: a merged pull request, a clean worktree; ~/wt and the temp root are left empty
+  # and removed.
+  expect 0 finish DEV-2
+  assert 'finish: ~/wt/dev-2 remains' test ! -e "${two}"
   assert 'finish: git still lists the worktree' unlisted "${two}"
   assert 'finish: herdr still has DEV-2' issue_closed "${two}" dev-2
-  assert 'finish: the local branch remains' no_branch "${dots}" test/two
+  assert 'finish: the local branch remains' no_branch "${dots}" "${b2}"
   assert 'finish: the empty ~/wt remains' test ! -e "${home}/wt"
+  assert 'finish: the empty temp root remains' test ! -e "${tmp_root}"
 
   ((failures == 0))
 }

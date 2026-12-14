@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
 # Starts and finishes a `worktree` issue (REPO-023, REPO-028, D-026).
-# `start` checks the issue's branch out at ~/wt/<branch>, opens a herdr workspace for it under
+# `start` checks the issue's branch out at ~/wt/dev-N, opens a herdr workspace for it under
 # the parent workspace `dotfiles` (on the bare repo, the only place herdr finds it) and starts
-# Claude Code in its .config with the issue as its task. `finish` removes all of that after
-# the pull request merges. Works on the bare repo ~/.dotfiles, wherever this script lies.
+# Claude Code in its .config with the issue as its task and TMPDIR set to the issue's own
+# temp folder /tmp/wt/dev-N. `finish` removes all of that after the pull request merges.
+# Works on the bare repo ~/.dotfiles, wherever this script lies. $WORKTREE_TMP_ROOT replaces
+# /tmp/wt, for worktree-test only.
 # Usage: worktree [--session <name>] start DEV-N <branch> [<title>]
-#        worktree [--session <name>] finish [--force] <branch>
+#        worktree [--session <name>] finish [--force] DEV-N
 #   --session  the herdr session to drive (default: the running one)
 #   --force    finish without a merged pull request, dropping uncommitted changes
 set -euo pipefail
 shopt -s inherit_errexit
 
 readonly USAGE='usage: worktree [--session <name>] start DEV-N <branch> [<title>]
-       worktree [--session <name>] finish [--force] <branch>'
+       worktree [--session <name>] finish [--force] DEV-N'
 readonly REPO="${HOME}/.dotfiles"
 readonly WT_ROOT="${HOME}/wt"
+readonly TMP_ROOT="${WORKTREE_TMP_ROOT:-/tmp/wt}"
 readonly PARENT_LABEL='dotfiles'
 
 die() {
@@ -82,16 +85,60 @@ is_worktree_of() {
       '$0 == p {hit = 1; next} /^worktree / {hit = 0} hit && $0 == b {found = 1} END {exit !found}'
 }
 
+# Prints the branch checked out in $1 if it is a worktree of the repo (empty if not).
+worktree_branch() {
+  git_repo worktree list --porcelain | awk -v p="worktree $1" '
+    $0 == p {hit = 1; next}
+    /^worktree / {hit = 0}
+    hit && /^branch refs\/heads\// {sub(/^branch refs\/heads\//, ""); print; exit}'
+}
+
+# Prints the only local branch named after the issue $1 (dev-N) as Linear names them, with
+# the issue id as a whole path part or a prefix ending in `-` (empty unless exactly one).
+issue_branch() {
+  local found
+  found="$(git_repo for-each-ref --format='%(refname:short)' refs/heads \
+    | grep -E "(^|/)$1(-[^/]*)?$" || true)"
+  [[ -n "${found}" && "${found}" != *$'\n'* ]] && printf '%s\n' "${found}"
+  return 0
+}
+
+# Creates the temp folder $TMP_ROOT/$1 and $TMP_ROOT itself, mode 700, and prints its path.
+# Refuses either if it is a link or not the user's: /tmp is shared.
+make_tmp() {
+  local dir
+  for dir in "${TMP_ROOT}" "${TMP_ROOT}/$1"; do
+    mkdir -m 700 "${dir}" 2>/dev/null || true
+    [[ -d "${dir}" && ! -L "${dir}" && -O "${dir}" ]] \
+      || die "${dir} is not a folder of yours; remove it or fix it by hand"
+    chmod 700 "${dir}"
+  done
+  printf '%s\n' "${dir}"
+}
+
+# Removes $1 if it is empty, then each empty folder above it up to and including $2.
+prune_empty() {
+  local dir="$1"
+  while [[ "${dir}" == "$2" || "${dir}" == "$2"/* ]]; do
+    if [[ -d "${dir}" ]]; then
+      rmdir "${dir}" 2>/dev/null || break
+    fi
+    dir="$(dirname "${dir}")"
+  done
+}
+
 cmd_start() {
   (($# >= 2 && $# <= 3)) || usage 'start takes DEV-N, a branch and an optional title'
   local issue="$1" branch="$2" title="${3:-}"
   [[ "${issue}" =~ ^DEV-[0-9]+$ ]] || usage "not an issue id: ${issue}"
   check_branch "${branch}"
-  local path="${WT_ROOT}/${branch}"
   local agent="${issue,,}"
+  local path="${WT_ROOT}/${agent}"
   local label="${issue}${title:+ ${title}}"
 
   workspaces >/dev/null || die 'no herdr session answers; start herdr first'
+  local tmp
+  tmp="$(make_tmp "${agent}")"
 
   # The worktree.
   if [[ -e "${path}" ]]; then
@@ -142,7 +189,7 @@ cmd_start() {
     return 0
   fi
   pane="$(hd tab create --workspace "${ws}" --cwd "${path}/.config" --label claude \
-    --no-focus | jq -r '.result.root_pane.pane_id')"
+    --env "TMPDIR=${tmp}" --no-focus | jq -r '.result.root_pane.pane_id')"
   local out code
   if out="$(hd agent start "${agent}" --kind claude --pane "${pane}" --timeout 60000 \
     -- "Work on ${issue} with the dotfiles-change skill." 2>&1)"; then
@@ -191,10 +238,21 @@ cmd_finish() {
     force=true
     shift
   fi
-  (($# == 1)) || usage 'finish takes one branch'
-  local branch="$1"
-  check_branch "${branch}"
-  local path="${WT_ROOT}/${branch}"
+  (($# == 1)) || usage 'finish takes one issue id'
+  local issue="$1"
+  [[ "${issue}" =~ ^DEV-[0-9]+$ ]] || usage "not an issue id: ${issue}"
+  local name="${issue,,}"
+  local path="${WT_ROOT}/${name}"
+  local branch in_worktree=false
+  branch="$(worktree_branch "${path}")"
+  if [[ -n "${branch}" ]]; then
+    in_worktree=true
+  else
+    branch="$(issue_branch "${name}")"
+  fi
+  if [[ -z "${branch}" ]] && ! "${force}"; then
+    die "no worktree at ${path} and no single branch for ${issue}; --force cleans up anyway"
+  fi
 
   if ! "${force}"; then
     local repo state
@@ -222,31 +280,35 @@ cmd_finish() {
     # The workspace may outlive its worktree.
     hd workspace close "${ws}" >/dev/null 2>&1 || true
   fi
-  if is_worktree_of "${path}" "${branch}"; then
+  # herdr may have removed the worktree already.
+  local left=''
+  "${in_worktree}" && left="$(worktree_branch "${path}")"
+  if [[ -n "${left}" ]]; then
     git_repo worktree remove "${force_flag[@]}" "${path}" \
       || die "git could not remove ${path} (uncommitted changes? --force drops them)"
   fi
   git_repo worktree prune
 
-  if git_repo show-ref --verify --quiet "refs/heads/${branch}"; then
-    git_repo branch --quiet -D "${branch}"
-  fi
-  if git_repo ls-remote --exit-code --heads origin "${branch}" >/dev/null 2>&1; then
-    git_repo push --quiet origin --delete "${branch}"
-  fi
-  if git_repo show-ref --verify --quiet "refs/remotes/origin/${branch}"; then
-    git_repo branch --quiet -dr "origin/${branch}"
+  if [[ -n "${branch}" ]]; then
+    if git_repo show-ref --verify --quiet "refs/heads/${branch}"; then
+      git_repo branch --quiet -D "${branch}"
+    fi
+    if git_repo ls-remote --exit-code --heads origin "${branch}" >/dev/null 2>&1; then
+      git_repo push --quiet origin --delete "${branch}"
+    fi
+    if git_repo show-ref --verify --quiet "refs/remotes/origin/${branch}"; then
+      git_repo branch --quiet -dr "origin/${branch}"
+    fi
   fi
 
-  # Empty folders left under ~/wt, up to and including ~/wt itself.
-  local dir="${path}"
-  while [[ "${dir}" == "${WT_ROOT}" || "${dir}" == "${WT_ROOT}"/* ]]; do
-    if [[ -d "${dir}" ]]; then
-      rmdir "${dir}" 2>/dev/null || break
-    fi
-    dir="$(dirname "${dir}")"
-  done
-  printf 'worktree: finished %s\n' "${branch}"
+  # The temp folder, then ~/wt and /tmp/wt if they are left empty.
+  local tmp="${TMP_ROOT}/${name}"
+  if [[ -d "${tmp}" && ! -L "${tmp}" ]]; then
+    rm -rf -- "${tmp}"
+  fi
+  prune_empty "${path}" "${WT_ROOT}"
+  prune_empty "${tmp}" "${TMP_ROOT}"
+  printf 'worktree: finished %s%s\n' "${issue}" "${branch:+ (${branch})}"
 }
 
 main() {

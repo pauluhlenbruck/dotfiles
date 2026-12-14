@@ -89,9 +89,9 @@ Prefix: `REPO`
   or settings in an external service (Linear, GitHub). Otherwise it is `worktree`. The
   Housekeeping issue is `live` (REPO-040). (→ D-020, D-068)
 - **REPO-023** `$HOME` has `main` checked out. A `worktree` issue is built on its own branch,
-  named by Linear's `gitBranchName`, in its own git worktree at `~/wt/<gitBranchName>`, which
-  the allowlist ignores, and reaches `main` only through a GitHub pull request. `live` issues
-  are committed to `main` in `$HOME`, one at a time. (→ D-020, D-026)
+  named by Linear's `gitBranchName`, in its own git worktree at `~/wt/dev-N`, which the
+  allowlist ignores, and reaches `main` only through a GitHub pull request. `live` issues are
+  committed to `main` in `$HOME`, one at a time. (→ D-020, D-026)
 - **REPO-024** A pull request is squash-merged, and GitHub deletes its branch on merge. Its
   title follows the commit format (`<component>: <what> (<RULE-IDs>)`) and its description has
   the REPO-020 line; together they are the commit message on `main`. (→ D-020, D-026)
@@ -113,17 +113,19 @@ Prefix: `REPO`
   no action; merged → Done. A `Closes DEV-N` commit pushed to `main` sets issue N to Done.
   (→ D-025)
 - **REPO-028** `.config/dotfiles/worktree` works on the bare repo `~/.dotfiles`, wherever it
-  lies, and drives the running herdr session (`--session <name>` picks another).
-  `worktree start DEV-N <branch> [<title>]` leaves `<branch>` (created from `main` if missing)
-  checked out at `~/wt/<branch>`, with mise ignoring the worktree's
-  `.config/mise/config.toml`, open in the herdr workspace `DEV-N <title>` under a parent
-  workspace `dotfiles` on `~/.dotfiles`, and Claude Code running as the herdr agent `dev-N` in
-  the workspace's `.config` with the task `Work on DEV-N with the dotfiles-change skill.`; run
-  again, it reuses all of these and starts no second agent. `worktree finish <branch>` refuses
-  unless the branch's pull request is merged (`--force` skips that and drops uncommitted
-  changes), then removes the worktree, mise's ignore of its config, its herdr workspace and
-  agent, the local branch, a remote branch still on `origin`, and empty folders under `~/wt`;
-  the parent workspace `dotfiles` stays. Usage errors exit 2. (→ D-026, D-065)
+  lies, and drives the running herdr session (`--session <name>` picks another). `worktree start
+  DEV-N <branch> [<title>]` leaves `<branch>` (created from `main` if missing) checked out at
+  `~/wt/dev-N`, with mise ignoring the worktree's `.config/mise/config.toml`, open in the herdr
+  workspace `DEV-N <title>` under a parent workspace `dotfiles` on `~/.dotfiles`, and Claude
+  Code running as the herdr agent `dev-N` in the workspace's `.config` with the task `Work on
+  DEV-N with the dotfiles-change skill.` and `TMPDIR` set to its own temp folder
+  `/tmp/wt/dev-N`, owned by the user with mode 700; run again, it reuses all of these and starts
+  no second agent. `worktree finish DEV-N` finds the branch checked out at `~/wt/dev-N`, or else
+  the only local branch named after the issue, and refuses unless its pull request is merged
+  (`--force` skips that and drops uncommitted changes); it then removes the worktree, its temp
+  folder, mise's ignore of its config, its herdr workspace and agent, the local branch, a remote
+  branch still on `origin`, and `~/wt` and `/tmp/wt` if left empty; the parent workspace
+  `dotfiles` stays. Usage errors exit 2. (→ D-026, D-065)
 - **REPO-029** `.github/workflows/check.yml` runs the checkout's `.config/dotfiles/check` on
   GitHub Actions for every pull request to `main` and every push to `main`. mise installs the
   tools the bats tests need, bats included, from the checkout's `mise.lock` (`--locked`), with
