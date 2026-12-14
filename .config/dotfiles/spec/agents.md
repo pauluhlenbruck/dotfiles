@@ -20,16 +20,11 @@ Prefix: `AGENT`
   Check: `jq -e '.env.DISABLE_AUTOUPDATER == "1" and (has("hooks") | not)' .config/claude/settings.json >/dev/null`
 - **AGENT-005** The `dotfiles-drift` skill runs `~/.config/dotfiles/check`, then reports each
   rule as OK, Missing, Violated or Vague with evidence, and lists behavior no rule describes as
-  Uncovered, per Scope. It reports and never edits. For every row that is not OK, it offers to
-  file a `DEV` issue through the `dotfiles-issue` skill, whether the work is done now or later.
-  With a Linear connection, it also lists as Missing each open `dotfiles` issue without exactly
-  one `lane` label, each Done `dotfiles` issue without an outcome comment (AGENT-011), each
-  Done `dotfiles` issue without a `Closes DEV-N` commit on `origin/main` whose outcome comment
-  does not say `No commit`, and each pair of open `dotfiles` issues without a blocking link
-  where one needs the other's result or both change the same spec rule or part of a file (as
-  in AGENT-009). For such a pair it offers the link instead of an issue, and adds it in Linear
-  after the report, each link only after the user agrees. (→ D-012, D-020, D-023, D-045)
-  Check: `f=.config/agents/skills/dotfiles-drift/SKILL.md; grep -q 'every row that is not OK' $f && grep -q 'lane' $f && grep -q '## Outcome' $f && grep -q 'origin/main' $f && grep -q 'blockedBy' $f`
+  Uncovered, per Scope. With a Linear connection it also reports the `dotfiles` issues that
+  break the rules for issues. It reports and never edits: for every row that is not OK it
+  offers a `DEV` issue through the `dotfiles-issue` skill, or a blocking link between two
+  issues, and files each only after the user agrees. (→ D-012, D-020, D-023, D-045, D-065)
+  Check: `f=.config/agents/skills/dotfiles-drift/SKILL.md; grep -q 'every row that is not OK' $f && grep -q 'dotfiles-issue' $f && grep -q 'blockedBy' $f`
 - **AGENT-006** Skills live in `~/.config/agents/skills/<name>/`. For each one,
   `~/.config/claude/skills/<name>` is a tracked relative symlink to
   `../../agents/skills/<name>`. (→ D-010)

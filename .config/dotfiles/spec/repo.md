@@ -126,19 +126,15 @@ Prefix: `REPO`
   (→ D-025)
 - **REPO-028** `.config/dotfiles/worktree` works on the bare repo `~/.dotfiles`, wherever it
   lies, and drives the running herdr session (`--session <name>` picks another).
-  `worktree start DEV-N <branch> [<title>]` checks out `<branch>` at `~/wt/<branch>`, creating
-  the branch from `main` if it does not exist, and reuses a worktree already there; it has
-  mise ignore the worktree's `.config/mise/config.toml`; it opens the herdr workspace
-  `DEV-N <title>` for the worktree, under a parent workspace `dotfiles` on `~/.dotfiles`,
-  creating that one if missing, and reuses a workspace already open for the worktree; in the
-  workspace's `.config` it starts Claude Code as the herdr agent `dev-N` with the task
-  `Work on DEV-N with the dotfiles-change skill.`, unless that agent runs already. A Claude
-  Code agent that herdr detects in that workspace's `.config`, or in the started pane after
-  `agent start` fails (e.g. times out), counts as running: `start` names it `dev-N`, reports
-  it and exits 0. `worktree finish <branch>` refuses unless the branch's pull request
-  is merged (`--force` skips that and drops uncommitted changes), then closes the herdr
-  workspace, removes the mise ignore, the worktree, the local branch, a remote branch still on
-  `origin`, and empty folders under `~/wt`. Usage errors exit 2. (→ D-026)
+  `worktree start DEV-N <branch> [<title>]` leaves `<branch>` (created from `main` if missing)
+  checked out at `~/wt/<branch>`, with mise ignoring the worktree's
+  `.config/mise/config.toml`, open in the herdr workspace `DEV-N <title>` under a parent
+  workspace `dotfiles` on `~/.dotfiles`, and Claude Code running as the herdr agent `dev-N` in
+  the workspace's `.config` with the task `Work on DEV-N with the dotfiles-change skill.`; run
+  again, it reuses all of these and starts no second agent. `worktree finish <branch>` refuses
+  unless the branch's pull request is merged (`--force` skips that and drops uncommitted
+  changes), then removes all of these, the local branch, a remote branch still on `origin`,
+  and empty folders under `~/wt`. Usage errors exit 2. (→ D-026, D-065)
   Check: `w=.config/dotfiles/worktree; test -x $w && { $w >/dev/null 2>&1; test $? = 2; } && { $w start >/dev/null 2>&1; test $? = 2; } && { $w finish >/dev/null 2>&1; test $? = 2; }`
 - **REPO-029** `.github/workflows/check.yml` runs the checkout's `.config/dotfiles/check` on
   GitHub Actions for every pull request to `main` and every push to `main`. mise installs the
@@ -173,61 +169,40 @@ Prefix: `REPO`
   `.config/dev-templates/common/jactionlint.yaml` (TMPL-022), and the online jactionlint step
   of `check.yml` (REPO-029) selects `action-release-cooldown` and `unused-ignore`. (→ D-048)
   Check: `w=.github/workflows/check.yml; test "$(readlink .github/jactionlint.yaml)" = ../.config/dev-templates/common/jactionlint.yaml && grep -qE -- '--select=([a-z-]+,)*action-release-cooldown(,|$)' $w && grep -qE -- '--select=([a-z-]+,)*unused-ignore(,|$)' $w`
-- **REPO-034** `.config/dotfiles/install` sets up a machine with one command,
+- **REPO-034** `.config/dotfiles/install` sets up a machine of every supported system
+  (REPO-039) with one command,
   `curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh`.
-  It is POSIX sh, asks nothing but `sudo`'s password, and exits non-zero on any failure with a
-  message that names the next step; on `INT`, `TERM` or `HUP` it exits too and removes its
-  temporary files. In order, it:
-  stops unless `uname -s` is `Linux`, naming the supported systems;
-  stops when it runs as root through `sudo` (`SUDO_USER` names a user other than `root`),
-  printing the command without `sudo`, unless `DOTFILES_ALLOW_ROOT=1`; plain root stays allowed;
-  installs MISE-001's packages with `apt` (`ID` or `ID_LIKE` in `/etc/os-release` names
-  `debian` or `ubuntu`) or `pacman` (`arch`), only when one is missing, through `sudo` unless it
-  runs as root; on any other system it stops and names the supported ones;
-  clones `$DOTFILES_REPO` (default `https://github.com/pauluhlenbruck/dotfiles.git`) bare into
-  `~/.dotfiles`, sets the bare repo's `core.excludesFile`, `remote.origin.fetch` and
-  `core.hooksPath` (REPO-002, REPO-012), moves every path in `$HOME` that the checkout would
-  replace, and `~/.gitconfig`, into a new `~/.dotfiles-backup/<timestamp>/`, lists them, and
-  checks out `$DOTFILES_REF` (default `main`);
-  then runs the checked-out `~/.config/dotfiles/install` once (`DOTFILES_INSTALL_STAGE=2`), which
-  does every step again and the rest;
-  installs mise when it is missing with the `install.sh` of one pinned mise release (`# pin:`)
-  from GitHub Releases, checked against a pinned sha256 before it runs (a mismatch removes the
-  file and stops), runs `mise install`, explaining exit 137 as a likely out-of-memory kill, then
-  `mise doctor` with mise's own directory and its shims directory on `PATH`, and fails on every
-  problem doctor reports;
-  prints the commands that set this machine's git identity in `~/.config/git/config.local`
-  when that file sets none.
-  When `~/.dotfiles` is a bare clone of the same repo with a checkout, it neither clones nor
-  checks out; when it is anything else, it stops before changing anything. A second run
-  changes no file. (→ D-049, D-050, D-060)
-  Check: `f=.config/dotfiles/install; test -x $f && shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f && grep -qE '^readonly MISE_PINNED_VERSION=.*# pin: ' $f && grep -qE "^readonly MISE_INSTALLER_SHA256='[0-9a-f]{64}'" $f && grep -qF 'sha256sum -c' $f && grep -qF 'releases/download/v' $f && ! grep -qF 'mise.run' $f && grep -qF 'DOTFILES_INSTALL_STAGE=2' $f && grep -qF "trap 'exit 130' INT" $f`
+  It is POSIX sh and asks nothing but `sudo`'s password. On any other system, on any failure
+  and on `INT`, `TERM` or `HUP` it exits non-zero with a message that names the next step and
+  leaves no temporary file. It refuses to run as root through `sudo` (`SUDO_USER` names a user
+  other than `root`) unless `DOTFILES_ALLOW_ROOT=1`. When it succeeds, MISE-001's packages are
+  installed; `~/.dotfiles` is a bare clone of `$DOTFILES_REPO` (default
+  `https://github.com/pauluhlenbruck/dotfiles.git`), configured as REPO-002 and REPO-012 say,
+  with `$DOTFILES_REF` (default `main`) checked out, and every file the checkout replaced, and
+  `~/.gitconfig`, is listed and moved into a new `~/.dotfiles-backup/<timestamp>/`; mise is
+  installed from one pinned release (`# pin:`) whose installer matched a pinned sha256 before
+  it ran, and `mise install` and `mise doctor` passed; and when `~/.config/git/config.local`
+  sets no git identity, the commands that set one are printed. When `~/.dotfiles` exists and
+  is not a bare clone of the same repo, it changes nothing. A second run changes no file.
+  (→ D-049, D-050, D-060, D-065)
+  Check: `f=.config/dotfiles/install; test -x $f && shellcheck --rcfile .config/dotfiles/.shellcheckrc $f && shfmt -i 2 -ci -bn -d $f && grep -qE '^readonly MISE_PINNED_VERSION=.*# pin: ' $f && grep -qE "^readonly MISE_INSTALLER_SHA256='[0-9a-f]{64}'" $f && grep -qF 'sha256sum -c' $f && grep -qF 'releases/download/v' $f && ! grep -qF 'mise.run' $f && grep -qF "trap 'exit 130' INT" $f`
 - **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on clean systems
   on every pull request to `main`, every push to `main`, weekly on `main` (`schedule`) and by
-  hand (`workflow_dispatch`): one job per container image in its matrix
-  (`ubuntu:26.04`, `archlinux:latest`) on the `ubuntu-26.04` runner, with no checkout and no
-  action. Each job installs only `curl`, `ca-certificates` and `sudo`, adds a user with
-  passwordless `sudo`, and fails unless that user's `curl … | sudo sh` of the commit's install
-  script exits non-zero with the message naming the command without `sudo`, and leaves no
-  `/root/.dotfiles`. Then, as that user, it pipes the commit's install script from
-  `raw.githubusercontent.com` to `sh`, with `DOTFILES_REPO` set to the repository,
-  `DOTFILES_REF` to the branch under test (a pull request's head branch, else the run's branch)
-  and the job's token in `MISE_GITHUB_TOKEN`. It fails unless `HEAD` of `~/.dotfiles` is then
-  the commit under test. As that user, in a login shell, it sets a git identity in
-  `~/.config/git/config.local` and runs `~/.config/dotfiles/check`; the job fails on every
-  `FAIL` line except REPO-030's (its fields need admin access) and, when the branch under test
-  is not `main`, REPO-023's, and on exit 3. Its summary lists the failures. Then, as that user
-  in a login shell, with no `~/.rustup`, in a new directory holding a copy of
-  `.config/dev-templates/rust/rust-toolchain.toml`, it runs `mise install`, creates a crate with
-  `cargo init`, and runs `cargo clippy -- -D warnings`, `cargo fmt --check` and
-  `rust-analyzer --version`; the job fails if any of them fails (MISE-010), or if
-  `~/.config/mise/mise.lock` changed (MISE-016). Then, in another new directory holding a
-  `.node-version` and a `package.json` whose `packageManager` names a pnpm, both older than the
-  global `node` and `pnpm`, it runs `mise install`; the job fails unless `node` and `pnpm` are
-  then those versions and `~/.config/mise/mise.lock` is unchanged (MISE-016). The workflow
-  passes jactionlint with the `pedantic` profile. Each job of its matrix is a required status
-  check of REPO-030.
-  (→ D-051, D-055, D-056, D-060)
+  hand (`workflow_dispatch`): one job per container image in its matrix (`ubuntu:26.04`,
+  `archlinux:latest`), with no checkout and no action, as a new user with passwordless `sudo`
+  and the job's token in `MISE_GITHUB_TOKEN`. The job pipes the commit's install script from
+  `raw.githubusercontent.com` to `sh`, with `DOTFILES_REPO` and `DOTFILES_REF` naming the
+  repository and the branch under test, and fails unless:
+  `curl … | sudo sh` is refused as REPO-034 says and leaves no `/root/.dotfiles`;
+  `HEAD` of `~/.dotfiles` is then the commit under test;
+  `~/.config/dotfiles/check`, in a login shell, prints no `FAIL` but REPO-030's and, off
+  `main`, REPO-023's, and does not exit 3;
+  `mise install` in a new Rust project (MISE-010) and in a new TypeScript project that pins a
+  `node` and a `pnpm` older than the global ones gets their toolchains and leaves
+  `~/.config/mise/mise.lock` unchanged (MISE-016).
+  Its summary lists the failures. The workflow passes jactionlint with the `pedantic` profile.
+  Each job of its matrix is a required status check of REPO-030.
+  (→ D-051, D-055, D-056, D-060, D-065)
   Check: `w=.github/workflows/fresh.yml; jactionlint --no-online --profile pedantic --strict-exit $w && grep -qF '| sudo sh' $w && grep -qF 'without sudo' $w && for t in pull_request push schedule workflow_dispatch; do grep -q "^  $t:" $w || exit 1; done && grep -qF "'ubuntu:26.04'" $w && grep -qF "'archlinux:latest'" $w && grep -q 'MISE_GITHUB_TOKEN: \${{ github.token }}' $w && grep -qF 'cp ~/.config/dev-templates/rust/rust-toolchain.toml .' $w && grep -qF '> .node-version' $w && grep -q 'packageManager.*pnpm@' $w && grep -qF '.github/workflows/fresh.yml' .github/workflows/check.yml && ! grep -qE '^\s*-? *uses:' $w && for s in $(sed -nE "s/^ *system: \[(.*)\].*/\1/p" $w | tr -d "' " | tr , ' '); do grep -qF "{\"context\": \"install ($s)\", \"integration_id\": 15368}" .config/dotfiles/spec/repo.md || exit 1; done`
 - **REPO-036** `~/.github/README.md` is the repository's front page, written for the owner, in
   at most 60 lines: a short summary of the dotfiles, the supported systems (for each, whether
@@ -262,3 +237,5 @@ Prefix: `REPO`
   never tracked. (→ D-062, D-063)
   Check: `nvim --clean --headless --cmd 'set rtp^=.config/nvim' -c 'lua require("dotfiles_help").check(".config/dotfiles/doc")'`
   Check: `! $DOTFILES_GIT ls-files --error-unmatch .config/dotfiles/doc/tags >/dev/null 2>&1`
+- **REPO-039** The supported systems are Debian, Ubuntu, Arch Linux and their derivatives.
+  (→ D-065)

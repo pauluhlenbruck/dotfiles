@@ -1023,3 +1023,19 @@ or script on `PATH` (would need a tracked file outside the bash Scope and still 
 `git help`).
 Costs: `dotfiles help <command>` no longer shows git's help; `git help <command>` does.
 Affects: SHELL-005, SHELL-012
+
+## D-065 · 2026-12-14 · Spec rules state contracts; steps live in code and tests
+The rules for `worktree` (REPO-028), `install` (REPO-034), `fresh.yml` (REPO-035) and the
+`dotfiles-drift` skill (AGENT-005) state only what must hold: inputs, the state left behind,
+refusals, idempotency and exit codes. The order of steps and how each is done live in the
+script, the workflow or the skill. The supported systems are listed once, in REPO-039; other
+rules refer to it.
+Why: the long rules retold their code step by step, against the spec's own format ("not a
+restatement of a line of code"), so every change to the script meant editing the rule too.
+The supported systems were spread over the install rule, MISE-001 and the README, and adding
+one meant finding them all.
+Rejected: keeping the steps for `worktree`, whose behavior no test covers beyond its usage
+exit codes; prose in the spec does not test it.
+Costs: details such as how `worktree start` recognises an agent herdr timed out on, or
+`install` re-running its checked-out copy (D-060), are now only in the code and the decisions.
+Affects: REPO-028, REPO-034, REPO-035, REPO-039, AGENT-005, MISE-001
