@@ -19,7 +19,8 @@ which skips a test outside `$HOME`; `check` counts such a skip as `live`. A
 rule that lives both in a tracked file and on the machine gets two tests: one
 reads the checkout's file and runs everywhere, a live one asks the machine
 (`git.bats` has both for GIT-002). To run one file alone,
-`bats .config/dotfiles/tests/repo.bats`.
+`bats .config/dotfiles/tests/repo.bats`. A new or changed rule gets a test,
+not a new `Check:` line; the old lines keep running until they have moved.
 
 To try a branch before it is merged, run `.config/dotfiles/try nvim` (or
 `tmux`, `herdr`, `bash`) in its worktree, with any arguments for the tool

@@ -53,6 +53,12 @@ housekeeping and goes through the full steps below with its own issue.
    a changed decision rewrites its own entry, a new one takes the next `D-NNN`, and one taken
    over whole becomes a tombstone (→ D-066). On a branch, count from its base; step 3.4 fixes
    clashes before the merge (REPO-025).
+
+   A new or changed rule that can be checked mechanically gets its check as a bats test in
+   `~/.config/dotfiles/tests/<spec>.bats`, tagged and named with its rule ID, as `spec/README.md`
+   (Format), REPO-042, REPO-043 and D-071 say. Add no new `Check:` line; when a changed
+   rule's `Check:` line no longer fits, replace it with a test and delete the line. Break the
+   rule once on purpose and see the test fail.
 4. A new tracked file must fall in a Scope (extend one, or add a spec file and its row in
    `spec/README.md`), be portable, and hold no secrets (REPO-003, REPO-004, REPO-005). If
    the allowlist `~/.config/dotfiles/gitignore` does not open its place yet, open it there:
@@ -64,7 +70,7 @@ housekeeping and goes through the full steps below with its own issue.
 1. Run `~/.config/dotfiles/check` (in a worktree: its own `.config/dotfiles/check`, which
    prints `live` for the checks only `$HOME` can run). Fix or report every `FAIL`. To
    re-check one Scope after a fix, `check <spec>` (e.g. `agents`) runs only that spec
-   file's `Check:` lines.
+   file's `Check:` lines and `tests/<spec>.bats`.
 2. Run the slow checks that apply:
    - `mise/config.toml` or `mise.lock` changed: `mise install`, then
      `mise lock -g -p linux-x64,linux-arm64` twice; the second run leaves `mise.lock`
@@ -106,7 +112,7 @@ Commit only when the user asks. Where you commit depends on the issue's lane (RE
 issues go on:
 
 4. Rebase and check: `git fetch origin`, `git rebase origin/main`, then run the worktree's
-   own `.config/dotfiles/check` (exit 3, only `live` lines not run, is fine). For each `ids:`
+   own `.config/dotfiles/check` (exit 3, only `live` lines or tests not run, is fine). For each `ids:`
    failure on an ID the branch added, renumber the branch's ID to the next free one on
    `origin/main`, with every reference to it in the branch (spec, `decisions.md`, `Affects:`
    lines, skills), and commit. Never renumber an ID that came from `main`
