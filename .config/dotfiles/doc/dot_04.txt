@@ -28,7 +28,9 @@ Day to day                                            *dotfiles-day-to-day*
   for any command, e.g. `nvim **<Tab>`; plain Tab still cycles completions.
 - herdr for running several agents, tmux for manual work or a single Claude
   Code tab; both take tmux's default keys (prefix `C-b`). Start tmux over ssh
-  from a plain terminal: inside a herdr pane, `C-b` never reaches it.
+  from a plain terminal: inside a herdr pane, `C-b` never reaches it. herdr's
+  own actions that would take a tmux key move: settings `S`, goto `j`, resize
+  mode `C-r`, close workspace `K`, previous pane `O`.
 - New uv project: `mise trust` it once so mise activates its `.venv`.
 - Repository environment variables go in a `.env` the repository's own
   tooling loads, e.g. `uv run --env-file .env`.

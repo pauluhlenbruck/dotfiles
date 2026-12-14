@@ -13,7 +13,8 @@ Prefix: `MUX`
 - **MUX-006** herdr uses tmux's default bindings (prefix `C-b`) wherever tmux has an equivalent,
   and new panes and tabs open in the current directory. No herdr action without a tmux
   equivalent takes a key that tmux's defaults bind, so tmux's keys never do something else in
-  herdr. (→ D-070)
+  herdr. The rule covers the keys set in herdr's config; herdr's own defaults are mapped once,
+  best effort. (→ D-070)
 - **MUX-007** tmux numbers windows from 1 and renumbers them without gaps when one closes, so
   `prefix+1..9` selects the same window in tmux as the same tab in herdr. (→ D-070)
 - **MUX-008** Closing the last window of a tmux session switches the client to another session
