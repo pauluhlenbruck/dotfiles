@@ -1201,3 +1201,18 @@ changes that cannot break a template).
 Costs: a pull request that touches `mise.lock` or `check.yml` waits minutes longer; every run
 starts with cold caches.
 Affects: REPO-030, REPO-045
+
+## D-076 · 2026-12-14 · `check` removes the tests' worktrees, whatever stops it
+`check` gives bats a temporary folder of its own (`TMPDIR`) and, from an exit trap, removes
+every worktree registered under it and the folder; SIGINT, SIGHUP and SIGTERM end `check`
+through that trap with 130, 129 and 143. The helpers' `teardown` still removes each test's
+worktrees on a normal run and after SIGINT.
+Why: bats traps only SIGINT; a closed terminal or pane (SIGHUP) or a `kill` (SIGTERM) ends its
+processes before `teardown` runs, which left worktrees registered in the git dir. `check` is
+outside bats and outlives it, and a folder of its own tells the run's worktrees from those of
+other sessions (AGENT-015).
+Rejected: traps for HUP and TERM in `tests/helpers.bash` (tried: bats' processes still die
+before `teardown` finishes); removing `/tmp/bats-run-*` or pruning by pattern (could hit
+another session's run).
+Costs: bats run without `check` still leaks after SIGHUP and SIGTERM.
+Affects: REPO-010, REPO-043
