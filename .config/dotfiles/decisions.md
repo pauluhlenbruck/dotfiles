@@ -14,9 +14,14 @@ never reused: a new entry takes the highest ID plus one (REPO-025).
 
 ## D-001 · 2026-12-10 · One tracked tree for every machine
 Tracked configs are portable; anything true of one machine stays untracked in `*.local` files.
-Why: the same checkout must work on any Unix machine, not only today's (an Ubuntu server,
-Ubuntu on WSL and Omarchy).
-Affects: REPO-003, REPO-004, GIT-001
+Portable means every machine of a supported system (REPO-039), not any Unix: only those are
+installed and tested. Programs are found on `PATH`; `git` is run as `command git`, which skips
+a shell function or alias of that name.
+Why: the same checkout must work on every machine, not only today's (an Ubuntu server, Ubuntu
+on WSL and Omarchy). A promise for systems nothing tests is one the spec cannot keep.
+Rejected: `/usr/bin/git` (breaks where git lives elsewhere, such as Homebrew or NixOS, and
+guards against nothing `command git` does not).
+Affects: REPO-003, REPO-004, GIT-001, SHELL-005
 
 ## D-002 · 2026-12-10 · User-level tools track latest, mise.lock keeps machines in step
 `config.toml` asks for `latest` by default; `mise.lock` records the resolved versions; upgrades

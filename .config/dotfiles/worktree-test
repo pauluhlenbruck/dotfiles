@@ -96,7 +96,7 @@ stub_herdr() {
       if [[ " $* " == *' --force '* ]]; then
         force=(--force)
       fi
-      /usr/bin/git --git-dir="${HOME}/.dotfiles" worktree remove "${force[@]}" "${path}"
+      git --git-dir="${HOME}/.dotfiles" worktree remove "${force[@]}" "${path}"
       ;;
     'workspace close')
       jq -e --arg w "${1:-}" 'any(.workspaces[]; .workspace_id == $w)' "${state}" >/dev/null
@@ -175,7 +175,7 @@ run() {
 
 # Git on the throwaway bare repo ~/.dotfiles.
 git_home() {
-  run /usr/bin/git --git-dir="${home}/.dotfiles" "$@"
+  run git --git-dir="${home}/.dotfiles" "$@"
 }
 
 # Runs `worktree` with the remaining arguments; fails the test unless it exits $1.
@@ -215,15 +215,15 @@ unlisted() {
 is_worktree() {
   local head
   listed "$1" || return 1
-  head="$(run /usr/bin/git -C "$1" symbolic-ref --short HEAD)"
+  head="$(run git -C "$1" symbolic-ref --short HEAD)"
   [[ "${head}" == "$2" ]]
 }
 
 # True if the revisions $1 and $2 of the repo at git dir $3 are the same commit.
 same_commit() {
   local a b
-  a="$(run /usr/bin/git --git-dir="$3" rev-parse "$1")"
-  b="$(run /usr/bin/git --git-dir="$3" rev-parse "$2")"
+  a="$(run git --git-dir="$3" rev-parse "$1")"
+  b="$(run git --git-dir="$3" rev-parse "$2")"
   [[ "${a}" == "${b}" ]]
 }
 
@@ -283,7 +283,7 @@ agents_started() {
 
 # True if the repo at git dir $1 has no branch $2.
 no_branch() {
-  ! run /usr/bin/git --git-dir="$1" show-ref --verify --quiet "refs/heads/$2"
+  ! run git --git-dir="$1" show-ref --verify --quiet "refs/heads/$2"
 }
 
 main() {
@@ -301,7 +301,8 @@ main() {
   here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
   worktree="${here}/worktree"
   [[ -x "${worktree}" ]] || die "${worktree} is missing"
-  [[ -x /usr/bin/git ]] || die '/usr/bin/git is missing'
+  local git_bin
+  git_bin="$(type -P git)" || die 'git is missing'
   command -v jq >/dev/null || die 'jq is missing'
   mise_bin="$(command -v mise)" || die 'mise is missing'
   # The binary, not a mise shim: shims would look for their config in the throwaway $HOME.
@@ -319,17 +320,18 @@ main() {
   ln -s "${here}/worktree-test" "${stub}/bin/gh"
   ln -s "${mise_bin}" "${stub}/bin/mise"
   ln -s "${jq_bin}" "${stub}/bin/jq"
+  ln -s "${git_bin}" "${stub}/bin/git"
 
   # origin with one commit on main, and ~/.dotfiles cloned from it.
   local origin="${tmp}/origin.git" seed="${tmp}/seed"
-  run /usr/bin/git init -q --bare -b main "${origin}"
-  run /usr/bin/git init -q -b main "${seed}"
+  run git init -q --bare -b main "${origin}"
+  run git init -q -b main "${seed}"
   mkdir -p "${seed}/.config/mise"
   printf '[env]\nWT_TEST = "1"\n' >"${seed}/.config/mise/config.toml"
-  run /usr/bin/git -C "${seed}" add .config/mise/config.toml
-  run /usr/bin/git -C "${seed}" commit -q -m seed
-  run /usr/bin/git -C "${seed}" push -q "${origin}" main
-  run /usr/bin/git clone -q --bare "${origin}" "${home}/.dotfiles"
+  run git -C "${seed}" add .config/mise/config.toml
+  run git -C "${seed}" commit -q -m seed
+  run git -C "${seed}" push -q "${origin}" main
+  run git clone -q --bare "${origin}" "${home}/.dotfiles"
 
   # Branches named as Linear names them; the folders are named after the issue.
   local dots="${home}/.dotfiles" one="${home}/wt/dev-1" two="${home}/wt/dev-2"

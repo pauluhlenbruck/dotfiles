@@ -138,7 +138,7 @@ tombstones() {
 # bats test_tags=REPO-001
 @test "REPO-001: ~/.dotfiles is a bare repository" {
   require_live
-  run -0 /usr/bin/git --git-dir="${HOME}/.dotfiles" config --get core.bare
+  run -0 command git --git-dir="${HOME}/.dotfiles" config --get core.bare
   [[ "${output}" == true ]]
 }
 
@@ -161,6 +161,15 @@ tombstones() {
 # bats test_tags=REPO-003
 @test "REPO-003: no desktop or OS config is tracked" {
   none_tracked '^\.config/(hypr|omarchy|gtk-[0-9.]+|systemd|uwsm|walker|waybar)/'
+}
+
+# bats test_tags=REPO-003
+@test "REPO-003: no tracked file runs git at a fixed path" {
+  # decisions.md names the path it rejects. The pattern is split so this file does not match.
+  run dotfiles_git grep -n -E '(^|[^}A-Za-z0-9_.-])/(usr/)?(local/)?bin/''git\b' \
+    -- . ':!.config/dotfiles/decisions.md'
+  echo "${output}"
+  [[ "${status}" -eq 1 ]]
 }
 
 # bats test_tags=REPO-004

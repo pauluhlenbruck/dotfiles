@@ -21,7 +21,7 @@ Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracke
 2. **Read the spec.** `~/.config/dotfiles/spec/README.md` (format, index), then every spec file.
 3. **Rules.** For each rule, find the code that satisfies or contradicts it in the files of
    its Scope (`dotfiles ls-files`; in a non-interactive shell use
-   `/usr/bin/git --git-dir=$HOME/.dotfiles --work-tree=$HOME ls-files`). Read each rule
+   `git --git-dir=$HOME/.dotfiles --work-tree=$HOME ls-files`). Read each rule
    together with its tests, which carry its ID as a tag
    (`grep -n 'test_tags=.*RULE-ID\b' ~/.config/dotfiles/tests/*.bats`; the rule has no marker).
    A passing test is evidence for OK only for the part of the rule it shows: a part of the

@@ -154,6 +154,16 @@ tool_dir() {
 }
 
 # bats test_tags=SHELL-005
+@test "SHELL-005: dotfiles skips a git shell function" {
+  local home
+  home="$(fake_home)"
+  git init -q --bare "${home}/.dotfiles"
+  echo 'git() { echo wrapped; }' >"${home}/.bashrc.local"
+  run --separate-stderr clean "${home}" bash -ic 'dotfiles rev-parse --absolute-git-dir'
+  output_is "${home}/.dotfiles"
+}
+
+# bats test_tags=SHELL-005
 @test "SHELL-005: dotfiles completes like git" {
   local home
   home="$(fake_home)"

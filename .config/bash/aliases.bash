@@ -16,7 +16,7 @@ dotfiles() {
   if [[ "${1-}" == help ]]; then
     nvim "+help ${2:-dotfiles}" +only
   else
-    /usr/bin/git --git-dir="${HOME}/.dotfiles" --work-tree="${HOME}" "$@"
+    command git --git-dir="${HOME}/.dotfiles" --work-tree="${HOME}" "$@"
   fi
 }
 
