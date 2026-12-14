@@ -1,0 +1,171 @@
+#!/usr/bin/env bats
+# Tests of spec/editor.md (REPO-042, D-072). $DOTFILES_* come from helpers.bash and $BATS_* from
+# bats; they are written ${VAR:?}, which shellcheck accepts and which fails when one is unset.
+# No test here is live: Neovim reads the checkout's own config, in $HOME with plain `nvim` and in
+# a worktree or clone through `.config/dotfiles/try nvim` (REPO-026), so a worktree tests its
+# branch. The first start in a checkout installs the plugins and tree-sitter parsers from the
+# lockfile (network, D-035), so every test gives a start that may install INSTALL_TIMEOUT.
+
+load helpers
+
+readonly LOCKFILE=.config/nvim/nvim-pack-lock.json
+readonly DOC_DIR=.config/dotfiles/doc
+readonly TAGS="${DOC_DIR}/tags"
+readonly SPEC_DIR=.config/dotfiles/spec
+readonly DECISIONS=.config/dotfiles/decisions.md
+readonly INSTALL_TIMEOUT=600
+readonly START_TIMEOUT=60
+
+teardown() {
+  # The tmux server of tmux_test, if the test started one.
+  [[ ! -S "${BATS_TEST_TMPDIR:?}/tmux" ]] || tmux -S "${BATS_TEST_TMPDIR:?}/tmux" kill-server
+  remove_temp_worktrees
+}
+
+# checkout_nvim <seconds> <nvim args>...: runs the checkout's Neovim (NVIM-007), killed after
+# <seconds>.
+checkout_nvim() {
+  local seconds="$1"
+  shift
+  if [[ "${DOTFILES_ROOT:?}" == "${HOME}" ]]; then
+    timeout "${seconds}" nvim "$@"
+  else
+    timeout "${seconds}" .config/dotfiles/try nvim "$@"
+  fi
+}
+
+# help_at <subject>: opens `:help <subject>` in the checkout's Neovim and prints
+# <real path of the file>:<filetype>:<line under the cursor>.
+help_at() {
+  checkout_nvim "${INSTALL_TIMEOUT}" --headless -c "help $1" \
+    -c 'lua io.write(vim.uv.fs_realpath(vim.fn.expand("%:p")), ":", vim.bo.filetype, ":", vim.fn.getline("."))' \
+    +qa 2>&1
+}
+
+# tmux_test <tmux args>...: runs tmux against the test's own server, without a config.
+tmux_test() {
+  tmux -S "${BATS_TEST_TMPDIR:?}/tmux" -f /dev/null "$@"
+}
+
+# clipboard_nvim <command>: runs <command> in a clean Neovim with only the checkout's
+# remote_clipboard module set up, inside the test's tmux server, without SSH, Wayland or herdr.
+clipboard_nvim() {
+  TMUX="${BATS_TEST_TMPDIR:?}/tmux,1,0" WAYLAND_DISPLAY='' SSH_TTY='' SSH_CONNECTION='' \
+    HERDR_PANE_ID='' timeout "${START_TIMEOUT}" nvim --clean --headless \
+    --cmd 'set rtp^=.config/nvim' -c 'lua require("remote_clipboard").setup()' -c "$1" +qa 2>&1
+}
+
+# paste_is <want>: fails, saying what it got, unless the + register reads <want>.
+paste_is() {
+  local got
+  got="$(clipboard_nvim 'lua io.write(vim.fn.getreg("+"))')" || return 1
+  if [[ "${got}" != "$1" ]]; then
+    echo "+ register: got '${got}', want '$1'"
+    return 1
+  fi
+}
+
+# bats test_tags=NVIM-006
+@test "NVIM-006: the Lua passes stylua --check" {
+  stylua --check .config/nvim/lua .config/nvim/init.lua
+}
+
+# bats test_tags=NVIM-007
+@test "NVIM-007: a headless start that installs from the lockfile leaves it unchanged" {
+  local before="${BATS_TEST_TMPDIR:?}/lockfile"
+  cp "${LOCKFILE}" "${before}"
+  checkout_nvim "${INSTALL_TIMEOUT}" --headless +qa >/dev/null 2>&1
+  diff -u "${before}" "${LOCKFILE}"
+}
+
+# bats test_tags=NVIM-007
+@test "NVIM-007: a headless start prints nothing once the plugins are installed" {
+  checkout_nvim "${INSTALL_TIMEOUT}" --headless +qa >/dev/null 2>&1
+  run -0 checkout_nvim "${START_TIMEOUT}" --headless +qa
+  echo "${output}"
+  [[ -z "${output}" ]]
+}
+
+# bats test_tags=NVIM-010
+@test "NVIM-010: in tmux without SSH and Wayland, + reads tmux's current buffer" {
+  tmux_test new-session -d
+  tmux_test set-buffer one
+  paste_is one
+  tmux_test set-buffer two
+  paste_is two
+}
+
+# bats test_tags=NVIM-010
+@test "NVIM-010: copying an empty + keeps tmux's buffers, and + reads empty until a new one" {
+  tmux_test new-session -d
+  tmux_test set-buffer one
+  run -0 clipboard_nvim 'call setreg("+", "")'
+  run -0 tmux_test show-buffer
+  [[ "${output}" == one ]]
+  paste_is ''
+  tmux_test set-buffer two
+  paste_is two
+}
+
+# bats test_tags=NVIM-011
+@test "NVIM-011: a commit that changes only lockfile revs changes nothing outside nvim" {
+  local commit lockfile_lines outside
+  for commit in $(dotfiles_git log --format=%H -- "${LOCKFILE}"); do
+    # The lockfile's changed lines, without the +++ and --- headers.
+    lockfile_lines="$(dotfiles_git diff-tree -p --root --no-commit-id "${commit}" \
+      -- "${LOCKFILE}" | grep '^[-+] ')" || true
+    if grep -qv '"rev":' <<<"${lockfile_lines}"; then
+      continue
+    fi
+    outside="$(dotfiles_git diff-tree -r --root --no-commit-id --name-only "${commit}" \
+      | grep -v '^\.config/nvim/')" || true
+    if [[ -n "${outside}" ]]; then
+      echo "${commit} changes only lockfile revs and also: ${outside}"
+      return 1
+    fi
+  done
+}
+
+# bats test_tags=NVIM-013
+@test "NVIM-013: :help dotfiles opens the checkout's help file and regenerates a missing tags" {
+  rm -f "${TAGS}"
+  run -0 help_at dotfiles
+  [[ "${output}" == "${DOTFILES_ROOT:?}/${DOC_DIR}/dotfiles.txt:"* ]]
+  [[ -f "${TAGS}" ]]
+}
+
+# bats test_tags=NVIM-013
+@test "NVIM-013: a start regenerates a tags older than the help files" {
+  help_at dotfiles >/dev/null
+  touch -d 2000-01-01 "${TAGS}"
+  run -0 checkout_nvim "${INSTALL_TIMEOUT}" --headless +qa
+  echo "${output}"
+  [[ -z "${output}" ]]
+  [[ "${TAGS}" -nt "${DOC_DIR}/dotfiles.txt" ]]
+}
+
+# bats test_tags=NVIM-014
+@test "NVIM-014: :help of a rule ID opens its spec file at the rule, as Markdown" {
+  run -0 help_at REPO-036
+  [[ "${output}" == "${DOTFILES_ROOT:?}/${SPEC_DIR}/repo.md:markdown:- **REPO-036** "* ]]
+}
+
+# bats test_tags=NVIM-014
+@test "NVIM-014: :help of a decision ID opens decisions.md at its heading, as Markdown" {
+  run -0 help_at D-061
+  [[ "${output}" == "${DOTFILES_ROOT:?}/${DECISIONS}:markdown:## D-061 "* ]]
+}
+
+# bats test_tags=NVIM-014
+@test "NVIM-014: a start regenerates a tags older than decisions.md or a spec file" {
+  local newer
+  for newer in "${DECISIONS}" "${SPEC_DIR}/editor.md"; do
+    help_at dotfiles >/dev/null
+    touch "${newer}"
+    run -0 checkout_nvim "${INSTALL_TIMEOUT}" --headless +qa
+    [[ "${TAGS}" -nt "${newer}" ]] || {
+      echo "tags not regenerated after ${newer} changed"
+      return 1
+    }
+  done
+}
