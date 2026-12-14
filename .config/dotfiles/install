@@ -21,6 +21,13 @@ readonly MISE_PINNED_VERSION='2026.12.5' # pin: bootstrap only; mise updates its
 readonly MISE_INSTALLER_SHA256='ea8c7ff9b4c75d23d8818d4ef53486f701d3a1b7cc11b0713c12bc1361602d55'
 # MISE-001: the only system packages, one <MANAGER>_PACKAGES per supported package manager.
 # Packages are installed only from these variables, through ${missing}.
+# Why each is needed (apt / pacman):
+#   git, curl                       fetch the dotfiles repo and mise
+#   ca-certificates (apt)           lets curl and git verify HTTPS (pacman pulls it in with curl)
+#   build-essential / base-devel    C toolchain and make, for tree-sitter parsers and
+#                                   Neovim's telescope-fzf-native
+#   libssl-dev / openssl            OpenSSL headers, for Rust crates that link OpenSSL (openssl-sys)
+#   pkg-config (apt)                finds those headers (base-devel includes it)
 readonly APT_PACKAGES='git curl ca-certificates build-essential libssl-dev pkg-config'
 readonly PACMAN_PACKAGES='git curl base-devel openssl'
 
