@@ -1,8 +1,13 @@
-# Tests .config/dotfiles/install on clean systems (REPO-035, REPO-034): one container job per
-# image in the matrix; add a system with one more entry. Each job does what a user does: it
-# brings only curl and sudo, and as a user with sudo pipes the install script of the commit
-# under test to sh, checks that the branch pulls, then sets a git identity as the manual says
-# and runs check in $HOME. Before that, it checks that the script refuses to run through sudo
+# Tests .config/dotfiles/install on clean systems (REPO-035, REPO-034): one job per system in the
+# matrix; add a system with one more entry. A Linux job runs in a container of the system's
+# image, as a new user. GitHub's macOS runners run no containers, and Homebrew belongs to the
+# runner user, so the macOS job runs as that user on the runner, with the Homebrew its image
+# ships (D-086); sudo resets PATH to the system's folders, so the tools the image put on the
+# runner's PATH stay out of reach.
+# Each job does what a user does: it brings only curl and sudo, and as a user with sudo pipes the
+# install script of the commit under test to sh, checks that the branch pulls, then sets a git
+# identity as the manual says and runs check in $HOME, in the user's login shell, Homebrew's
+# bash on macOS. Before that, it checks that the script refuses to run through sudo
 # (REPO-034, D-060).
 # Last, it sets up Rust as a Rust repository does (MISE-010, D-055), and Node and pnpm as a
 # TypeScript repository does; neither may change the global mise.lock (MISE-016, D-056).
@@ -40,27 +45,80 @@ defaults:
 jobs:
   install:
     name: install (${{ matrix.system }})
-    runs-on: ubuntu-26.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        # Tags, not digests: the job tests the systems a user installs on today, so each run
-        # takes the image's current release.
-        system: ['ubuntu:26.04', 'archlinux:latest', 'fedora:latest'] # jactionlint ignore=unpinned-images
-    container:
-      image: ${{ matrix.system }}
+        # Per system: the runner; on Linux the container image, the new user and its home; on
+        # macOS no image (the job runs on the runner), the runner user and its home. bash is the
+        # login shell install sets, as sudo's PATH finds it. Image tags, not digests, and
+        # macos-latest, not a fixed macOS: the job tests the systems a user installs on today,
+        # so each run takes the current release (D-086).
+        include:
+          - system: ubuntu:26.04
+            runner: ubuntu-26.04
+            image: ubuntu:26.04 # jactionlint ignore=unpinned-images
+            user: tester
+            home: /home/tester
+            bash: bash
+          - system: archlinux:latest
+            runner: ubuntu-26.04
+            image: archlinux:latest # jactionlint ignore=unpinned-images
+            user: tester
+            home: /home/tester
+            bash: bash
+          - system: fedora:latest
+            runner: ubuntu-26.04
+            image: fedora:latest # jactionlint ignore=unpinned-images
+            user: tester
+            home: /home/tester
+            bash: bash
+          - system: macos-latest
+            runner: macos-latest # jactionlint ignore=mutable-runner-label
+            user: runner
+            home: /Users/runner
+            bash: /opt/homebrew/bin/bash
+    # An empty image, on macOS, runs the job on the runner itself.
+    container: ${{ matrix.image }}
     env:
       SYSTEM: ${{ matrix.system }}
-      TEST_USER: tester
+      TEST_USER: ${{ matrix.user }}
+      TEST_HOME: ${{ matrix.home }}
+      LOGIN_BASH: ${{ matrix.bash }}
       DOTFILES_REPO: https://github.com/${{ github.repository }}.git
       DOTFILES_REF: ${{ github.head_ref || github.ref_name }}
       SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       INSTALL_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.pull_request.head.sha || github.sha }}/.config/dotfiles/install
     steps:
-      # Only what the README asks the user to bring; ca-certificates lets curl verify https.
-      - name: Install curl and sudo, add a user with sudo
+      # Linux: only what the README asks the user to bring; ca-certificates lets curl verify
+      # https. macOS: the runner user has curl and passwordless sudo already.
+      - id: setup
+        name: Install curl and sudo, add a user with sudo
         run: |
+          if [[ "${RUNNER_OS}" == macOS ]]; then
+            if [[ "$(id -un)" != "${TEST_USER}" || "${HOME}" != "${TEST_HOME}" ]]; then
+              echo "::error::the job runs as $(id -un) in ${HOME}, not as ${TEST_USER} in ${TEST_HOME}"
+              exit 1
+            fi
+            # macOS's sudo keeps the caller's PATH, which lists the image's tool folders; a new
+            # Mac's login shell starts from the system's own.
+            printf 'Defaults secure_path="/usr/bin:/bin:/usr/sbin:/sbin"\n' \
+              | sudo tee /etc/sudoers.d/fresh >/dev/null
+            sudo chmod 0440 /etc/sudoers.d/fresh
+            path=$(sudo -u "${TEST_USER}" -H printenv PATH)
+            if [[ "${path}" != /usr/bin:/bin:/usr/sbin:/sbin ]]; then
+              echo "::error::sudo keeps PATH ${path}, not the system's folders"
+              exit 1
+            fi
+            # The image installs a Rust toolchain in the runner's home; the rust step tests a
+            # machine without one (MISE-010).
+            mkdir "${RUNNER_TEMP}/preinstalled"
+            for d in .rustup .cargo; do
+              [[ ! -e "${HOME}/${d}" ]] || mv "${HOME}/${d}" "${RUNNER_TEMP}/preinstalled/"
+            done
+            exit 0
+          fi
           if command -v apt-get >/dev/null; then
             apt-get update
             DEBIAN_FRONTEND=noninteractive apt-get install -y curl ca-certificates sudo
@@ -77,7 +135,7 @@ jobs:
           printf '%s ALL=(ALL) NOPASSWD: ALL\n' "${TEST_USER}" >"/etc/sudoers.d/${TEST_USER}"
           chmod 0440 "/etc/sudoers.d/${TEST_USER}"
       # REPO-034: piped to `sudo sh`, the script stops with a message naming the command without
-      # sudo, before it changes anything in root's home (D-060).
+      # sudo, before it changes anything in root's home (D-060): /root, or /var/root on macOS.
       - id: refuse-sudo
         name: Check that the install script refuses to run through sudo
         run: |
@@ -91,8 +149,9 @@ jobs:
             echo "::error::piped to sudo sh, the install script did not stop with its sudo message"
             exit 1
           fi
-          if [[ -e /root/.dotfiles ]]; then
-            echo "::error::piped to sudo sh, the install script created /root/.dotfiles"
+          root_home=~root
+          if [[ -e "${root_home}/.dotfiles" ]]; then
+            echo "::error::piped to sudo sh, the install script created ${root_home}/.dotfiles"
             exit 1
           fi
       # The README's one command, with pipefail so a failed download fails the step instead of
@@ -109,7 +168,7 @@ jobs:
       - id: head
         name: Check that the commit under test is checked out
         run: |
-          head=$(sudo -u "${TEST_USER}" -H git --git-dir="/home/${TEST_USER}/.dotfiles" rev-parse HEAD)
+          head=$(sudo -u "${TEST_USER}" -H git --git-dir="${TEST_HOME}/.dotfiles" rev-parse HEAD)
           if [[ "${head}" != "${SHA}" ]]; then
             echo "::error::~/.dotfiles has ${head} checked out, not ${SHA}"
             exit 1
@@ -119,8 +178,8 @@ jobs:
       - id: pull
         name: Check that the branch has its upstream and pulls
         run: |
-          dotfiles=(sudo -u "${TEST_USER}" -H git -C "/home/${TEST_USER}"
-            --git-dir="/home/${TEST_USER}/.dotfiles" --work-tree="/home/${TEST_USER}")
+          dotfiles=(sudo -u "${TEST_USER}" -H git -C "${TEST_HOME}"
+            --git-dir="${TEST_HOME}/.dotfiles" --work-tree="${TEST_HOME}")
           if ! "${dotfiles[@]}" pull --ff-only; then
             echo "::error::git pull --ff-only on ~/.dotfiles failed after the install"
             exit 1
@@ -139,7 +198,7 @@ jobs:
           excludes=()
           [[ "${DOTFILES_REF}" == main ]] || excludes+=(--exclude REPO-023)
           set +e
-          sudo -u "${TEST_USER}" -H bash -lc '
+          sudo -u "${TEST_USER}" -H "${LOGIN_BASH}" -lc '
             cd &&
               git config --file ~/.config/git/config.local user.name "fresh" &&
               git config --file ~/.config/git/config.local user.email "fresh@example.invalid" &&
@@ -176,7 +235,7 @@ jobs:
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          sudo -u "${TEST_USER}" -H --preserve-env=MISE_GITHUB_TOKEN bash -lc '
+          sudo -u "${TEST_USER}" -H --preserve-env=MISE_GITHUB_TOKEN "${LOGIN_BASH}" -lc '
             set -euo pipefail
             test ! -e ~/.rustup
             lock_before="$(cksum < ~/.config/mise/mise.lock)"
@@ -201,7 +260,7 @@ jobs:
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          sudo -u "${TEST_USER}" -H --preserve-env=MISE_GITHUB_TOKEN bash -lc '
+          sudo -u "${TEST_USER}" -H --preserve-env=MISE_GITHUB_TOKEN "${LOGIN_BASH}" -lc '
             set -euo pipefail
             lock_before="$(cksum < ~/.config/mise/mise.lock)"
             mkdir ~/typescript-bootstrap

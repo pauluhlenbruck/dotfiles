@@ -13,7 +13,7 @@ readonly GITHUB_REPO=repos/pauluhlenbruck/dotfiles
 # The status checks REPO-030's ruleset requires, all from GitHub Actions (integration 15368).
 # REPO-035's test checks that every install job of fresh.yml is among them.
 readonly REQUIRED_CHECKS=(check templates 'install (archlinux:latest)' 'install (fedora:latest)'
-  'install (ubuntu:26.04)')
+  'install (macos-latest)' 'install (ubuntu:26.04)')
 readonly ACTIONS_INTEGRATION=15368
 
 # fail <message>: prints the message and fails.
@@ -1155,15 +1155,30 @@ login_shell() {
 }
 
 # bats test_tags=REPO-035
-@test "REPO-035: one install job per container image of the matrix, with no action" {
+@test "REPO-035: one install job per system of the matrix, Linux in its container, macOS as the runner user, with no action" {
   # shellcheck disable=SC2016 # ${{ }} is GitHub's syntax, not the shell's
-  local -r image='${{ matrix.system }}'
-  run -0 yq '.jobs.install.container.image' "${FRESH_YML}"
+  local -r image='${{ matrix.image }}' runner='${{ matrix.runner }}'
+  run -0 yq '.jobs.install.container' "${FRESH_YML}"
   [[ "${output}" == "${image}" ]]
+  run -0 yq '.jobs.install."runs-on"' "${FRESH_YML}"
+  [[ "${output}" == "${runner}" ]]
+  # Linux: a container of the system's image on Linux, as a new user. macOS: macos-latest itself,
+  # as the runner user, in Homebrew's bash (D-086).
+  run -0 yq '[.jobs.install.strategy.matrix.include[]
+    | select(((.image == .system and (.runner | test("^ubuntu-")) and .user == "tester"
+        and .home == "/home/tester" and .bash == "bash")
+      or (.system == "macos-latest" and .runner == .system and (has("image") | not)
+        and .user == "runner" and .home == "/Users/runner" and .bash == "/opt/homebrew/bin/bash"))
+      | not)
+    | .system] | join(" ")' "${FRESH_YML}"
+  [[ -z "${output}" ]] || fail "matrix entries out of shape: ${output}"
+  run -0 yq '[.jobs.install.strategy.matrix.include[].system | select(. == "macos-latest")] | length' \
+    "${FRESH_YML}"
+  [[ "${output}" == 1 ]]
   run -0 yq '[.jobs[].steps[] | select(has("uses"))] | length' "${FRESH_YML}"
   [[ "${output}" == 0 ]]
   run -0 yq '[.jobs.install.steps[].id | select(.)] | join(" ")' "${FRESH_YML}"
-  [[ "${output}" == 'refuse-sudo install head pull check rust typescript' ]]
+  [[ "${output}" == 'setup refuse-sudo install head pull check rust typescript' ]]
 }
 
 # bats test_tags=REPO-035
@@ -1181,7 +1196,7 @@ login_shell() {
   run_step() {
     rm -f "${summary}"
     run -"$2" env HOME="${home}" PATH="${bin}:${PATH}" RUNNER_TEMP="${BATS_TEST_TMPDIR:?}" \
-      GITHUB_STEP_SUMMARY="${summary}" TEST_USER=tester SYSTEM=test DOTFILES_REF="$1" \
+      GITHUB_STEP_SUMMARY="${summary}" TEST_USER=tester LOGIN_BASH=bash SYSTEM=test DOTFILES_REF="$1" \
       bash --noprofile --norc -eo pipefail -c "${script}"
   }
   stand_in_check "${home}" 0 'ok 1 REPO-001: plain' 'check: all clear'
@@ -1201,7 +1216,7 @@ login_shell() {
 @test "REPO-035: every install job is a status check REPO-030 requires" {
   local s c lines found
   local -a systems
-  lines="$(yq '.jobs.install.strategy.matrix.system[]' "${FRESH_YML}")"
+  lines="$(yq '.jobs.install.strategy.matrix.include[].system' "${FRESH_YML}")"
   [[ -n "${lines}" ]]
   mapfile -t systems <<<"${lines}"
   for s in "${systems[@]}"; do

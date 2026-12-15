@@ -139,8 +139,8 @@ Prefix: `REPO`
   D-041, D-086)
 - **REPO-030** `pauluhlenbruck/dotfiles` has one active ruleset, `main`, on the default branch.
   It requires a pull request merged by squash only and the status checks `check`,
-  `templates` (REPO-045), `install (ubuntu:26.04)`, `install (archlinux:latest)` and
-  `install (fedora:latest)` (REPO-035)
+  `templates` (REPO-045), `install (ubuntu:26.04)`, `install (archlinux:latest)`,
+  `install (fedora:latest)` and `install (macos-latest)` (REPO-035)
   from GitHub Actions, passing on a branch up to date with `main`. Its one bypass actor is the Repository admin
   role in mode `always`, so direct commits (REPO-022) are pushed to `main` from `$HOME`. The repository offers "Update branch" on pull requests.
   Its tests read GitHub's API and are tagged `network` (REPO-042); without `gh` logged in, or
@@ -176,14 +176,17 @@ Prefix: `REPO`
   branch its missing upstream. With `DOTFILES_DRY_RUN=1` it changes nothing and lists the
   packages and paths it would install and move. (→ D-049, D-050, D-060, D-065, D-081, D-086)
 - **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on pull requests
-  and pushes to `main`, weekly and by hand: one job per container image of its matrix, with no
-  checkout and no action, as a new user with passwordless `sudo`. Each job pipes the commit's
+  and pushes to `main`, weekly and by hand: one job per system of its matrix, with no checkout
+  and no action. A Linux job runs in a container of the system's image, as a new user with
+  passwordless `sudo`; the macOS job runs on GitHub's `macos-latest` runner, as the runner user
+  with the Homebrew its image ships, and runs every command as that user through `sudo` with
+  only the system's folders on `PATH`. Each job pipes the commit's
   install script to `sh`, with `DOTFILES_REPO` and `DOTFILES_REF` naming the branch under test,
   and fails unless `sudo sh` is refused (REPO-034), `~/.dotfiles` is at that commit and
   `pull --ff-only` works, `check` passes in a login shell with no live skip (off `main` leaving
   out REPO-023), and `mise install` in new Rust and TypeScript projects leaves `mise.lock`
   unchanged (MISE-016). Each job is a required status check of REPO-030; the workflow passes
-  jactionlint's `pedantic` profile. (→ D-051, D-055, D-056, D-060, D-065)
+  jactionlint's `pedantic` profile. (→ D-051, D-055, D-056, D-060, D-065, D-086)
 - **REPO-036** `~/.github/README.md` is the repository's front page, written for the owner, in
   at most 60 lines: what the dotfiles are, that they are the owner's personal setup, which
   others fork instead of installing as it is and which takes no pull requests from other
