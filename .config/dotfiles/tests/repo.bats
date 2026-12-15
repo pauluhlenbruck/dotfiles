@@ -8,10 +8,6 @@
 load helpers
 
 readonly CI_YML=.github/workflows/ci.yml
-readonly GITHUB_REPO=repos/pauluhlenbruck/dotfiles
-# The status checks REPO-030's ruleset requires, all from GitHub Actions (integration 15368).
-# REPO-035's test checks that they are the jobs of ci.yml.
-readonly ACTIONS_INTEGRATION=15368
 
 # fail <message>: prints the message and fails.
 fail() {
@@ -693,7 +689,7 @@ signal_check() {
 }
 
 # bats test_tags=REPO-029
-@test "REPO-029: the check step runs every test but REPO-030's, off main REPO-023's, and fails on a live skip" {
+@test "REPO-029: the check step runs every test, off main but REPO-023's, and fails on a live skip" {
   local script
   local -r home="${BATS_TEST_TMPDIR:?}/home" bin="${BATS_TEST_TMPDIR:?}/bin" \
     summary="${BATS_TEST_TMPDIR:?}/summary"
@@ -712,10 +708,10 @@ signal_check() {
   }
   stand_in_check "${home}" 0 'ok 1 REPO-001: plain' 'check: all clear'
   run_step main 0
-  [[ "$(<"${home}/args")" == '--network --slow --exclude REPO-030' ]]
+  [[ "$(<"${home}/args")" == '--network --slow' ]]
   run ! grep -q 'REPO-001' "${summary}"
   run_step a-branch 0
-  [[ "$(<"${home}/args")" == '--network --slow --exclude REPO-030 --exclude REPO-023' ]]
+  [[ "$(<"${home}/args")" == '--network --slow --exclude REPO-023' ]]
   stand_in_check "${home}" 0 'ok 1 REPO-012: live # skip live' 'check: all clear'
   run_step main 1
   grep -qx -- '- test: REPO-012: live' "${summary}"
@@ -746,54 +742,6 @@ signal_check() {
   run -0 env SYSTEM="${system}" yq \
     '[.jobs.ci.strategy.matrix.include[] | select(.system == strenv(SYSTEM))] | length' "${CI_YML}"
   [[ "${output}" == 1 ]]
-}
-
-# require_admin: fails, naming what is missing, unless gh is logged in and admin of the repository
-# (REPO-030): GitHub shows a ruleset's fields only to admins.
-require_admin() {
-  gh auth status >/dev/null 2>&1 || fail "gh is not logged in: run gh auth login"
-  local admin
-  admin="$(gh api "${GITHUB_REPO}" --jq .permissions.admin)" \
-    || fail "gh api ${GITHUB_REPO} failed: no network, or no access to the repository"
-  [[ "${admin}" == true ]] || fail "gh's user is not an admin of ${GITHUB_REPO#repos/}"
-}
-
-# bats test_tags=REPO-030,network
-@test "REPO-030: the ruleset main requires squash merges and the status checks, admins bypass" {
-  require_live
-  require_admin
-  local id want ruleset lines
-  local -a systems
-  # The wanted checks: the job ci (<system>) of every system of ci.yml's matrix (REPO-035).
-  lines="$(yq '.jobs.ci.strategy.matrix.include[].system' "${CI_YML}")"
-  [[ -n "${lines}" ]] || fail "${CI_YML}: the matrix names no system"
-  mapfile -t systems <<<"${lines}"
-  id="$(gh api "${GITHUB_REPO}/rulesets" --jq '[.[] | select(.target == "branch")]
-    | if length == 1 and .[0].name == "main" then .[0].id else empty end')"
-  [[ -n "${id}" ]] || fail "not exactly one branch ruleset, named main"
-  want="$(jq -nc --argjson app "${ACTIONS_INTEGRATION}" \
-    '$ARGS.positional | map({context: "ci (\(.))", integration_id: $app}) | sort_by(.context)' \
-    --args "${systems[@]}")"
-  ruleset="$(gh api "${GITHUB_REPO}/rulesets/${id}")"
-  jq -e --argjson want "${want}" '
-    .enforcement == "active"
-    and .conditions.ref_name.include == ["~DEFAULT_BRANCH"]
-    and .bypass_actors == [{"actor_id": 5, "actor_type": "RepositoryRole",
-      "bypass_mode": "always"}]
-    and any(.rules[]; .type == "pull_request"
-      and .parameters.allowed_merge_methods == ["squash"])
-    and any(.rules[]; .type == "required_status_checks"
-      and .parameters.strict_required_status_checks_policy
-      and (.parameters.required_status_checks | sort_by(.context)) == $want)' \
-    <<<"${ruleset}" >/dev/null
-}
-
-# bats test_tags=REPO-030,network
-@test "REPO-030: the repository offers Update branch on pull requests" {
-  require_live
-  require_admin
-  run -0 gh api "${GITHUB_REPO}" --jq .allow_update_branch
-  [[ "${output}" == true ]]
 }
 
 # bats test_tags=REPO-031

@@ -125,7 +125,7 @@ Prefix: `REPO`
   2. (→ D-026, D-065)
 - **REPO-029** Each job of `.github/workflows/ci.yml` (REPO-035) runs the installed
   `~/.config/dotfiles/check --network --slow` in the new user's `$HOME`, in a login shell: every
-  test but REPO-030's, which need an admin's `gh` login, and, off `main`, REPO-023's. The job
+  test but, off `main`, REPO-023's. The job
   fails unless `check` exits 0 and no test skips as `live`; its summary names every failed test
   and every such skip. One job also runs jactionlint's online rules on `ci.yml` and the
   workflow templates with the job's token, `--online=strict` and `--strict-exit`, so a finding
@@ -137,10 +137,9 @@ Prefix: `REPO`
   the job of every supported system (REPO-039): every job `ci (<system>)` of `ci.yml`
   (REPO-035), and no other, passing on a branch up to date with `main`. Its one bypass actor is
   the Repository admin role in mode `always`, so direct commits (REPO-022) are pushed to `main`
-  from `$HOME`. The repository offers "Update branch" on pull requests.
-  Its tests read GitHub's API and are tagged `network` (REPO-042); without `gh` logged in, or
-  without admin access to the repository, they fail with a message that names what is missing.
-  (→ D-031, D-051)
+  from `$HOME`. The repository offers "Update branch" on pull requests. GitHub shows a ruleset
+  only to an admin's login, so the rule has no test: the `dotfiles-drift` skill reads the
+  ruleset with `gh` and judges it (AGENT-005). (→ D-031, D-051, D-071)
 - **REPO-031** Every linter the dotfiles' own checks run (the bats tests and
   `.github/workflows/ci.yml`: shellcheck, jactionlint) runs at its strictest as
   TMPL-018 defines it. Each exception is named with its reason in the tool's config file, or,

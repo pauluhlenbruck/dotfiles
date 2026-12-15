@@ -1,7 +1,7 @@
 ---
 name: dotfiles-drift
 description: Compare the dotfiles spec (~/.config/dotfiles/spec/) with the tracked files and report drift as one table. Use when asked to check the dotfiles for drift, audit them against the spec, or before committing a larger dotfiles change. Reports only; never edits.
-allowed-tools: Bash(~/.config/dotfiles/check:*) mcp__claude_ai_Linear__list_issues mcp__claude_ai_Linear__list_issue_labels mcp__claude_ai_Linear__list_comments mcp__claude_ai_Linear__get_issue
+allowed-tools: Bash(~/.config/dotfiles/check:*) Bash(gh:*) mcp__claude_ai_Linear__list_issues mcp__claude_ai_Linear__list_issue_labels mcp__claude_ai_Linear__list_comments mcp__claude_ai_Linear__get_issue
 ---
 
 # Dotfiles drift check
@@ -64,13 +64,21 @@ Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracke
    direct is a row with status **Violated** (REPO-046).
 
    Without a connection, say this step was skipped.
-6. **Issues.** Every change needs a `DEV` issue (AGENT-008), so offer to file one for every row
+6. **GitHub.** REPO-030 has no test: GitHub shows a ruleset only to an admin's login, which
+   CI does not have. Read `gh api repos/pauluhlenbruck/dotfiles/rulesets`, then the one branch
+   ruleset with `gh api repos/pauluhlenbruck/dotfiles/rulesets/<id>`, and
+   `gh api repos/pauluhlenbruck/dotfiles --jq .allow_update_branch`. Compare them with every
+   part of REPO-030; the status checks it requires are the jobs `ci (<system>)` of the matrix
+   in `~/.github/workflows/ci.yml`, from GitHub Actions, and no other. Only read: never
+   change a setting. Without `gh` logged in as an admin of the repository, say this step was
+   skipped.
+7. **Issues.** Every change needs a `DEV` issue (AGENT-008), so offer to file one for every row
    that is not OK, whether the user fixes it now or later. Rows that share one fix become one
    issue. Filing happens only after the report, when the user asks; the `dotfiles-issue` skill
    has the steps. A pair of issues without a blocking link is the exception: offer the link
    itself, not an issue. After the report, add each link the user agrees to with `save_issue`
    on the blocked issue (`blockedBy`), one at a time, and nothing else.
-7. **Decisions.** Read `~/.config/dotfiles/decisions.md` only for rules that link one, or if a
+8. **Decisions.** Read `~/.config/dotfiles/decisions.md` only for rules that link one, or if a
    proposed action depends on why a rule exists.
 
 ## Report

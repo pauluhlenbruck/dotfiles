@@ -1142,11 +1142,14 @@ A test runs the thing its rule is about, reads a value from a config file, or te
 path, link or reference resolves. It never searches prose or script source for wording.
 Rules about what an agent's skill says, and rules whose behavior only a slow test shows (the
 install script in `ci.yml`), have no test or keep only their lint part; the
-`dotfiles-drift` review judges them. Workflows are config: their tests query them with yq, and
+`dotfiles-drift` review judges them. Every test can run in CI (D-088): a rule about something
+CI cannot reach, the GitHub ruleset that only an admin's `gh` login can read (REPO-030), has no
+test either, and the review reads the ruleset itself. Workflows are config: their tests query them with yq, and
 the steps they look for carry an `id:`; a step's `run:` script can be run with stand-ins for
 the commands it calls.
 Why: a grep for a phrase passes while the behavior is broken and fails when a sentence is
-reworded, so it locks the wording without proving anything. A yq query does not depend on
+reworded, so it locks the wording without proving anything. A test CI leaves out runs only
+when someone remembers to, on one machine, so it is no gate. A yq query does not depend on
 indentation, quoting or comments, and can say which job and in which order.
 Rejected: keeping the prose greps as anchors (they test that a word is there, not that the rule
 holds); behavior tests for `install` and `upgrade` in a sandbox with stubbed `sudo`, `curl` and
@@ -1158,7 +1161,7 @@ so a list is joined and compared in the shell, and its `|` binds tighter than `a
 `and` after a pipe needs parentheses. Options inside a `run:` script are still found by
 substring.
 Affects: AGENT-005, AGENT-007, AGENT-008, AGENT-009, AGENT-010, AGENT-011, AGENT-012,
-AGENT-013, REPO-003, REPO-019, REPO-029, REPO-033, REPO-034, REPO-035, REPO-036, REPO-041,
+AGENT-013, REPO-003, REPO-019, REPO-029, REPO-030, REPO-033, REPO-034, REPO-035, REPO-036, REPO-041,
 MISE-001, MISE-010, MISE-015, MISE-016, TMPL-006, TMPL-014, TMPL-015, TMPL-016, TMPL-017,
 TMPL-018, TMPL-019, TMPL-020, TMPL-022
 
@@ -1473,8 +1476,8 @@ Affects: SHELL-001, SHELL-011
 CI is one workflow, `ci.yml`, with one job per system of its matrix. Each job installs the
 dotfiles on a clean system as a user does, then runs `check --network --slow` in that `$HOME`:
 every test on every run, the editor tests (D-035) and the template tests (D-074) among them,
-with no condition on the changed paths. It leaves out only REPO-030's tests, which need an
-admin's `gh` login, and off `main` REPO-023's. A test skipped as `live` fails the job (D-021).
+with no condition on the changed paths. It leaves out only, off `main`, REPO-023's tests; no
+test exists that CI cannot run (D-071). A test skipped as `live` fails the job (D-021).
 The install script pins the mise release that `min_version` names, and a test keeps the two
 equal, so CI runs the oldest mise the config allows.
 Why: the install jobs already ran `check` in `$HOME`, where the live tests run too, so the

@@ -18,9 +18,8 @@
 # user runs. mise is the release the install script pins, which is config.toml's min_version
 # (MISE-013).
 # The branch under test is installed by name (DOTFILES_REF), so HEAD is a branch as on a real
-# machine; a step then checks that it is the commit under test. check leaves out REPO-030's
-# tests, which need an admin's gh login, and on a branch other than main REPO-023's (main is
-# checked out) (--exclude, D-072). A test skipped as `live` fails the job: check ran as $HOME, so
+# machine; a step then checks that it is the commit under test. check leaves out, on a
+# branch other than main, REPO-023's tests (main is checked out) (--exclude, D-072). A test skipped as `live` fails the job: check ran as $HOME, so
 # none may skip (D-021).
 name: ci
 
@@ -255,16 +254,16 @@ jobs:
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
           out="${RUNNER_TEMP}/check.out"
-          # REPO-030's tests read the ruleset, which GitHub shows only to an admin's gh login. Off
-          # main, REPO-023's tests cannot pass here (REPO-029).
-          excludes=(--exclude REPO-030)
-          [[ "${DOTFILES_REF}" == main ]] || excludes+=(--exclude REPO-023)
+          # Off main, REPO-023's tests cannot pass here (REPO-029). The array is never empty:
+          # an empty one is unset to a bash older than 4.4.
+          args=(--network --slow)
+          [[ "${DOTFILES_REF}" == main ]] || args+=(--exclude REPO-023)
           set +e
           sudo -u "${TEST_USER}" -H --preserve-env=MISE_GITHUB_TOKEN "${LOGIN_BASH}" -lc '
             cd &&
               git config --file ~/.config/git/config.local user.name "ci" &&
               git config --file ~/.config/git/config.local user.email "ci@example.invalid" &&
-              ~/.config/dotfiles/check --network --slow "$@"' check "${excludes[@]}" | tee "${out}"
+              ~/.config/dotfiles/check "$@"' check "${args[@]}" | tee "${out}"
           rc=${PIPESTATUS[0]}
           set -e
           # bats prints TAP here (no terminal); check adds a FAIL line for a bats warning.
