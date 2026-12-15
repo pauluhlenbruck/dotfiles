@@ -10,10 +10,10 @@
 # No checkout and no action: the install script clones what it installs, so the job runs what a
 # user runs.
 # The branch under test is installed by name (DOTFILES_REF), so HEAD is a branch as on a real
-# machine; a step then checks that it is the commit under test. check leaves out two rules' tests
-# by design (--exclude, D-072): REPO-023's (main is checked out) on a branch other than main, and
-# REPO-030's (the ruleset), whose fields GitHub's API shows only to admins, which the job's token
-# is not. A test skipped as `live` fails the job: check ran as $HOME, so none may skip (D-021).
+# machine; a step then checks that it is the commit under test. On a branch other than main,
+# check leaves out REPO-023's tests (main is checked out) by design (--exclude, D-072); REPO-030's
+# read GitHub's API and are tagged network, which check leaves out anyway. A test skipped as
+# `live` fails the job: check ran as $HOME, so none may skip (D-021).
 name: fresh
 
 # Every pull request and push to main, weekly on main, and by hand (D-051).
@@ -135,8 +135,8 @@ jobs:
         name: Run ~/.config/dotfiles/check
         run: |
           out="${RUNNER_TEMP}/check.out"
-          # REPO-030's tests, and off main REPO-023's, cannot pass here (REPO-035).
-          excludes=(--exclude REPO-030)
+          # Off main, REPO-023's tests cannot pass here (REPO-035).
+          excludes=()
           [[ "${DOTFILES_REF}" == main ]] || excludes+=(--exclude REPO-023)
           set +e
           sudo -u "${TEST_USER}" -H bash -lc '
