@@ -1285,3 +1285,24 @@ AGENT-005; mixing in editorial edits would blur that); editing without a report 
 could not choose which home a fact keeps).
 Costs: one more skill to keep in step with REPO-036 and the chapter layout.
 Affects: AGENT-016
+
+## D-079 · 2026-12-15 · Fedora is supported, Red Hat Enterprise Linux and its rebuilds are not
+Fedora joins the supported systems with the desktops built on it (`fedora` in `ID_LIKE`, as
+Nobara). Red Hat Enterprise Linux and its rebuilds (AlmaLinux, Rocky, CentOS Stream: `rhel` in
+`ID` or `ID_LIKE`) and Amazon Linux (`ID=amzn`) are left out, though their `ID_LIKE` names
+`fedora` too. Fedora's Atomic desktops (Silverblue, Kinoite, …) are left out; `install` on one
+stops and says to run it in a `toolbox` container, which shares `$HOME`. Fedora on WSL is plain
+Fedora and needs nothing of its own. CI tests Fedora on `fedora:latest`.
+Why: only Fedora is wanted on a machine now, and D-001 promises only what CI tests. Red Hat
+Enterprise Linux 8 ships glibc 2.28 and bash 4.4, older than any supported system, so prebuilt
+mise tools may not run there; its packages need EPEL and CodeReady Builder, which on Red
+Hat Enterprise Linux itself takes a subscription that CI cannot hold. Whether the core tools
+work on it is unknown: a trial install on AlmaLinux 8 in CI, which no merge waits for, is to
+show it before this decision is reopened. Amazon Linux has no EPEL at all. On an Atomic desktop `dnf`
+cannot install on the host, and layering with `rpm-ostree` needs a reboot.
+Rejected: Fedora and every system that names it in `ID_LIKE`, as for Debian and Arch Linux
+(takes in Red Hat Enterprise Linux and Amazon Linux untested); Red Hat Enterprise Linux 8 and
+later now (a promise made before anything shows it can be kept); `rpm-ostree` on Atomic
+desktops.
+Costs: a Red Hat Enterprise Linux machine runs the dotfiles only by hand, outside the spec.
+Affects: REPO-039
