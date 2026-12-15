@@ -79,6 +79,12 @@ fake_macos() {
   export CLIPBOARD_CMD='lua local has = vim.fn.has; vim.fn.has = function(f) return f == "mac" and 1 or has(f) end'
 }
 
+# hide_macos: makes clipboard_nvim see no macOS, so that without Wayland it has no local
+# clipboard on a Mac too (D-086).
+hide_macos() {
+  export CLIPBOARD_CMD='lua local has = vim.fn.has; vim.fn.has = function(f) return f ~= "mac" and has(f) or 0 end'
+}
+
 # paste_is <want>: fails, saying what it got, unless the + register reads <want>.
 paste_is() {
   local got
@@ -139,6 +145,7 @@ clipboard_is() {
 
 # bats test_tags=NVIM-010
 @test "NVIM-010: in tmux without SSH and Wayland, + reads tmux's current buffer" {
+  hide_macos
   tmux_test new-session -d
   tmux_test set-buffer one
   paste_is one
@@ -148,6 +155,7 @@ clipboard_is() {
 
 # bats test_tags=NVIM-010
 @test "NVIM-010: copying an empty + keeps tmux's buffers, and + reads empty until a new one" {
+  hide_macos
   tmux_test new-session -d
   tmux_test set-buffer one
   run -0 clipboard_nvim 'call setreg("+", "")'
