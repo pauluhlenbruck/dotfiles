@@ -643,9 +643,10 @@ signal_check() {
 @test "REPO-021: the commit-msg hook rejects a message without an issue line and says what to add" {
   local -r hook=.config/dotfiles/hooks/commit-msg msg="${BATS_TEST_TMPDIR:?}/msg"
   printf 'x\n' >"${msg}"
-  run -1 "${hook}" "${msg}"
+  DOTFILES_NO_ISSUE='' run -1 "${hook}" "${msg}"
   echo "${output}"
   [[ "${output}" == *'"Closes DEV-N"'* && "${output}" == *'"Part of DEV-N"'* ]]
+  DOTFILES_NO_ISSUE=1 run -0 "${hook}" "${msg}"
   printf 'x\n\nPart of DEV-1\n' >"${msg}"
   run -0 "${hook}" "${msg}"
   printf 'x\n\nCloses DEV-1\n' >"${msg}"

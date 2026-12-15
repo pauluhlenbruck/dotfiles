@@ -84,9 +84,11 @@ Prefix: `REPO`
   (→ D-017, D-020)
 - **REPO-020** Every commit message has a line `Closes DEV-N` (the commit finishes issue N of
   team `DEV`) or `Part of DEV-N` (it advances it). The user MAY commit without one by
-  bypassing the hook (`--no-verify`); an agent MUST NOT. (→ D-017, D-018)
+  setting `DOTFILES_NO_ISSUE=1` for that commit, which skips only the `commit-msg` check;
+  Claude Code's settings deny it to agents (AGENT-017). (→ D-017, D-018)
 - **REPO-021** The `commit-msg` hook in `~/.config/dotfiles/hooks/` rejects a message without a
-  REPO-020 line and says what to add. (→ D-018)
+  REPO-020 line and says what to add. It accepts any message when `DOTFILES_NO_ISSUE=1` is
+  set. (→ D-018)
 - **REPO-022** An issue's lane is `live` if what it changes is only read from `$HOME` or has
   no file to branch, so a worktree can't hold it: `.config/dotfiles/hooks/**`,
   `.config/dotfiles/gitignore`, `.config/agents/**`, `.config/claude/**`, `.config/mise/**`,
@@ -222,8 +224,7 @@ Prefix: `REPO`
   (→ D-061, D-062)
 - **REPO-037** The `pre-commit` hook in `~/.config/dotfiles/hooks/` runs gitleaks on the staged
   changes with redacted output and rejects the commit when it finds a secret. A missing
-  gitleaks exits non-zero with a message naming the command to run. The user MAY skip it with
-  `--no-verify`; an agent MUST NOT. (→ D-059)
+  gitleaks exits non-zero with a message naming the command to run. (→ D-059)
 - **REPO-038** The Neovim help files are `~/.config/dotfiles/doc/*.txt`, written in vimdoc as
   `:help help-writing` describes. Neovim's tree-sitter `vimdoc` parser finds no error in them,
   `:helptags` finds no duplicate tag, no help tag is also a spec rule ID or decision ID, every

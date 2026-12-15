@@ -167,13 +167,18 @@ message.
 Why: every change then traces to its reason and discussion, and an agent cannot start work
 nobody asked for without it showing up as a new issue the user must agree to. A git hook
 applies to people and every agent alike; global Claude Code hooks are ruled out (AGENT-004).
-The user keeps `--no-verify` as a deliberate escape for a quick manual fix.
+The user keeps a deliberate escape for a quick manual fix: `DOTFILES_NO_ISSUE=1` makes the
+hook accept the message and skips nothing else, so the `pre-commit` secret scan (REPO-037)
+still runs. Claude Code's settings deny the variable to agents (AGENT-017), so the escape is
+enforced, not only written down.
 Rejected: enforcing only agent commits by their `Co-Authored-By` trailer (agents differ in
 trailers, some add none); a `check` over the history (finds an unlinked commit only after it
-exists, and would flag the user's deliberate bypasses).
+exists, and would flag the user's deliberate bypasses); `--no-verify` as the escape (it skips
+every hook, gitleaks included, and a secret in a commit has leaked once pushed).
 Costs: an agent's one-line fix still needs an issue; the history can hold unlinked manual
-commits.
-Affects: REPO-020, REPO-021, AGENT-007, AGENT-008
+commits; the deny rule also refuses an agent's harmless command that only mentions the
+variable.
+Affects: REPO-020, REPO-021, AGENT-007, AGENT-008, AGENT-017
 
 ## D-019 · 2026-12-11 · Proposing an issue is a skill
 The steps for finding or proposing a `DEV` issue live in one skill, `dotfiles-issue`.

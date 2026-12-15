@@ -9,7 +9,8 @@
       "Bash(* add . *)",
       "Bash(* commit -a*)",
       "Bash(* commit --all*)",
-      "Bash(gh *pr merge*)"
+      "Bash(gh *pr merge*)",
+      "Bash(*DOTFILES_NO_ISSUE*)"
     ]
   },
   "autoMemoryEnabled": false,

@@ -20,7 +20,7 @@
 - Change, check and commit with the `dotfiles-change` skill; it ends with the `## Outcome` comment (AGENT-011). Run `~/.config/dotfiles/check` after every change; fix or report every failure.
 - Start or clean up a `worktree` issue with the `dotfiles-worktree` skill.
 - Consolidate the README and the help with the `dotfiles-docs` skill: it reports first and edits only what the user approves.
-- Never set an issue to Done or Canceled (AGENT-010). Never commit with `--no-verify`.
+- Never set an issue to Done or Canceled (AGENT-010). Never commit with `--no-verify` or `DOTFILES_NO_ISSUE`.
 - The spec leads: a change in intended behavior updates the spec rule first. Never edit or delete a spec rule to match the code without the user's explicit approval.
 - When code and spec disagree, report it; do not silently fix either side. The `dotfiles-drift` skill writes a full report.
 

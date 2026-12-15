@@ -12,9 +12,9 @@ you like and open the next. Linear, not you or an agent, closes the other
 issues (|AGENT-010|), and an agent that finishes one leaves an outcome comment
 on it (|AGENT-011|).
 
-`dotfiles commit --no-verify` skips the hooks for a quick manual fix; agents
-never use it (|REPO-037|), and Claude Code's settings deny it to them
-(|AGENT-017|). `check` still scans the whole history for secrets.
+`DOTFILES_NO_ISSUE=1 dotfiles commit` commits a quick manual fix without a
+`DEV-N` line (|REPO-020|); the secret scan still runs. Claude Code's settings
+deny the variable to agents (|AGENT-017|).
 
 In Claude Code, the `dotfiles-issue` skill finds or proposes the issue for a
 change, `dotfiles-change` walks through a change up to the commit, and

@@ -1,7 +1,6 @@
 #!/bin/sh
 # Dotfiles hook: reject a commit whose staged changes hold a secret (REPO-005, REPO-037, D-059).
-# Output is redacted, so a found secret never reaches the terminal or a transcript. The user may
-# skip this with --no-verify; agents never.
+# Output is redacted, so a found secret never reaches the terminal or a transcript.
 set -eu
 
 if ! command -v gitleaks >/dev/null 2>&1; then

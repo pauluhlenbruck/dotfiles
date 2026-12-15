@@ -121,7 +121,8 @@ on its lane label (REPO-023):
    `bash: lazy-load completion (SHELL-011)`, naming every rule implemented or changed.
    Every commit has a line `Closes DEV-N` (finishes the issue from step 1.0) or
    `Part of DEV-N` (advances it) (REPO-020); the `commit-msg` hook rejects it otherwise
-   (REPO-021). Never pass `--no-verify`: that escape is the user's.
+   (REPO-021). Never pass `--no-verify` or set `DOTFILES_NO_ISSUE`: Claude Code's settings
+   deny both (AGENT-017), and the escape is the user's (REPO-020).
 
 Work in `$HOME` ends here; push `main` when the user asks. Work in a worktree goes on:
 
