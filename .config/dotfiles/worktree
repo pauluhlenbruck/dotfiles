@@ -3,17 +3,19 @@
 # `start` checks the issue's branch out at ~/wt/dev-N, opens a herdr workspace for it under
 # the parent workspace `dotfiles` (on the bare repo, the only place herdr finds it) and starts
 # Claude Code in its .config with the issue as its task and TMPDIR set to the issue's own
-# temp folder /tmp/wt/dev-N. `finish` removes all of that after the pull request merges.
+# temp folder /tmp/wt/dev-N; with --no-agent it leaves herdr and Claude Code out. `finish`
+# removes all of that after the pull request merges, and herdr's part only if herdr answers.
 # Works on the bare repo ~/.dotfiles, wherever this script lies. $WORKTREE_TMP_ROOT replaces
 # /tmp/wt, for worktree-test only.
-# Usage: worktree [--session <name>] start DEV-N <branch> [<title>]
+# Usage: worktree [--session <name>] start [--no-agent] DEV-N <branch> [<title>]
 #        worktree [--session <name>] finish [--force] DEV-N
 #   --session  the herdr session to drive (default: the running one)
+#   --no-agent only the worktree, mise's ignore and the temp folder; no herdr, no Claude Code
 #   --force    finish without a merged pull request, dropping uncommitted changes
 set -euo pipefail
 shopt -s inherit_errexit
 
-readonly USAGE='usage: worktree [--session <name>] start DEV-N <branch> [<title>]
+readonly USAGE='usage: worktree [--session <name>] start [--no-agent] DEV-N <branch> [<title>]
        worktree [--session <name>] finish [--force] DEV-N'
 readonly REPO="${HOME}/.dotfiles"
 readonly WT_ROOT="${HOME}/wt"
@@ -128,6 +130,11 @@ prune_empty() {
 }
 
 cmd_start() {
+  local agent_too=true
+  if [[ "${1:-}" == --no-agent ]]; then
+    agent_too=false
+    shift
+  fi
   (($# >= 2 && $# <= 3)) || usage 'start takes DEV-N, a branch and an optional title'
   local issue="$1" branch="$2" title="${3:-}"
   [[ "${issue}" =~ ^DEV-[0-9]+$ ]] || usage "not an issue id: ${issue}"
@@ -136,7 +143,10 @@ cmd_start() {
   local path="${WT_ROOT}/${agent}"
   local label="${issue}${title:+ ${title}}"
 
-  workspaces >/dev/null || die 'no herdr session answers; start herdr first'
+  if "${agent_too}"; then
+    workspaces >/dev/null \
+      || die 'no herdr session answers; start herdr first, or use start --no-agent'
+  fi
   local tmp
   tmp="$(make_tmp "${agent}")"
 
@@ -153,6 +163,11 @@ cmd_start() {
   local mise_config="${path}/.config/mise/config.toml"
   if [[ -f "${mise_config}" ]]; then
     mise trust --quiet --ignore "${mise_config}"
+  fi
+  if ! "${agent_too}"; then
+    printf 'worktree: %s at %s, temp folder %s; no herdr workspace, no agent\n' "${issue}" \
+      "${path}" "${tmp}"
+    return 0
   fi
 
   # The parent workspace on the bare repo, then the issue's workspace.

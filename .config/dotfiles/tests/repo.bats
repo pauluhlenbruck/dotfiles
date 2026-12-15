@@ -677,6 +677,8 @@ signal_check() {
   run -2 "${w}"
   run -2 "${w}" start
   run -2 "${w}" finish
+  run -2 "${w}" start --no-agent
+  run -2 "${w}" start --no-agent DEV-1
 }
 
 # bats test_tags=REPO-028
