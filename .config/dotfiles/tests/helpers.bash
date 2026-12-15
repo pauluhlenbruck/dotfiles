@@ -93,20 +93,28 @@ file_mode() {
   stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1"
 }
 
-# with_timeout <seconds> <command> [<arg>...]: runs the command, with the caller's stdin, and
-# sends it SIGTERM after <seconds>. Exits as the command did. macOS has no `timeout` (D-086).
+# with_timeout <seconds> <command> [<arg>...]: runs the command and, after <seconds>, sends
+# SIGTERM to its process group, as GNU timeout does; macOS has no `timeout` (D-086). Exits as
+# the command did.
 with_timeout() {
   local -r seconds="$1"
   shift
   local pid watcher rc=0
-  "$@" <&0 &
+  # Job control gives the command a process group of its own.
+  set -m
+  "$@" &
   pid=$!
-  # The watcher's sleep holds none of bats' file descriptors, so an early end of the command
-  # leaves nothing for bats to wait on.
+  set +m
+  # The watcher closes bats' fd 3 and kills its sleep when it is killed: bats waits for every
+  # process that holds fd 3, and a sleep left behind would hold the run for <seconds>.
   (
-    sleep "${seconds}"
-    kill -TERM "${pid}" 2>/dev/null
-  ) </dev/null >/dev/null 2>&1 &
+    trap 'kill "${sleeper}" 2>/dev/null; exit 0' TERM
+    sleep "${seconds}" &
+    sleeper=$!
+    if wait "${sleeper}"; then
+      kill -TERM -- "-${pid}" 2>/dev/null
+    fi
+  ) </dev/null >/dev/null 2>&1 3>&- &
   watcher=$!
   wait "${pid}" || rc=$?
   kill "${watcher}" 2>/dev/null || true
