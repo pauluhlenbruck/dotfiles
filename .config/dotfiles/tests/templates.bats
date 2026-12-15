@@ -476,6 +476,15 @@ record_jactionlint() {
   done
 }
 
+# bats test_tags=TMPL-002,network,slow
+@test "TMPL-002: the Rust setup adds publish = false right under [package]" {
+  local p next
+  p="$(project rust)"
+  next="$(awk 'found { print; exit } $0 == "[package]" { found = 1 }' "${p}/Cargo.toml")"
+  [[ "${next}" == "publish = false # delete to publish on crates.io" ]] \
+    || fail "the line after [package] is '${next}'"
+}
+
 # bats test_tags=TMPL-015,network,slow
 @test "TMPL-015: setup-project.sh creates no mise.toml" {
   local l p found
