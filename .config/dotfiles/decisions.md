@@ -1458,3 +1458,30 @@ Costs: nothing records ahead of time which issues may run in parallel; the user 
 starting one. A direct change is checked by CI only once it is on `main`.
 Affects: REPO-019, REPO-022, REPO-023, REPO-026, REPO-030, REPO-040, REPO-046, AGENT-009,
 AGENT-012, AGENT-013
+
+## D-086 · 2026-12-15 · macOS on Apple silicon, with the Homebrew the user installed
+macOS 26 and later on Apple silicon joins the supported systems; mise locks `macos-arm64` only.
+Homebrew is its package manager and must already be installed in `/opt/homebrew`: without it,
+`install` stops and prints the command that installs it. Homebrew installs `BREW_PACKAGES` as
+the user, never as root. Homebrew's bash is the login shell: `install` adds it to `/etc/shells`
+and runs `sudo chsh -s … "$USER"`, so sudo's password stays the only thing it asks for. The
+dotfiles' scripts and tests work with macOS's BSD tools as well as with GNU's; no GNU tool
+from Homebrew is put first on `PATH` for them. CI tests the install on GitHub's `macos-latest`
+runner as the runner user, with the Homebrew its image ships.
+Why: macOS 26 is the last release for Intel Macs, and D-001 promises only what CI tests; a
+second lock platform nobody runs would be one more to keep in step. Homebrew is set up once per
+Mac and owns `/opt/homebrew` and the Xcode Command Line Tools; the dotfiles need it, but don't
+manage it. macOS ships bash 3.2 and starts zsh, and the shell config is bash; making the
+switch in `install` leaves a new Mac ready after one run, as on Linux. Scripts that rely on
+GNU tools first on `PATH` break wherever that `PATH` is not set, such as in a non-login shell
+or in CI. GitHub's macOS runners run no containers, and Homebrew belongs to one user:
+a new user would need its own Homebrew in a prefix Homebrew does not support, which builds
+every package from source.
+Rejected: Intel Macs (`macos-x64`); installing Homebrew from a pinned installer checked against
+a pinned sha256, as mise is (D-060); printing the `chsh` commands for the user to run; GNU
+coreutils and sed from Homebrew first on `PATH`; a new CI user with its own Homebrew.
+Costs: a new Mac needs Homebrew installed by hand before `install`. The CI image already has
+Homebrew and many tools, so the job can miss a package that `BREW_PACKAGES` lacks. Scripts
+must avoid the GNU-only options of `sed`, `date`, `stat`, `readlink` and `mktemp`; the tests
+DEV-137 adds catch them.
+Affects: REPO-039

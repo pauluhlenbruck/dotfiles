@@ -207,14 +207,15 @@ Prefix: `REPO`
   defines the tag `dotfiles`, the table of contents. `doc/tags` is generated (NVIM-013) and
   never tracked. (→ D-062, D-063)
 - **REPO-039** The supported systems are Debian, Ubuntu, Arch Linux, Fedora and their
-  derivatives. Fedora's derivatives are the systems whose `/etc/os-release` names `fedora` in
+  derivatives, and macOS 26 and later on Apple silicon with Homebrew installed in
+  `/opt/homebrew`. Fedora's derivatives are the systems whose `/etc/os-release` names `fedora` in
   `ID_LIKE`, but not Red Hat Enterprise Linux and its rebuilds (`rhel` in `ID` or `ID_LIKE`)
   nor Amazon Linux (`ID=amzn`). Fedora on WSL is Fedora; Fedora's Atomic desktops
   (`/run/ostree-booted`) are not supported, a `toolbox` container on them is. No other
   tracked file lists the supported systems but the README's table of them (REPO-036).
   Elsewhere a file speaks of the supported systems in general, linking this rule or the
   README's table where a reader needs the list, and names a system only for a fact true of
-  that system, such as its package names, a CI image or a version it ships. (→ D-065, D-079)
+  that system, such as its package names, a CI image or a version it ships. (→ D-065, D-079, D-086)
 - **REPO-040** Team `DEV` has at most one open `dotfiles` issue titled `Housekeeping`,
   labeled `dotfiles` only. A housekeeping change changes nothing
   in `.config/dotfiles/spec/` or `.config/dotfiles/decisions.md`, adds no tracked file, and
