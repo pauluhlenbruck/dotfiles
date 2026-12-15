@@ -1,7 +1,7 @@
 ---
 name: dotfiles-worktree
 description: Start a dotfiles issue on the pull request route (Linear team DEV) in its own git worktree at ~/wt/dev-N, herdr workspace and Claude Code session, or finish it after its pull request merges. Use when asked to start, open or spin up work on a DEV issue in parallel or in a worktree, or to clean up, remove or finish a merged issue's worktree.
-allowed-tools: mcp__claude_ai_Linear__get_issue, Bash(~/.config/dotfiles/worktree *)
+allowed-tools: mcp__claude_ai_Linear__get_issue Bash(~/.config/dotfiles/worktree:*)
 ---
 
 # Starting and finishing an issue's worktree

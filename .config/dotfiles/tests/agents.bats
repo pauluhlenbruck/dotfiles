@@ -102,26 +102,40 @@ setting_is() {
   run -1 jq -e 'has("hooks")' "${SETTINGS}"
 }
 
-# bats test_tags=AGENT-006
-@test "AGENT-006: every skill has a tracked relative symlink in .config/claude/skills" {
-  local dir name link target mode
+# skill_links_are <link dir> <target dir>: fails, saying which, unless every skill has a
+# symlink <link dir>/<name> to <target dir>/<name> that resolves and is tracked as a symlink.
+skill_links_are() {
+  local links="$1" targets="$2" dir name link target mode
   local -a skills=("${SKILLS_DIR}"/*/)
   [[ -d "${skills[0]}" ]]
   for dir in "${skills[@]}"; do
     name="$(basename "${dir}")"
-    link="${CLAUDE_DIR}/skills/${name}"
+    link="${links}/${name}"
     target="$(readlink "${link}")" || target=""
-    if [[ "${target}" != "../../agents/skills/${name}" ]]; then
-      echo "${link}: not a symlink to ../../agents/skills/${name}"
+    if [[ "${target}" != "${targets}/${name}" ]]; then
+      echo "${link}: not a symlink to ${targets}/${name}"
       return 1
     fi
-    [[ -d "${link}" ]]
+    [[ -d "${link}" ]] || {
+      echo "${link}: does not resolve to a folder"
+      return 1
+    }
     mode="$(dotfiles_git ls-files --stage -- "${link}")"
     if [[ "${mode%% *}" != 120000 ]]; then
       echo "${link}: not tracked as a symlink (${mode:-untracked})"
       return 1
     fi
   done
+}
+
+# bats test_tags=AGENT-006
+@test "AGENT-006: every skill has a tracked relative symlink in .config/claude/skills" {
+  skill_links_are "${CLAUDE_DIR}/skills" ../../agents/skills
+}
+
+# bats test_tags=AGENT-006
+@test "AGENT-006: every skill has a tracked relative symlink in .agents/skills" {
+  skill_links_are .agents/skills ../../.config/agents/skills
 }
 
 # bats test_tags=AGENT-017
@@ -170,6 +184,37 @@ setting_is() {
       echo "${file}: description has ${desc} characters, not 1 to 1024"
       bad=1
     fi
+  done
+  ((! bad))
+}
+
+# bats test_tags=AGENT-018
+@test "AGENT-018: every allowed-tools is a space-separated list of tools" {
+  local file tools entry bad=0
+  local -a entries
+  # A tool name, or Name(pattern) without a space; a Bash pattern is a <command>:* prefix.
+  local entry_re='^[A-Za-z0-9_.-]+(\([^ ()]+\))?$' bash_re='^Bash\([^ ()]+:\*\)$'
+  for file in "${SKILLS_DIR}"/*/SKILL.md; do
+    tools="$(yq --front-matter=extract '.allowed-tools // "" | tag' "${file}")"
+    if [[ "${tools}" != '!!str' ]]; then
+      echo "${file}: allowed-tools is ${tools}, not a string"
+      bad=1
+      continue
+    fi
+    tools="$(yq --front-matter=extract '.allowed-tools // ""' "${file}")"
+    [[ -n "${tools}" ]] || continue
+    if [[ "${tools}" == *'  '* || "${tools}" == ' '* || "${tools}" == *' ' ]]; then
+      echo "${file}: allowed-tools entries are not separated by single spaces"
+      bad=1
+    fi
+    read -r -a entries <<<"${tools}"
+    for entry in "${entries[@]}"; do
+      if [[ ! "${entry}" =~ ${entry_re} ]] \
+        || [[ "${entry}" == Bash\(* && ! "${entry}" =~ ${bash_re} ]]; then
+        echo "${file}: allowed-tools entry '${entry}' is not a tool name, Name(pattern) or Bash(<command>:*)"
+        bad=1
+      fi
+    done
   done
   ((! bad))
 }

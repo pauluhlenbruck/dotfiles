@@ -1,12 +1,14 @@
 # Spec: Agents
 
-Scope: `.config/agents/**`, `.config/claude/**`
+Scope: `.agents/**`, `.config/agents/**`, `.config/claude/**`
 Prefix: `AGENT`
 
 - **AGENT-001** Agent instructions are `AGENTS.md` files (agents.md) and skills are in the
   Agent Skills format (agentskills.io), so any agent that supports those standards can use
-  them. Claude Code is the agent the setup is tested with; its settings, the skill links of
-  AGENT-006 and the worktree sessions are its own. Portable instructions for every project
+  them. A skill's steps name a tool as its server or program names it, such as Linear's
+  `get_issue`, never by one agent's ID for it, such as `mcp__claude_ai_Linear__get_issue`;
+  such IDs appear only in `allowed-tools`. Claude Code is the agent the setup is tested with;
+  its settings, the links in `~/.config/claude/skills` and the worktree sessions are its own. Portable instructions for every project
   live in `~/.config/agents/AGENTS.md`. `~/.config/claude/CLAUDE.md` only imports it and
   `~/.config/claude/AGENTS.local.md`, in that order. (→ D-083)
 - **AGENT-002** Claude Code's user directory is `~/.config/claude` (`CLAUDE_CONFIG_DIR`, see
@@ -25,7 +27,9 @@ Prefix: `AGENT`
   issues, and files each only after the user agrees. (→ D-012, D-020, D-023, D-045, D-065)
 - **AGENT-006** Skills live in `~/.config/agents/skills/<name>/`. For each one,
   `~/.config/claude/skills/<name>` is a tracked relative symlink to
-  `../../agents/skills/<name>`. (→ D-010)
+  `../../agents/skills/<name>`, for Claude Code, and `~/.agents/skills/<name>` is one to
+  `../../.config/agents/skills/<name>`, the user-level folder that the Agent Skills
+  integration guide names for every agent. (→ D-010)
 - **AGENT-007** The `dotfiles-change` skill holds the steps for changing the dotfiles: the
   Linear issue first, then the spec, `~/.config/dotfiles/check`, the slow checks that apply
   (mise lock, dev-templates, nvim health), staging by explicit path, a commit message naming
@@ -100,4 +104,7 @@ Prefix: `AGENT`
 - **AGENT-018** Each skill's `SKILL.md` starts with YAML front matter that a strict YAML
   parser reads, holding a `name` equal to the skill's folder name, of 1 to 64 characters from
   `a-z`, `0-9` and single hyphens, with no hyphen at either end, and a `description` of 1 to
-  1024 characters, as the Agent Skills specification requires. (→ D-083)
+  1024 characters, as the Agent Skills specification requires. An `allowed-tools`, where
+  present, is one string of entries separated by single spaces, each a tool name or
+  `Name(pattern)` with no space inside; a command prefix is written `Bash(<command>:*)`.
+  (→ D-083)
