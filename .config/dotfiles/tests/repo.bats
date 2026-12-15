@@ -713,6 +713,23 @@ signal_check() {
   [[ "${output}" == $'check=ubuntu-26.04\ncheck (macos-26)=macos-26' ]]
   run -0 yq '.jobs.check.strategy["fail-fast"]' "${CHECK_YML}"
   [[ "${output}" == false ]]
+  # On macOS, Homebrew installs the install's BREW_PACKAGES before mise runs: the step brew
+  # passes those packages to brew install, and only there.
+  local script stubs="${BATS_TEST_TMPDIR:?}/stubs"
+  run -0 yq '.jobs.check.steps[] | select(.id == "brew") | .if' "${CHECK_YML}"
+  [[ "${output}" == *"runner.os == 'macOS'"* ]]
+  run -0 yq '[.jobs.check.steps[].id | select(.)] | join(" ")' "${CHECK_YML}"
+  [[ "${output}" == 'core brew mise run jactionlint-online' ]]
+  script="$(step_script check brew)"
+  mkdir -p "${stubs}"
+  printf '#!/bin/sh\nprintf "%%s\\n" "$*"\n' >"${stubs}/brew"
+  chmod +x "${stubs}/brew"
+  run -0 env PATH="${stubs}:${PATH}" bash --noprofile --norc -eo pipefail -c "${script}"
+  local want
+  sed '$d' .config/dotfiles/install >"${stubs}/install.sh"
+  # shellcheck disable=SC2016 # expanded by sh, not here
+  want="$(sh -c '. "$1" && printf "%s" "${BREW_PACKAGES}"' _ "${stubs}/install.sh")"
+  [[ -n "${want}" && "${output}" == "install ${want}" ]]
   # The online jactionlint step runs in the Linux job only.
   run -0 yq '.jobs.check.steps[] | select(.id == "jactionlint-online") | .if' "${CHECK_YML}"
   [[ "${output}" == *"matrix.runner == 'ubuntu-26.04'"* ]]

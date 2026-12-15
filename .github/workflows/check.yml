@@ -70,6 +70,21 @@ jobs:
               print "tools=" substr(tools, 2)
             }
           ' "${MISE_GLOBAL_CONFIG_FILE}" >>"${GITHUB_OUTPUT}"
+      # A supported Mac has the Homebrew packages that install adds, Homebrew's bash among them:
+      # the scripts and tests need bash 5, and macOS's own is 3.2 (D-086). install is their only
+      # list.
+      - id: brew
+        name: Install the install's Homebrew packages
+        if: ${{ runner.os == 'macOS' }}
+        run: |
+          packages="$(sed -n "s/^readonly BREW_PACKAGES='\(.*\)'$/\1/p" .config/dotfiles/install)"
+          if [[ -z "${packages}" ]]; then
+            echo '.config/dotfiles/install: no BREW_PACKAGES' >&2
+            exit 1
+          fi
+          # Word splitting is wanted: one package per word.
+          # shellcheck disable=SC2086
+          brew install ${packages}
       # The editor tests install the nvim plugins and parsers themselves (D-035): network, make
       # and gcc.
       - id: mise

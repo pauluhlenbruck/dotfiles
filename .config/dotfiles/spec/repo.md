@@ -129,8 +129,9 @@ Prefix: `REPO`
   itself at the `min_version` of `.config/mise/config.toml`; the job reads both from that file.
   The job runs `check`, then `check --network --slow editor` (NVIM-007), and fails unless both
   exit 0; its summary names every failed test and every test skipped as `live`. It runs twice:
-  as `check` on `ubuntu-26.04` and as `check (macos-26)` on `macos-26`. A step of `check`
-  alone runs jactionlint's online rules on `check.yml`, `fresh.yml` (REPO-035) and the
+  as `check` on `ubuntu-26.04` and as `check (macos-26)` on `macos-26`, where Homebrew first
+  installs the `BREW_PACKAGES` of `.config/dotfiles/install`, as on a supported Mac
+  (REPO-034). A step of `check` alone runs jactionlint's online rules on `check.yml`, `fresh.yml` (REPO-035) and the
   workflow templates with the job's token, `--online=strict` and `--strict-exit`, so a finding
   or a skipped lookup fails the job.
   Actions are pinned by commit SHA, and the workflow passes jactionlint with the `pedantic`
