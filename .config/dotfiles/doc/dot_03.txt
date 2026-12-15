@@ -11,6 +11,9 @@ Put this machine's identity and credential helpers in the untracked
 	git config --file ~/.config/git/config.local user.email "..."
 	exec bash -l
 <
+On macOS, open a new terminal window instead of `exec bash -l`: in the old
+zsh, `bash` may be the system's bash 3.2, which the dotfiles don't support.
+
 Check: >sh
 
 	mise doctor                # no problems reported

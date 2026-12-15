@@ -6,7 +6,9 @@ Installation                                        *dotfiles-installation*
 
 Install with the command in the README (`~/.github/README.md`), which also
 lists the supported systems. You need one of them, `curl`, and a user that
-may use `sudo`.
+may use `sudo`. On macOS, install Homebrew in `/opt/homebrew` first: without
+it the script stops and prints Homebrew's install command. Homebrew also
+brings the Xcode Command Line Tools, with `git`.
 
 The install script installs the system packages the tools need, clones the
 repository bare into `~/.dotfiles`, checks it out, and installs mise and every
@@ -46,6 +48,8 @@ change a machine like this:
 - Claude Code runs in permission mode `auto` with model `opus` in every
   project, and its folder is `~/.config/claude` (|dotfiles-claude-code|).
 - `~/.gitconfig` moves into the backup.
+- The login shell becomes bash. On macOS, which starts zsh, it is Homebrew's
+  bash: the script installs it, adds it to `/etc/shells` and runs `chsh`.
 - On Arch Linux, the script runs `pacman -Syu`: a full system upgrade.
 - The `commit-msg` hook rejects a commit whose message names no issue.
 

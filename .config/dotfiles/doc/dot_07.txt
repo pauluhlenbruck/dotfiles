@@ -84,6 +84,9 @@ Known limitations                                  *dotfiles-limitations*
   pin first (see |dotfiles-python-rust|). Rust CLIs come from mise as prebuilt
   binaries rather than `cargo install`.
 - `claude doctor` reports Claude Code as a non-native install.
+- On macOS, a program that starts the system's `/bin/bash` (bash 3.2) as an
+  interactive shell gets a broken setup: the dotfiles need bash 5.1 or
+  later, which on a Mac only Homebrew provides.
 - On FreeBSD and musl-based distros, some mise tools may lack prebuilt
   binaries.
 

@@ -18,6 +18,7 @@ numbered rules.
 | Omarchy | yes, as Arch | no | yes |
 | Fedora | yes | latest, on every pull request and weekly | no |
 | Fedora Atomic desktops | in a `toolbox` container | no | no |
+| macOS 26 or later on Apple silicon | yes, with Homebrew | latest, on every pull request and weekly | no |
 | Other Linux or Unix | no | no | no |
 
 Derivatives of a listed system are supported too, except those
@@ -31,8 +32,8 @@ yourself, fork it and install from your fork: the command below follows the owne
 [Installation](../.config/dotfiles/doc/dot_02.txt) says how, and what the install changes on
 a machine.
 
-You need one of those systems, `curl`, and a user that may use `sudo`. On a new or existing
-machine, as your own user:
+You need one of those systems, `curl`, and a user that may use `sudo`; on macOS also
+Homebrew. On a new or existing machine, as your own user:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh
