@@ -1,11 +1,11 @@
 #!/bin/sh
 # Set up a machine with the dotfiles in one command (REPO-034, D-050):
 #   curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh
-# Installs the system packages (MISE-001), clones the bare repo ~/.dotfiles, configures and
-# checks it out (moving what is in its way, the files it would leave untracked, and Claude
-# Code's old ~/.claude but child-logs/, into ~/.dotfiles-backup/<timestamp>/, D-081), installs
-# mise and every tool in mise.lock, runs mise doctor (D-049), and creates the machine-local
-# files that are missing, empty (REPO-004).
+# Installs the system packages (MISE-001), makes bash the login shell, clones the bare repo
+# ~/.dotfiles, configures and checks it out (moving what is in its way, the files it would
+# leave untracked, and Claude Code's old ~/.claude but child-logs/, into
+# ~/.dotfiles-backup/<timestamp>/, D-081), installs mise and every tool in mise.lock, runs
+# mise doctor (D-049), and creates the machine-local files that are missing, empty (REPO-004).
 # Overrides, e.g. for CI: DOTFILES_REPO (clone URL), DOTFILES_REF (branch, tag or commit),
 # DOTFILES_ALLOW_ROOT=1 (run as root through sudo), DOTFILES_DRY_RUN=1 (list the packages and
 # the moves, change nothing). After the checkout, the checked-out copy of
@@ -25,19 +25,28 @@ readonly MISE_PINNED_VERSION='2026.12.5' # pin: bootstrap only; mise updates its
 readonly MISE_INSTALLER_SHA256='ea8c7ff9b4c75d23d8818d4ef53486f701d3a1b7cc11b0713c12bc1361602d55'
 # MISE-001: the only system packages, one <MANAGER>_PACKAGES per supported package manager.
 # Packages are installed only from these variables, through ${missing}.
-# Why each is needed (apt / pacman / dnf):
-#   git (git-core on dnf), curl     fetch the dotfiles repo and mise
+# Why each is needed (apt / pacman / dnf / brew):
+#   git (git-core on dnf), curl     fetch the dotfiles repo and mise (macOS ships curl, and git
+#                                   comes with the Xcode Command Line Tools Homebrew needs)
 #   ca-certificates (apt, dnf)      lets curl and git verify HTTPS (pacman pulls it in with curl)
 #   build-essential / base-devel /  C toolchain and make, for tree-sitter parsers and
-#     gcc gcc-c++ make              Neovim's telescope-fzf-native
+#     gcc gcc-c++ make              Neovim's telescope-fzf-native (the Command Line Tools on macOS)
 #   libssl-dev / openssl /          OpenSSL headers, for Rust crates that link OpenSSL (openssl-sys)
-#     openssl-devel
+#     openssl-devel / openssl@3
 #   pkg-config / pkgconf-pkg-config finds those headers (base-devel includes it)
+#     / pkgconf
 #   diffutils (dnf)                 diff, for check's tests (Debian and Arch Linux always ship it,
 #                                   Fedora's container image does not)
+#   bash (brew)                     the login shell (REPO-034): macOS ships only bash 3.2 (D-086)
+#   bash-completion@2 (brew)        programmable completion for bash
 readonly APT_PACKAGES='git curl ca-certificates build-essential libssl-dev pkg-config'
 readonly PACMAN_PACKAGES='git curl base-devel openssl'
 readonly DNF_PACKAGES='git-core curl ca-certificates gcc gcc-c++ make openssl-devel pkgconf-pkg-config diffutils ncurses'
+readonly BREW_PACKAGES='bash bash-completion@2 openssl@3 pkgconf'
+# Homebrew's prefix on Apple silicon, the only one REPO-039 supports; the user installs it (D-086).
+readonly BREW_PREFIX='/opt/homebrew'
+# shellcheck disable=SC2016 # printed for the user to run, not expanded here
+readonly BREW_INSTALL='/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
 
 die() {
   printf 'install: %s\n' "${1}" >&2
@@ -48,11 +57,29 @@ say() {
   printf 'install: %s\n' "${1}"
 }
 
-# Stops on a system other than Linux, and when run as root through sudo (D-060).
+# Stops on a system REPO-039 does not support, and when run as root through sudo (D-060).
+# A Mac needs Apple silicon, macOS 26 or later and Homebrew in ${BREW_PREFIX} (D-086); Linux
+# is checked by package_manager.
 check_environment() {
   os=$(uname -s) || die "uname -s failed; run this script on a supported system: ${SUPPORTED_URL}"
-  [ "${os}" = Linux ] \
-    || die "unsupported system (${os}); run this script on a supported system: ${SUPPORTED_URL}"
+  case "${os}" in
+    Linux) ;;
+    Darwin)
+      # arm64 also rules out a shell running under Rosetta, where Homebrew in /opt/homebrew
+      # refuses to run.
+      arch=$(uname -m) || die "uname -m failed; run this script on a supported system: ${SUPPORTED_URL}"
+      [ "${arch}" = arm64 ] \
+        || die "unsupported Mac (${arch}): run this script on Apple silicon, not under Rosetta: ${SUPPORTED_URL}"
+      version=$(sw_vers -productVersion) \
+        || die "sw_vers failed; run this script on a supported system: ${SUPPORTED_URL}"
+      [ "${version%%.*}" -ge 26 ] 2>/dev/null \
+        || die "unsupported macOS (${version}); upgrade to a supported version: ${SUPPORTED_URL}"
+      [ -x "${BREW_PREFIX}/bin/brew" ] \
+        || die "Homebrew is missing from ${BREW_PREFIX}; install it, then re-run:
+  ${BREW_INSTALL}"
+      ;;
+    *) die "unsupported system (${os}); run this script on a supported system: ${SUPPORTED_URL}" ;;
+  esac
   uid=$(id -u) || die "id -u failed; check that coreutils is installed, then re-run"
   if [ "${uid}" = 0 ] && [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != root ] \
     && [ "${DOTFILES_ALLOW_ROOT:-}" != 1 ]; then
@@ -74,9 +101,14 @@ as_root() {
   fi
 }
 
-# Prints the package manager for this system (apt, pacman or dnf), from /etc/os-release, as
-# REPO-039 matches the supported systems.
+# Prints the package manager for this system (apt, pacman, dnf or brew): brew on macOS, else
+# from /etc/os-release, as REPO-039 matches the supported systems. Needs ${os}, which
+# check_environment sets.
 package_manager() {
+  if [ "${os:?}" = Darwin ]; then
+    echo brew
+    return
+  fi
   [ -r /etc/os-release ] \
     || die "/etc/os-release is missing; run this script on a supported system: ${SUPPORTED_URL}"
   # shellcheck disable=SC1091 # a system file, not part of the dotfiles
@@ -146,6 +178,21 @@ install_packages() {
     # shellcheck disable=SC2086 # word splitting is the point: one argument per package
     as_root dnf install -y --setopt=install_weak_deps=False ${missing} </dev/null \
       || die "dnf install failed; fix the error above, then re-run"
+  elif [ "${pm}" = brew ]; then
+    brew="${BREW_PREFIX}/bin/brew"
+    for p in ${BREW_PACKAGES}; do
+      "${brew}" list --formula "${p}" >/dev/null 2>&1 || missing="${missing} ${p}"
+    done
+    [ -n "${missing}" ] || return 0
+    if [ "${DOTFILES_DRY_RUN:-}" = 1 ]; then
+      say "would install with brew:${missing}"
+      return 0
+    fi
+    say "installing with brew:${missing}"
+    # As the user, not through as_root: Homebrew refuses to run as root (D-086).
+    # shellcheck disable=SC2086 # word splitting is the point: one argument per package
+    "${brew}" install ${missing} </dev/null \
+      || die "brew install failed; fix the error above, then re-run"
   else
     for p in ${PACMAN_PACKAGES}; do
       pacman -T "${p}" >/dev/null 2>&1 || missing="${missing} ${p}"
@@ -160,6 +207,53 @@ install_packages() {
     # shellcheck disable=SC2086 # word splitting is the point: one argument per package
     as_root pacman -Syu --needed --noconfirm ${missing} </dev/null \
       || die "pacman failed; fix the error above, then re-run"
+  fi
+}
+
+# REPO-034: makes bash the user's login shell, unless it is already. On macOS that is
+# Homebrew's bash, added to /etc/shells first, as chsh requires (D-086); on Linux any bash
+# counts, and usermod sets /bin/bash. Needs ${os}; sets ${login_bash}, the bash to start at
+# the end.
+set_login_shell() {
+  user=$(id -un) || die "id -un failed; check that coreutils is installed, then re-run"
+  if [ "${os:?}" = Darwin ]; then
+    login_bash="${BREW_PREFIX}/bin/bash"
+    current=$(dscl . -read "/Users/${user}" UserShell) \
+      || die "cannot read the login shell of ${user}; fix the error above, then re-run"
+    current="${current#UserShell: }"
+    [ "${current}" != "${login_bash}" ] || return 0
+  else
+    login_bash=/bin/bash
+    current=$(getent passwd "${user}") \
+      || die "cannot read the login shell of ${user} (getent passwd ${user}); fix the error above, then re-run"
+    current="${current##*:}"
+    case "${current}" in
+      */bash) return 0 ;;
+      *) ;;
+    esac
+  fi
+  dry="${DOTFILES_DRY_RUN:-}"
+  if [ "${os}" = Darwin ] && ! grep -Fqx "${login_bash}" /etc/shells; then
+    if [ "${dry}" = 1 ]; then
+      say "would add ${login_bash} to /etc/shells"
+    else
+      say "adding ${login_bash} to /etc/shells"
+      # shellcheck disable=SC2016 # $1 expands in the inner sh, as root
+      as_root sh -c 'printf "%s\n" "$1" >>/etc/shells' sh "${login_bash}" </dev/null \
+        || die "cannot add ${login_bash} to /etc/shells; add it by hand, then re-run"
+    fi
+  fi
+  if [ "${dry}" = 1 ]; then
+    say "would change the login shell of ${user} from ${current} to ${login_bash}"
+    return 0
+  fi
+  say "changing the login shell of ${user} from ${current} to ${login_bash}"
+  if [ "${os}" = Darwin ]; then
+    as_root chsh -s "${login_bash}" "${user}" </dev/null \
+      || die "chsh failed; fix the error above, then re-run"
+  else
+    as_root usermod -s "${login_bash}" "${user}" </dev/null \
+      || die "usermod failed; fix the error above, then re-run"
   fi
 }
 
@@ -387,6 +481,17 @@ set_up_repo() {
     || die "git checkout ${ref} failed; fix the error above, remove ${git_dir}, then re-run"
 }
 
+# Prints the sha256 of the file ${1}, or nothing on an error. macOS has shasum, and may lack
+# sha256sum.
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sum=$(sha256sum "${1}") || return 0
+  else
+    sum=$(shasum -a 256 "${1}") || return 0
+  fi
+  printf '%s\n' "${sum%% *}"
+}
+
 install_tools() {
   mise_bin="${HOME}/.local/bin/mise"
   if command -v mise >/dev/null 2>&1; then
@@ -398,7 +503,8 @@ install_tools() {
     trap 'rm -f "${installer}"' EXIT
     curl -fsSL "${url}" -o "${installer}" || die "downloading ${url} failed; check the network, then re-run"
     # The installer checks the mise tarball against checksums built into it (D-060).
-    if ! printf '%s  %s\n' "${MISE_INSTALLER_SHA256}" "${installer}" | sha256sum -c --status; then
+    actual=$(sha256_of "${installer}")
+    if [ "${actual}" != "${MISE_INSTALLER_SHA256}" ]; then
       rm -f "${installer}"
       die "${url} does not match its pinned sha256: the download is corrupt or was tampered with; re-run, and report it if it happens again"
     fi
@@ -453,6 +559,7 @@ main() {
   trap 'exit 129' HUP
   check_environment
   install_packages
+  set_login_shell
   set_up_repo
   if [ "${DOTFILES_DRY_RUN:-}" = 1 ]; then
     say 'dry run: changed nothing. Run again without DOTFILES_DRY_RUN to install'
@@ -473,7 +580,7 @@ main() {
     printf '  git config --file %s user.name "..."\n' "${local_config}"
     printf '  git config --file %s user.email "..."\n' "${local_config}"
   fi
-  say 'done. Start a new shell: exec bash -l'
+  say "done. Start a new shell: exec ${login_bash} -l"
 }
 
 main "$@"

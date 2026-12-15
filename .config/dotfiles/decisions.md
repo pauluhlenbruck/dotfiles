@@ -931,9 +931,9 @@ a gitleaks config or `.gitleaksignore`, decided per case.
 Affects: REPO-005, REPO-029, REPO-037
 
 ## D-060 · 2026-12-13 · The install script guards its inputs and pins mise's installer
-`.config/dotfiles/install` stops on any system but Linux, and when it runs as root through
-`sudo`; plain root (a container, root's own server) stays allowed, and `DOTFILES_ALLOW_ROOT=1`
-overrides the guard. It installs mise with the `install.sh` of one pinned mise release from
+`.config/dotfiles/install` stops on a system REPO-039 does not support, and when it runs as
+root through `sudo`; plain root (a container, root's own server) stays allowed, and
+`DOTFILES_ALLOW_ROOT=1` overrides the guard. It installs mise with the `install.sh` of one pinned mise release from
 GitHub Releases, checked against a pinned sha256. After the checkout it runs the checked-out
 copy of itself once, which repeats every step (each is a no-op when done) and finishes. Exit
 137 from `mise install` is explained as a likely out-of-memory kill. `INT`, `TERM` and `HUP`
@@ -1484,4 +1484,4 @@ Costs: a new Mac needs Homebrew installed by hand before `install`. The CI image
 Homebrew and many tools, so the job can miss a package that `BREW_PACKAGES` lacks. Scripts
 must avoid the GNU-only options of `sed`, `date`, `stat`, `readlink` and `mktemp`; the tests
 DEV-137 adds catch them.
-Affects: REPO-039
+Affects: REPO-034, REPO-039

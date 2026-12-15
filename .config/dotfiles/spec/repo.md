@@ -162,6 +162,7 @@ Prefix: `REPO`
   but `sudo`'s password. On any other system, on any failure and on a signal it exits non-zero,
   names the next step and leaves no temporary file. Run as root through `sudo`, it refuses
   unless `DOTFILES_ALLOW_ROOT=1`. When it succeeds, MISE-001's packages are installed;
+  the user's login shell is bash;
   `~/.dotfiles` is a bare clone of `$DOTFILES_REPO` configured as REPO-002 and REPO-012 say,
   with `$DOTFILES_REF` checked out and, when that is a branch, tracking `origin/<branch>`;
   whatever stood in the checkout's way, and everything in `~/.claude` but `child-logs/`
@@ -171,7 +172,7 @@ Prefix: `REPO`
   exist; and with no git identity set, it prints the commands that set one. It changes nothing
   when `~/.dotfiles` is a clone of another repo; a second run changes no file, beyond giving a
   branch its missing upstream. With `DOTFILES_DRY_RUN=1` it changes nothing and lists the
-  packages and paths it would install and move. (→ D-049, D-050, D-060, D-065, D-081)
+  packages and paths it would install and move. (→ D-049, D-050, D-060, D-065, D-081, D-086)
 - **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on pull requests
   and pushes to `main`, weekly and by hand: one job per container image of its matrix, with no
   checkout and no action, as a new user with passwordless `sudo`. Each job pipes the commit's
