@@ -9,7 +9,8 @@ it checks the checkout's files and skips, as `live`, the tests only `$HOME`
 can answer. A skip still exits 0. `check repo` runs only the tests of
 `spec/repo.md`. `check` leaves out the tests tagged `network` or `slow` and
 says how many; `check --network --slow` runs them too. After changing
-`dev-templates/`, run `check --network --slow templates`. How the tests are
+`dev-templates/`, run `check --network --slow templates`; after changing
+`nvim/`, `check --network --slow editor` (|NVIM-007|). How the tests are
 written: |REPO-042|, |REPO-043|.
 
 To try a branch before it is merged, run `.config/dotfiles/try nvim` (or

@@ -720,27 +720,59 @@ signal_check() {
 }
 
 # bats test_tags=REPO-029
-@test "REPO-029: the check step passes only on exit 0 and lists failed and live tests" {
+@test "REPO-029: the check step runs check, then its editor tests, and lists failed and live tests" {
   local script
   local -r root="${BATS_TEST_TMPDIR:?}/root" summary="${BATS_TEST_TMPDIR:?}/summary"
   script="$(step_script check run)"
+  # A stand-in check that logs its arguments to <root>/args and answers the plain call (plain)
+  # and the editor call (editor) with the lines of <root>/<call>.out and the code in
+  # <root>/<call>.rc; any other call exits 99.
+  mkdir -p "${root}/.config/dotfiles"
+  cat >"${root}/.config/dotfiles/check" <<'STANDIN'
+#!/usr/bin/env bash
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+printf '%s\n' "$*" >>"${root}/args"
+case "$*" in
+  '') call=plain ;;
+  '--network --slow editor') call=editor ;;
+  *) exit 99 ;;
+esac
+cat "${root}/${call}.out"
+exit "$(<"${root}/${call}.rc")"
+STANDIN
+  chmod +x "${root}/.config/dotfiles/check"
+  # answer <call> <exit code> <line>...: sets what the stand-in answers to <call>.
+  answer() {
+    printf '%s\n' "$2" >"${root}/$1.rc"
+    printf '%s\n' "${@:3}" >"${root}/$1.out"
+  }
+  # run_step <exit code>: runs the step, which must exit with that code after both calls.
   run_step() {
-    rm -f "${summary}"
+    : >"${summary}"
+    : >"${root}/args"
     run -"$1" bash -c "cd '${root}' && RUNNER_TEMP='${BATS_TEST_TMPDIR:?}' \
       GITHUB_STEP_SUMMARY='${summary}' bash --noprofile --norc -eo pipefail -c \"\$1\"" _ \
       "${script}"
+    [[ "$(<"${root}/args")" == $'\n--network --slow editor' ]]
   }
-  stand_in_check "${root}" 0 'ok 1 REPO-001: plain' 'ok 2 REPO-012: live # skip live' \
-    'check: all clear'
+  answer plain 0 'ok 1 REPO-001: plain' 'ok 2 REPO-012: live # skip live' 'check: all clear'
+  answer editor 0 'ok 1 NVIM-007: install' 'check: all clear'
   run_step 0
   grep -qx -- '- test: REPO-012: live' "${summary}"
-  run ! grep -q 'REPO-001' "${summary}"
-  stand_in_check "${root}" 1 'not ok 1 REPO-001: broken' 'FAIL  bats: 1 warning(s): BW02' \
+  # shellcheck disable=SC2016 # the backticks are Markdown in the summary, not a command
+  grep -qx -- '`check --network --slow editor` exited 0: check: all clear' "${summary}"
+  run ! grep -qE 'REPO-001|NVIM-007' "${summary}"
+  answer editor 1 'not ok 1 NVIM-007: broken' 'check: failed (exit 1)'
+  run_step 1
+  grep -qx -- '- test: NVIM-007: broken' "${summary}"
+  answer plain 1 'not ok 1 REPO-001: broken' 'FAIL  bats: 1 warning(s): BW02' \
     'check: failed (exit 1)'
+  answer editor 0 'check: all clear'
   run_step 1
   grep -qx -- '- test: REPO-001: broken' "${summary}"
   grep -qx -- '- bats: 1 warning(s): BW02' "${summary}"
-  stand_in_check "${root}" 3 'check: all clear'
+  answer plain 3 'check: all clear'
+  answer editor 1 'check: failed (exit 1)'
   run_step 3
 }
 

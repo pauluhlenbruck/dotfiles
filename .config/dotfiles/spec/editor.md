@@ -21,7 +21,8 @@ Prefix: `NVIM`
 - **NVIM-007** A headless start that installs the plugins from the lockfile leaves the
   lockfile unchanged, and a headless start prints nothing once the plugins are installed. In
   `$HOME` it runs `nvim`; in a worktree or clone, `.config/dotfiles/try nvim` (REPO-026).
-  (→ D-035, D-046)
+  Every test that starts the checkout's Neovim, and so may install the plugins, carries the
+  tags `network` and `slow` (REPO-042). (→ D-035, D-046)
 - **NVIM-008** Saving a file formats it only with the formatter its project config selects
   (ruff, rustfmt through rust-analyzer, oxfmt, stylua); a file without that config is saved
   unformatted.

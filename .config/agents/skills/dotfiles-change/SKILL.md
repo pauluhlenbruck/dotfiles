@@ -92,7 +92,9 @@ housekeeping and goes through the full steps below with its own issue.
    - `dev-templates/` changed: `check --network --slow templates`, which sets up throwaway
      projects with the real tools and runs their `scripts/check` (TMPL-002, TMPL-004, D-074);
      see "Testing changes here" in `~/.config/dev-templates/AGENTS.md`.
-   - `nvim/` plugin, LSP or treesitter changes: `:checkhealth`.
+   - `nvim/` changed: `check --network --slow editor`, whose tests start the checkout's Neovim
+     and install its plugins on the first run (NVIM-007, D-035); for plugin, LSP or treesitter
+     changes also `:checkhealth`.
 3. User-facing usage changed: update the user manual, the help chapters
    `~/.config/dotfiles/doc/dot_0N.txt`. The summary, the supported systems or the install
    command changed: update `~/.github/README.md`, their only home. A step the owner takes by
