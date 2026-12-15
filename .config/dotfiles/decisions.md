@@ -46,7 +46,8 @@ Affects: NVIM-003, NVIM-012, TMPL-006
 
 ## D-005 · 2026-12-10 · Claude Code's user directory is ~/.config/claude
 `CLAUDE_CONFIG_DIR` points there; `~/.claude` is unused and the old `~/.claude/AGENTS.md` symlink
-is gone.
+is gone. Only `~/.claude/child-logs/` remains: Claude Code's Remote Control bridge writes its
+session transcripts there whatever `CLAUDE_CONFIG_DIR` says.
 Why: config sits with the other tracked configs; the symlink loaded the global rules twice.
 Affects: AGENT-002
 
@@ -1361,7 +1362,8 @@ points to is not touched. Files the checkout leaves untracked in an opened folde
 are what `ls-files --others` lists against a temporary index of the ref, with the ref's
 allowlist as `core.excludesFile` and every tracked `.gitignore` marked skip-worktree, so git
 reads it from the ref even where the machine has none yet. With `DOTFILES_DRY_RUN=1`, the
-script prints the plan and changes nothing.
+script prints the plan and changes nothing. Everything in `~/.claude` but `child-logs/` moves
+too, the login included: Claude Code asks for a new one.
 Why: moving files out of a linked folder emptied another repo's config, and the checkout still
 failed. Moving the link keeps that config whole and lets one run finish. Neovim and mise read
 every file in their folders, so a leftover `after/plugin/*.lua` or `conf.d/*.toml` changes the
@@ -1373,7 +1375,9 @@ can show the same plan.
 Rejected: refusing on a symlink (the user has to move it by hand anyway, then re-run); only
 listing leftovers (the mixed config stays in use until someone acts); moving whole folders
 that the allowlist opens (a second list of folders, with exceptions for `*.local`, claude and
-herdr); finding leftovers after the checkout (a dry run could not show them).
+herdr); finding leftovers after the checkout (a dry run could not show them); copying
+`~/.claude` into `~/.config/claude` (old state would mix into the new config, and a second copy
+of the login would stay behind).
 Costs: when `~/.config` itself is a link, the whole link moves, and every other program's
 config leaves with it until it is copied back from the backup. A name that git quotes (a
 quote, backslash or control character) stops the run before anything moves.

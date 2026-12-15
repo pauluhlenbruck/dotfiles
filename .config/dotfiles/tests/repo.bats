@@ -966,7 +966,7 @@ install_repo() {
 }
 
 # bats test_tags=REPO-034
-@test "REPO-034: install moves a linked folder and leftovers, keeps state, and dry-runs" {
+@test "REPO-034: install moves a linked folder, leftovers and ~/.claude, keeps state, dry-runs" {
   local -r origin="${BATS_TEST_TMPDIR:?}/origin" home="${BATS_TEST_TMPDIR:?}/home"
   local -r other="${BATS_TEST_TMPDIR:?}/other" tmp="${BATS_TEST_TMPDIR:?}/tmp"
   local before backup
@@ -988,12 +988,16 @@ install_repo() {
   git init -q -b main "${origin}"
   commit_in "${origin}" first
   # A machine with its own config: nvim linked into another repo, a leftover mise file, a
-  # machine-local file, Claude Code's state, and a ~/.gitconfig.
-  mkdir -p "${other}/nvim/after" "${home}"/.config/{mise/conf.d,claude} "${tmp}"
+  # machine-local file, Claude Code's state, a ~/.gitconfig, and an old ~/.claude with a login,
+  # a hidden folder and the bridge's child-logs/.
+  mkdir -p "${other}/nvim/after" "${home}"/.config/{mise/conf.d,claude} "${tmp}" \
+    "${home}"/.claude/{child-logs,.hidden,projects}
   printf 'o\n' | tee "${other}/nvim/init.lua" "${other}/nvim/after/x.lua" \
     "${home}/.config/mise/config.toml" "${home}/.config/mise/conf.d/x.toml" \
     "${home}/.config/mise/config.local.toml" "${home}/.config/claude/state.json" \
-    "${home}/.gitconfig" >/dev/null
+    "${home}/.gitconfig" "${home}/.claude/.credentials.json" "${home}/.claude/settings.json" \
+    "${home}/.claude/child-logs/t.jsonl" "${home}/.claude/projects/p.jsonl" >/dev/null
+  chmod 600 "${home}/.claude/.credentials.json"
   ln -s "${other}/nvim" "${home}/.config/nvim"
   export TMPDIR="${tmp}"
 
@@ -1001,10 +1005,12 @@ install_repo() {
   before="$(home_state)"
   DOTFILES_DRY_RUN=1 run -0 install_repo "${home}"
   [[ "${output}" == *'would move into'* ]]
-  for p in .config/nvim .config/mise/config.toml .config/mise/conf.d/x.toml .gitconfig; do
+  for p in .config/nvim .config/mise/config.toml .config/mise/conf.d/x.toml .gitconfig \
+    .claude/.credentials.json .claude/settings.json .claude/.hidden .claude/projects; do
     [[ "${output}" == *"~/${p}"* ]] || fail "the dry run does not list ~/${p}"
   done
   [[ "${output}" != *state.json* && "${output}" != *config.local.toml* ]]
+  [[ "${output}" != *child-logs* ]] || fail "the dry run lists child-logs/"
   run -0 home_state
   [[ "${output}" == "${before}" ]]
   run -0 ls -A "${tmp}"
@@ -1019,6 +1025,13 @@ install_repo() {
   [[ -f "${backup}/.config/mise/conf.d/x.toml" && -f "${backup}/.gitconfig" ]]
   [[ -f "${home}/.config/mise/config.local.toml" && -f "${home}/.config/claude/state.json" ]]
   [[ ! -L "${home}/.config/nvim" && -f "${home}/.config/nvim/init.lua" ]]
+  # ~/.claude keeps only child-logs/; the rest, login included, is in the backup as it was.
+  run -0 ls -A "${home}/.claude"
+  [[ "${output}" == child-logs ]] || fail ".claude holds: ${output}"
+  [[ -f "${home}/.claude/child-logs/t.jsonl" && -f "${backup}/.claude/projects/p.jsonl" ]]
+  [[ -d "${backup}/.claude/.hidden" && -f "${backup}/.claude/settings.json" ]]
+  run -0 stat -c %a "${backup}/.claude/.credentials.json"
+  [[ "${output}" == 600 ]]
   run -0 env HOME="${home}" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
     "${git_home[@]}" status --porcelain --untracked-files=all
   [[ -z "${output}" ]] || fail "status lists: ${output}"
