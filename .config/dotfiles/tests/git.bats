@@ -9,27 +9,6 @@ load helpers
 readonly TRACKED_CONFIG=.config/git/config
 readonly TRACKED_IGNORE=.config/git/ignore
 
-# config_is <want> <git config args>...: fails, saying what it got, unless `git config <args>`
-# succeeds and prints <want>.
-config_is() {
-  local want="$1" got rc=0
-  shift
-  got="$(git config "$@")" || rc=$?
-  if ((rc != 0)); then
-    echo "git config $*: exit ${rc}"
-    return 1
-  fi
-  if [[ "${got}" != "${want}" ]]; then
-    echo "git config $*: got '${got}', want '${want}'"
-    return 1
-  fi
-}
-
-# tracked_is <want> <key> [<git config option>...]: config_is on the tracked config.
-tracked_is() {
-  config_is "$1" --file "${TRACKED_CONFIG}" "${@:3}" --get "$2"
-}
-
 # new_repo: creates an empty repository under $BATS_TEST_TMPDIR and prints its path.
 new_repo() {
   local repo="${BATS_TEST_TMPDIR:?}/repo"
@@ -58,12 +37,6 @@ new_repo() {
   [[ "${output}" == "file:${HOME}/.config/git/config.local"$'\t'* ]]
 }
 
-# bats test_tags=GIT-002
-@test "GIT-002: the tracked config makes pull rebase and autostash" {
-  tracked_is true pull.rebase --type=bool
-  tracked_is true rebase.autoStash --type=bool
-}
-
 # bats test_tags=GIT-003
 @test "GIT-003: ~/.gitconfig does not exist" {
   require_live
@@ -88,22 +61,4 @@ new_repo() {
   require_live
   repo="$(new_repo)"
   git -C "${repo}" check-ignore -q .claude/settings.local.json
-}
-
-# bats test_tags=GIT-005
-@test "GIT-005: the tracked config reuses resolutions, shows the base and updates refs" {
-  tracked_is true rerere.enabled --type=bool
-  tracked_is zdiff3 merge.conflictStyle
-  tracked_is true rebase.updateRefs --type=bool
-}
-
-# bats test_tags=GIT-006
-@test "GIT-006: the tracked config sets the upstream on push and prunes on fetch" {
-  tracked_is true push.autoSetupRemote --type=bool
-  tracked_is true fetch.prune --type=bool
-}
-
-# bats test_tags=GIT-007
-@test "GIT-007: the tracked config names the first branch main" {
-  tracked_is main init.defaultBranch
 }

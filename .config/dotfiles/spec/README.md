@@ -33,6 +33,10 @@ Every tracked file falls in exactly one Scope.
   keeps it.
 - Contracts and invariants (paths, entry points, load order, idempotency, platforms, what is
   never tracked), not a restatement of a line of code.
+- A config value gets a rule only when another file, tool or workflow relies on it; otherwise
+  the config file is its only home, with any reason in a comment beside it. No new rule is
+  added until something breaks that the spec did not cover; that rule then states the contract
+  that broke. (→ D-084)
 - No rationale, alternatives, history, open questions or TODOs. A reason worth keeping goes to
   `decisions.md`; the rule ends with `(→ D-NNN)`.
 - A rule may describe something not built yet; the drift check reports it as Missing.

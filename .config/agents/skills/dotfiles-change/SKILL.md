@@ -55,7 +55,8 @@ housekeeping and goes through the full steps below with its own issue.
 2. Find the rules for the files you will touch: `~/.config/dotfiles/spec/README.md` maps
    Scopes to spec files.
 3. A change in intended behavior: update the spec rule first, with the user's approval when an
-   existing rule changes. A new rule gets the next free ID of its Prefix. A reason goes to
+   existing rule changes. A new rule only where the Format in `spec/README.md` allows one (a
+   config value without a contract has none); it gets the next free ID of its Prefix. A reason goes to
    `~/.config/dotfiles/decisions.md`, linked `(→ D-NNN)`, only when its header's bar is met:
    a changed decision rewrites its own entry, a new one takes the next `D-NNN`, and one taken
    over whole becomes a tombstone (→ D-066). On a branch, count from its base; step 3.4 fixes

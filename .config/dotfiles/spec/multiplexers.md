@@ -17,11 +17,3 @@ Prefix: `MUX`
   best effort. (→ D-070)
 - **MUX-007** tmux numbers windows from 1 and renumbers them without gaps when one closes, so
   `prefix+1..9` selects the same window in tmux as the same tab in herdr. (→ D-070)
-- **MUX-008** Closing the last window of a tmux session switches the client to another session
-  instead of detaching it.
-- **MUX-009** tmux and herdr take mouse input.
-- **MUX-010** tmux's copy mode uses vi keys.
-- **MUX-011** Each tmux pane keeps 20000 lines of scrollback.
-- **MUX-012** tmux's status line sits at the top on the terminal's default background, with the
-  window list centred, the current window in blue and nothing on the right.
-- **MUX-013** herdr starts without its onboarding.
