@@ -15,6 +15,8 @@ set -eu
 
 readonly DEFAULT_REPO='https://github.com/pauluhlenbruck/dotfiles.git'
 readonly INSTALL_URL='https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install'
+# The README's table of the supported systems (REPO-039), named in every refusal.
+readonly SUPPORTED_URL='https://github.com/pauluhlenbruck/dotfiles#supported-systems'
 # Only bootstraps mise: self_update.auto then lifts it to the latest release (D-060). A new
 # version needs the sha256 of its release's install.sh, compared with the digest GitHub lists.
 readonly MISE_PINNED_VERSION='2026.12.5' # pin: bootstrap only; mise updates itself (D-060)
@@ -42,9 +44,9 @@ say() {
 
 # Stops on a system other than Linux, and when run as root through sudo (D-060).
 check_environment() {
-  os=$(uname -s) || die "uname -s failed; run this script on Debian, Ubuntu or Arch Linux"
+  os=$(uname -s) || die "uname -s failed; run this script on a supported system: ${SUPPORTED_URL}"
   [ "${os}" = Linux ] \
-    || die "unsupported system (${os}); run this script on Linux: Debian, Ubuntu, Arch or a derivative"
+    || die "unsupported system (${os}); run this script on a supported system: ${SUPPORTED_URL}"
   uid=$(id -u) || die "id -u failed; check that coreutils is installed, then re-run"
   if [ "${uid}" = 0 ] && [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != root ] \
     && [ "${DOTFILES_ALLOW_ROOT:-}" != 1 ]; then
@@ -69,7 +71,7 @@ as_root() {
 # Prints the package manager for this system (apt or pacman), from /etc/os-release.
 package_manager() {
   [ -r /etc/os-release ] \
-    || die "/etc/os-release is missing; run this script on Debian, Ubuntu, Arch or a derivative"
+    || die "/etc/os-release is missing; run this script on a supported system: ${SUPPORTED_URL}"
   # shellcheck disable=SC1091 # a system file, not part of the dotfiles
   ids=$(. /etc/os-release && printf '%s %s' "${ID:-}" "${ID_LIKE:-}")
   for id in ${ids}; do
@@ -85,7 +87,7 @@ package_manager() {
       *) ;;
     esac
   done
-  die "unsupported system (${ids}); run this script on Debian, Ubuntu, Arch or a derivative"
+  die "unsupported system (${ids}); run this script on a supported system: ${SUPPORTED_URL}"
 }
 
 install_packages() {
