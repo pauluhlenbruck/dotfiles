@@ -4,7 +4,9 @@
 # No test here is live: Neovim reads the checkout's own config, in $HOME with plain `nvim` and in
 # a worktree or clone through `.config/dotfiles/try nvim` (REPO-026), so a worktree tests its
 # branch. The first start in a checkout installs the plugins and tree-sitter parsers from the
-# lockfile (network, D-035), so every test gives a start that may install INSTALL_TIMEOUT.
+# lockfile (D-035), so every test gives a start that may install INSTALL_TIMEOUT, and every test
+# that starts the checkout's Neovim is tagged network and slow (NVIM-007): run them with
+# `check --network --slow editor`.
 
 load helpers
 
@@ -71,6 +73,23 @@ paste_is() {
 }
 
 # bats test_tags=NVIM-007
+@test "NVIM-007: every test that starts the checkout's Neovim is tagged network and slow" {
+  # A test starts it with checkout_nvim() or help_at(); prints each such test without both tags.
+  # shellcheck disable=SC2016 # $0 and $1 are awk's fields, not the shell's
+  run -0 awk '
+    /^# bats test_tags=/ { tags = "," substr($0, 18) "," }
+    /^@test / { name = $0; starts = 0 }
+    name != "" && /(checkout_nvim|help_at) / { starts = 1 }
+    /^}$/ && name != "" {
+      if (starts && !(tags ~ /,network,/ && tags ~ /,slow,/)) print FILENAME ": " name
+      name = ""
+    }
+  ' "${BATS_TEST_FILENAME:?}"
+  echo "${output}"
+  [[ -z "${output}" ]]
+}
+
+# bats test_tags=NVIM-007,network,slow
 @test "NVIM-007: a headless start that installs from the lockfile leaves it unchanged" {
   local before="${BATS_TEST_TMPDIR:?}/lockfile"
   cp "${LOCKFILE}" "${before}"
@@ -78,7 +97,7 @@ paste_is() {
   diff -u "${before}" "${LOCKFILE}"
 }
 
-# bats test_tags=NVIM-007
+# bats test_tags=NVIM-007,network,slow
 @test "NVIM-007: a headless start prints nothing once the plugins are installed" {
   checkout_nvim "${INSTALL_TIMEOUT}" --headless +qa >/dev/null 2>&1
   run -0 checkout_nvim "${START_TIMEOUT}" --headless +qa
@@ -126,7 +145,7 @@ paste_is() {
   done
 }
 
-# bats test_tags=NVIM-013
+# bats test_tags=NVIM-013,network,slow
 @test "NVIM-013: :help dotfiles opens the checkout's help file and regenerates a missing tags" {
   rm -f "${TAGS}"
   run -0 help_at dotfiles
@@ -134,7 +153,7 @@ paste_is() {
   [[ -f "${TAGS}" ]]
 }
 
-# bats test_tags=NVIM-013
+# bats test_tags=NVIM-013,network,slow
 @test "NVIM-013: a start regenerates a tags older than the help files" {
   help_at dotfiles >/dev/null
   touch -d 2000-01-01 "${TAGS}"
@@ -144,19 +163,19 @@ paste_is() {
   [[ "${TAGS}" -nt "${DOC_DIR}/dotfiles.txt" ]]
 }
 
-# bats test_tags=NVIM-014
+# bats test_tags=NVIM-014,network,slow
 @test "NVIM-014: :help of a rule ID opens its spec file at the rule, as Markdown" {
   run -0 help_at REPO-036
   [[ "${output}" == "${DOTFILES_ROOT:?}/${SPEC_DIR}/repo.md:markdown:- **REPO-036** "* ]]
 }
 
-# bats test_tags=NVIM-014
+# bats test_tags=NVIM-014,network,slow
 @test "NVIM-014: :help of a decision ID opens decisions.md at its heading, as Markdown" {
   run -0 help_at D-061
   [[ "${output}" == "${DOTFILES_ROOT:?}/${DECISIONS}:markdown:## D-061 "* ]]
 }
 
-# bats test_tags=NVIM-014
+# bats test_tags=NVIM-014,network,slow
 @test "NVIM-014: a start regenerates a tags older than decisions.md or a spec file" {
   local newer
   for newer in "${DECISIONS}" "${SPEC_DIR}/editor.md"; do

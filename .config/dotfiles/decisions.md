@@ -483,23 +483,34 @@ the project's config; copies drift from it. A config without a limit falls back 
 formatter's built-in default, so the warning points at a config that is incomplete.
 Affects: NVIM-009
 
-## D-035 · 2026-12-12 · The NVIM-007 check installs the plugins and runs everywhere
+## D-035 · 2026-12-12 · The NVIM-007 check installs the plugins, tagged network and slow
 NVIM-007's check runs in every checkout and in CI, not only live. It starts nvim headless once
 to install the plugins and parsers from the lockfile, ignoring the output, then checks that a
 second headless start prints nothing. In `$HOME` it runs `nvim`, elsewhere `try nvim`, whose
 plugins live in the checkout. A headless start waits for the tree-sitter parser installs.
-CI installs neovim and tree-sitter.
+Every test that starts the checkout's Neovim (NVIM-007, NVIM-013, NVIM-014) carries the tags
+`network` and `slow`, so a plain `check` leaves it out everywhere, `$HOME` included;
+`check --network --slow editor` runs them. CI's `check` job runs that after the plain `check`,
+and installs neovim and tree-sitter.
 Why: a live-only check lets a pull request that breaks the nvim config pass CI. The check
 installs the plugins itself so a fresh worktree or CI runner needs no setup step. Without the
 wait, `+qa` ends the async parser downloads, and every later start begins them again and prints.
+The tags: the first start in a checkout downloads and builds every plugin and parser, so an
+untagged test made the first plain `check` of every new worktree need the network and take
+minutes, against REPO-042. One rule for every checkout, rather than tags that only fit a
+checkout without plugins.
 Rejected: expecting the plugins installed (a fresh worktree fails until `try nvim` ran once, and
 CI needs its own install step); waiting for the parsers in the check line only (it would copy
-the language list from `pack.lua`).
-Costs: the first check in a fresh worktree or CI downloads the plugins and parsers and builds
-them (network, make, a C compiler); a headless start on a new machine blocks until the parsers
-are built.
-Affects: NVIM-002, NVIM-007
-
+the language list from `pack.lua`); naming the tests an exception to REPO-042 (the first
+`check` of a worktree would still need the network, only announced); `check --network --slow`
+in CI's `check` job (it would also run the template tests, which have their own job, D-075, and
+REPO-030's, which need admin access).
+Costs: a plain `check` in `$HOME`, where the plugins are installed and the tests are fast and
+offline, leaves them out too; a change to `nvim/` asks for `check --network --slow editor`. The
+first such run in a fresh worktree or CI downloads the plugins and parsers and builds them
+(network, make, a C compiler); a headless start on a new machine blocks until the parsers are
+built. CI runs the editor's untagged tests twice.
+Affects: NVIM-002, NVIM-007, NVIM-013, NVIM-014, REPO-029
 ## D-036 · 2026-12-12 · jactionlint replaces actionlint
 mise installs `jactionlint`, the maintained fork of actionlint, and TMPL-010 and REPO-029 lint
 workflows with it; its profile is D-039's.

@@ -139,13 +139,15 @@ Prefix: `REPO`
 - **REPO-029** `.github/workflows/check.yml` runs the checkout's `.config/dotfiles/check` on
   GitHub Actions for every pull request to `main` and every push to `main`. mise installs the
   tools the bats tests need, bats included, from the checkout's `mise.lock` (`--locked`), with
-  mise itself at the `min_version` of `.config/mise/config.toml`. The job fails unless `check`
-  exits 0; its summary names every failed test and every test skipped as `live`. A step of the `check` job runs
+  mise itself at the `min_version` of `.config/mise/config.toml`. The job runs `check`, then
+  `check --network --slow editor` (NVIM-007), and fails unless both exit 0; its summary names
+  every failed test and every test skipped as `live`. A step of the `check` job runs
   jactionlint's online rules on `check.yml`, `fresh.yml` (REPO-035) and the workflow templates
   with the job's token,
   `--online=strict` and `--strict-exit`, so a finding or a skipped lookup fails the job.
   Actions are pinned by commit SHA, and the workflow passes jactionlint with the `pedantic`
-  profile, findings of every level failing. (→ D-030, D-036, D-037, D-039, D-040, D-041)
+  profile, findings of every level failing. (→ D-030, D-035, D-036, D-037, D-039, D-040,
+  D-041)
 - **REPO-030** `pauluhlenbruck/dotfiles` has one active ruleset, `main`, on the default branch.
   It requires a pull request merged by squash only and the status checks `check`,
   `templates` (REPO-045), `install (ubuntu:26.04)`, `install (archlinux:latest)` and
