@@ -143,7 +143,8 @@ Prefix: `REPO`
   profile, findings of every level failing. (→ D-030, D-036, D-037, D-039, D-040, D-041)
 - **REPO-030** `pauluhlenbruck/dotfiles` has one active ruleset, `main`, on the default branch.
   It requires a pull request merged by squash only and the status checks `check`,
-  `templates` (REPO-045), `install (ubuntu:26.04)` and `install (archlinux:latest)` (REPO-035)
+  `templates` (REPO-045), `install (ubuntu:26.04)`, `install (archlinux:latest)` and
+  `install (fedora:latest)` (REPO-035)
   from GitHub Actions, passing on a branch up to date with `main`. Its one bypass actor is the Repository admin
   role in mode `always`, so `live` commits are pushed to `main` from `$HOME`. The repository offers "Update branch" on pull requests. (→ D-031, D-051, D-075)
 - **REPO-031** Every linter the dotfiles' own checks run (the bats tests and
@@ -179,7 +180,7 @@ Prefix: `REPO`
 - **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on clean systems
   on every pull request to `main`, every push to `main`, weekly on `main` (`schedule`) and by
   hand (`workflow_dispatch`): one job per container image in its matrix (`ubuntu:26.04`,
-  `archlinux:latest`), with no checkout and no action, as a new user with passwordless `sudo`
+  `archlinux:latest`, `fedora:latest`), with no checkout and no action, as a new user with passwordless `sudo`
   and the job's token in `MISE_GITHUB_TOKEN`. The job pipes the commit's install script from
   `raw.githubusercontent.com` to `sh`, with `DOTFILES_REPO` and `DOTFILES_REF` naming the
   repository and the branch under test, and fails unless:
