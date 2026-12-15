@@ -218,7 +218,8 @@ Prefix: `REPO`
   (→ D-051, D-055, D-056, D-060, D-065)
 - **REPO-036** `~/.github/README.md` is the repository's front page, written for the owner, in
   at most 60 lines: what the dotfiles are, that they are the owner's personal setup, which
-  others fork instead of installing as it is, the supported systems, the install command, which
+  others fork instead of installing as it is and which takes no pull requests from other
+  repositories, the supported systems, the install command, which
   runs without editing, and links to the help, the spec and the decisions. Only the README
   gives the owner's install command and the table of supported systems. The help has two
   parts, each a set of chapters linked from the table of contents `doc/dotfiles.txt`: the user
