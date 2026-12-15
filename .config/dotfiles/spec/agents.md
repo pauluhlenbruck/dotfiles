@@ -83,3 +83,11 @@ Prefix: `AGENT`
 - **AGENT-015** `~/.config/agents/AGENTS.md` tells an agent to delete only paths its own
   session created, each by its exact path, and never to delete with a glob over a location
   other sessions share, such as `/tmp`, `~/wt` or the bare repo's `worktrees/`.
+- **AGENT-016** The `dotfiles-docs` skill reviews `~/.github/README.md` and the help
+  `~/.config/dotfiles/doc/*.txt` against REPO-007 and REPO-036: it reports each fact held in
+  more than one place, each spec rule restated instead of linked, each statement that the
+  spec or the tracked files contradict, owner workflow in the user manual, and chapters to
+  merge, move or shorten, each with a proposed fix. It edits only after the report, only the
+  rows the user approves and only the README and the help, through `dotfiles-issue` and
+  `dotfiles-change`. A disagreement between the spec and the code it reports as drift and
+  never fixes. `~/.config/AGENTS.md` points to it. (→ D-078)

@@ -19,6 +19,7 @@
 - Every dotfiles change belongs to a `DEV` issue (AGENT-008); a small change that touches no spec rule and adds no file belongs to the standing Housekeeping issue (REPO-040). Find or propose the issue with the `dotfiles-issue` skill, and create one only after the user agrees. Open work found while working becomes a proposed issue too.
 - Change, check and commit with the `dotfiles-change` skill; it ends with the `## Outcome` comment (AGENT-011). Run `~/.config/dotfiles/check` after every change; fix or report every failure.
 - Start or clean up a `worktree` issue with the `dotfiles-worktree` skill.
+- Consolidate the README and the help with the `dotfiles-docs` skill: it reports first and edits only what the user approves.
 - Never set an issue to Done or Canceled (AGENT-010). Never commit with `--no-verify`.
 - The spec leads: a change in intended behavior updates the spec rule first. Never edit or delete a spec rule to match the code without the user's explicit approval.
 - When code and spec disagree, report it; do not silently fix either side. The `dotfiles-drift` skill writes a full report.

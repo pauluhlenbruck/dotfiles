@@ -1263,3 +1263,17 @@ Costs: the core list is kept by hand in MISE-017 and its test. An extra may brea
 unnoticed, which is why nothing tracked may need one. The order MISE-019 checks is what mise
 2026.12 does; the round-trip test (tagged `network`) catches a mise that orders otherwise.
 Affects: MISE-004, MISE-005, MISE-017, MISE-018, MISE-019
+
+## D-078 · 2026-12-15 · Consolidating the docs is its own skill, which edits after a report
+The `dotfiles-docs` skill reviews the README and the help for what REPO-007 and REPO-036 ask of
+them (one home per fact, rules linked rather than restated, no owner workflow in the user
+manual) and for text that is stale or too long. It reports first, then edits the rows the user
+approves.
+Why: `check` sees only form (vimdoc, tags, links, width, README length); whether a fact is said
+twice or a rule is restated takes reading. Docs edits are low-risk and many, so a review that
+only files issues would leave most findings undone.
+Rejected: a step in `dotfiles-drift` (drift compares the spec with the code and never edits,
+AGENT-005; mixing in editorial edits would blur that); editing without a report first (the user
+could not choose which home a fact keeps).
+Costs: one more skill to keep in step with REPO-036 and the chapter layout.
+Affects: AGENT-016
