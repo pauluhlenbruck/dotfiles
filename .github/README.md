@@ -1,7 +1,6 @@
 # dotfiles
 
-[![check](https://github.com/pauluhlenbruck/dotfiles/actions/workflows/check.yml/badge.svg)](https://github.com/pauluhlenbruck/dotfiles/actions/workflows/check.yml)
-[![fresh](https://github.com/pauluhlenbruck/dotfiles/actions/workflows/fresh.yml/badge.svg)](https://github.com/pauluhlenbruck/dotfiles/actions/workflows/fresh.yml)
+[![ci](https://github.com/pauluhlenbruck/dotfiles/actions/workflows/ci.yml/badge.svg)](https://github.com/pauluhlenbruck/dotfiles/actions/workflows/ci.yml)
 
 Portable configs for the supported systems below, for Python, Rust and TypeScript work in
 Neovim, terminal multiplexers and coding agents. A bare git repo tracks them in place, mise

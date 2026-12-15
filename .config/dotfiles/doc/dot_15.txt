@@ -16,12 +16,13 @@ left to review. It never commits.
   - if `check-pins.sh` failed, update the CI workflow templates (a `worktree`
     issue) and run it again;
   - raise `min_version` in `config.toml` to `mise version` when the summary
-    asks and mise itself changed;
+    asks and mise itself changed, and pin the same version and the sha256 of
+    its `install.sh` in `.config/dotfiles/install` (|MISE-013|);
   - commit `config.toml`, `mise.lock` and `locks/` together.
 - GitHub Actions: in a worktree, run >sh
     .config/dotfiles/upgrade actions
 <
-  It updates the pins in `check.yml` and the workflow templates with
+  It updates the pins in `ci.yml` and the workflow templates with
   `jactionlint update`, which picks only releases at least 7 days old and pins
   them by commit SHA, then runs `check-pins.sh`. Read the release notes of
   every action that moved. A security fix that cannot wait: pin it by hand,

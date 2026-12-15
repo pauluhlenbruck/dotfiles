@@ -49,7 +49,8 @@ Prefix: `MISE`
 - **MISE-012** `mise doctor` reports no problems.
 - **MISE-013** `config.toml` sets `min_version`, no newer than the running mise. When
   `mise.lock` is regenerated on a newer mise, or a change relies on a newer mise feature,
-  `min_version` is raised to the running mise's version.
+  `min_version` is raised to the running mise's version. `.config/dotfiles/install` pins that
+  same version of mise (REPO-034), so CI (REPO-035) runs the `min_version`. (→ D-088)
 - **MISE-014** `mise up`, `mise install` and `mise lock` resolve `latest` and `lts` only to
   releases at least 7 days old, and mise updates itself only to such a release. A tool that
   needs a younger release (e.g. a security fix) MAY have its exact version, with a

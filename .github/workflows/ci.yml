@@ -1,25 +1,28 @@
-# Tests .config/dotfiles/install on clean systems (REPO-035, REPO-034): one job per system in the
-# matrix; add a system with one more entry. A Linux job runs in a container of the system's
-# image, as a new user. GitHub's macOS runners run no containers, and Homebrew belongs to the
-# runner user, so the macOS job runs as that user on the runner, with the Homebrew its image
-# ships (D-086); sudo resets PATH to the system's folders, so the tools the image put on the
-# runner's PATH stay out of reach.
+# The one CI workflow (REPO-035, REPO-029, D-088): one job per system in the matrix; add a system
+# with one more entry. Each job installs the dotfiles on a clean system with
+# .config/dotfiles/install (REPO-034), then runs every test there. A Linux job runs in a container
+# of the system's image, as a new user. GitHub's macOS runners run no containers, and Homebrew
+# belongs to the runner user, so the macOS job runs as that user on the runner, with the Homebrew
+# its image ships (D-086); sudo resets PATH to the system's folders, so the tools the image put on
+# the runner's PATH stay out of reach.
 # Each job does what a user does: it brings only curl and sudo, and as a user with sudo pipes the
-# install script of the commit under test to sh, checks that the branch pulls, then sets a git
-# identity as the manual says and runs check in $HOME, in the user's login shell, Homebrew's
-# bash on macOS. Before that, it checks that the script refuses to run through sudo
-# (REPO-034, D-060).
-# Last, it sets up Rust as a Rust repository does (MISE-010, D-055), and Node and pnpm as a
+# install script of the commit under test to sh and checks that the branch pulls. Before that, it
+# checks that the script refuses to run through sudo (REPO-034, D-060).
+# Then it sets up Rust as a Rust repository does (MISE-010, D-055), and Node and pnpm as a
 # TypeScript repository does; neither may change the global mise.lock (MISE-016, D-056).
-# The step ids are what REPO-035's tests in .config/dotfiles/tests/repo.bats look for (D-071).
+# Last, it sets a git identity as the manual says and runs `check --network --slow` in $HOME, in
+# the user's login shell, Homebrew's bash on macOS: every test, the editor tests that install the
+# nvim plugins (D-035) and the template tests that set up throwaway projects (D-074) among them.
+# The step ids are what the tests in .config/dotfiles/tests/ look for (D-071).
 # No checkout and no action: the install script clones what it installs, so the job runs what a
-# user runs.
+# user runs. mise is the release the install script pins, which is config.toml's min_version
+# (MISE-013).
 # The branch under test is installed by name (DOTFILES_REF), so HEAD is a branch as on a real
-# machine; a step then checks that it is the commit under test. On a branch other than main,
-# check leaves out REPO-023's tests (main is checked out) by design (--exclude, D-072); REPO-030's
-# read GitHub's API and are tagged network, which check leaves out anyway. A test skipped as
-# `live` fails the job: check ran as $HOME, so none may skip (D-021).
-name: fresh
+# machine; a step then checks that it is the commit under test. check leaves out REPO-030's
+# tests, which need an admin's gh login, and on a branch other than main REPO-023's (main is
+# checked out) (--exclude, D-072). A test skipped as `live` fails the job: check ran as $HOME, so
+# none may skip (D-021).
+name: ci
 
 # Every pull request and push to main, weekly on main, and by hand (D-051).
 on:
@@ -43,8 +46,8 @@ defaults:
     shell: bash
 
 jobs:
-  install:
-    name: install (${{ matrix.system }})
+  ci:
+    name: ci (${{ matrix.system }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -111,8 +114,8 @@ jobs:
             # macOS's sudo keeps the caller's PATH, which lists the image's tool folders; a new
             # Mac's login shell starts from the system's own.
             printf 'Defaults secure_path="/usr/bin:/bin:/usr/sbin:/sbin"\n' \
-              | sudo tee /etc/sudoers.d/fresh >/dev/null
-            sudo chmod 0440 /etc/sudoers.d/fresh
+              | sudo tee /etc/sudoers.d/ci >/dev/null
+            sudo chmod 0440 /etc/sudoers.d/ci
             path=$(sudo -u "${TEST_USER}" -H printenv PATH)
             if [[ "${path}" != /usr/bin:/bin:/usr/sbin:/sbin ]]; then
               echo "::error::sudo keeps PATH ${path}, not the system's folders"
@@ -197,43 +200,6 @@ jobs:
             echo "::error::~/.dotfiles shows '${status}', not ${DOTFILES_REF} tracking origin/${DOTFILES_REF}"
             exit 1
           fi
-      - id: check
-        name: Run ~/.config/dotfiles/check
-        run: |
-          out="${RUNNER_TEMP}/check.out"
-          # Off main, REPO-023's tests cannot pass here (REPO-035).
-          excludes=()
-          [[ "${DOTFILES_REF}" == main ]] || excludes+=(--exclude REPO-023)
-          set +e
-          sudo -u "${TEST_USER}" -H "${LOGIN_BASH}" -lc '
-            cd &&
-              git config --file ~/.config/git/config.local user.name "fresh" &&
-              git config --file ~/.config/git/config.local user.email "fresh@example.invalid" &&
-              ~/.config/dotfiles/check "$@"' check "${excludes[@]}" | tee "${out}"
-          rc=${PIPESTATUS[0]}
-          set -e
-          # bats prints TAP here (no terminal); check adds a FAIL line for a bats warning.
-          fails=$(grep -E '^(FAIL|not ok )' "${out}" || true)
-          live=$(grep -E '^ok [0-9]+ .* # skip live$' "${out}" || true)
-          {
-            echo "## install on ${SYSTEM}"
-            echo
-            echo "\`check\` exited ${rc}: $(tail -n 1 "${out}")"
-            if [[ -n "${fails}" ]]; then
-              echo
-              echo '### Failed'
-              echo
-              sed -E 's/^FAIL  /- /; s/^not ok [0-9]+ /- test: /' <<<"${fails}"
-            fi
-            if [[ -n "${live}" ]]; then
-              echo
-              echo "### Skipped as live, though check ran in the user's home"
-              echo
-              sed -E 's/^ok [0-9]+ (.*) # skip live$/- test: \1/' <<<"${live}"
-            fi
-          } >>"${GITHUB_STEP_SUMMARY}"
-          [[ "${rc}" -eq 0 ]] || exit "${rc}"
-          [[ -z "${live}" ]]
       # MISE-010: on a machine with no ~/.rustup, mise install in a repository with the Rust
       # template's rust-toolchain.toml installs rustup and that toolchain. MISE-016: it leaves the
       # global mise.lock unchanged (D-056).
@@ -281,3 +247,65 @@ jobs:
             fi
             test "$(node --version)" = v22.11.0
             test "$(pnpm --version)" = 10.0.0'
+      # Every test, those tagged network and slow too (REPO-029, D-088). mise reads the token for
+      # GitHub's API (rate limits) in the tests that install tools.
+      - id: check
+        name: Run ~/.config/dotfiles/check --network --slow
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          out="${RUNNER_TEMP}/check.out"
+          # REPO-030's tests read the ruleset, which GitHub shows only to an admin's gh login. Off
+          # main, REPO-023's tests cannot pass here (REPO-029).
+          excludes=(--exclude REPO-030)
+          [[ "${DOTFILES_REF}" == main ]] || excludes+=(--exclude REPO-023)
+          set +e
+          sudo -u "${TEST_USER}" -H --preserve-env=MISE_GITHUB_TOKEN "${LOGIN_BASH}" -lc '
+            cd &&
+              git config --file ~/.config/git/config.local user.name "ci" &&
+              git config --file ~/.config/git/config.local user.email "ci@example.invalid" &&
+              ~/.config/dotfiles/check --network --slow "$@"' check "${excludes[@]}" | tee "${out}"
+          rc=${PIPESTATUS[0]}
+          set -e
+          # bats prints TAP here (no terminal); check adds a FAIL line for a bats warning.
+          fails=$(grep -E '^(FAIL|not ok )' "${out}" || true)
+          live=$(grep -E '^ok [0-9]+ .* # skip live$' "${out}" || true)
+          {
+            echo "## ci on ${SYSTEM}"
+            echo
+            echo "\`check --network --slow\` exited ${rc}: $(tail -n 1 "${out}")"
+            if [[ -n "${fails}" ]]; then
+              echo
+              echo '### Failed'
+              echo
+              sed -E 's/^FAIL  /- /; s/^not ok [0-9]+ /- test: /' <<<"${fails}"
+            fi
+            if [[ -n "${live}" ]]; then
+              echo
+              echo "### Skipped as live, though check ran in the user's home"
+              echo
+              sed -E 's/^ok [0-9]+ (.*) # skip live$/- test: \1/' <<<"${live}"
+            fi
+          } >>"${GITHUB_STEP_SUMMARY}"
+          [[ "${rc}" -eq 0 ]] || exit "${rc}"
+          [[ -z "${live}" ]]
+      # jactionlint's online rules (REPO-029, D-040) on this workflow and the workflow templates:
+      # GitHub's view of every pinned action. Only CI runs them, with the job's token; the bats
+      # tests pass --no-online (REPO-032). --select names every online rule but actions-lock-drift
+      # (no Actions lock file, D-041), plus unused-ignore, so an action-release-cooldown exception
+      # is reported once its release has aged; the cooldown is in .github/jactionlint.yaml
+      # (REPO-033, D-048). The offline rules stay with check. The pedantic profile turns on
+      # unpinnable-action's pedantic checks. Only one job runs it: the result does not depend on
+      # the system. It runs when check failed too, but not without an install.
+      - id: jactionlint-online
+        name: Run jactionlint's online rules
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.system == 'ubuntu:latest' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          sudo -u "${TEST_USER}" -H --preserve-env=GITHUB_TOKEN "${LOGIN_BASH}" -lc '
+            cd &&
+              jactionlint --format github --profile pedantic --online=strict \
+                --online-token-env=GITHUB_TOKEN --strict-exit \
+                --select=action-release-cooldown,archived-uses,impostor-commit,known-vulnerable-actions,ref-confusion,ref-version-mismatch,repojacking,stale-action-refs,unpinnable-action,unused-ignore \
+                .github/workflows/ci.yml .config/dev-templates/*/github/workflows/*.yml'

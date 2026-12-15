@@ -123,42 +123,36 @@ Prefix: `REPO`
   the branch's pull request is merged (`--force` skips that and drops uncommitted changes),
   then removes all that `start` left, and the branch locally and on `origin`. Usage errors exit
   2. (→ D-026, D-065)
-- **REPO-029** `.github/workflows/check.yml` runs the checkout's `.config/dotfiles/check` on
-  GitHub Actions for every pull request to `main` and every push to `main`. mise installs the
-  core tools (MISE-017), and no other, from the checkout's `mise.lock` (`--locked`), with mise
-  itself at the `min_version` of `.config/mise/config.toml`; the job reads both from that file.
-  The job runs `check`, then `check --network --slow editor` (NVIM-007), and fails unless both
-  exit 0; its summary names every failed test and every test skipped as `live`. It runs twice:
-  as `check` on `ubuntu-26.04` and as `check (macos-26)` on `macos-26`, where Homebrew first
-  installs the `BREW_PACKAGES` of `.config/dotfiles/install`, as on a supported Mac
-  (REPO-034). A step of `check` alone runs jactionlint's online rules on `check.yml`, `fresh.yml` (REPO-035) and the
+- **REPO-029** Each job of `.github/workflows/ci.yml` (REPO-035) runs the installed
+  `~/.config/dotfiles/check --network --slow` in the new user's `$HOME`, in a login shell: every
+  test but REPO-030's, which need an admin's `gh` login, and, off `main`, REPO-023's. The job
+  fails unless `check` exits 0 and no test skips as `live`; its summary names every failed test
+  and every such skip. One job also runs jactionlint's online rules on `ci.yml` and the
   workflow templates with the job's token, `--online=strict` and `--strict-exit`, so a finding
-  or a skipped lookup fails the job.
-  Actions are pinned by commit SHA, and the workflow passes jactionlint with the `pedantic`
-  profile, findings of every level failing. (→ D-030, D-035, D-036, D-037, D-039, D-040,
-  D-041, D-086)
+  or a skipped lookup fails the job. The workflow passes jactionlint with the `pedantic`
+  profile, findings of every level failing. (→ D-035, D-036, D-037, D-039, D-040, D-041,
+  D-088)
 - **REPO-030** `pauluhlenbruck/dotfiles` has one active ruleset, `main`, on the default branch.
-  It requires a pull request merged by squash only and the status checks `check`,
-  `templates` (REPO-045), `install (ubuntu:latest)`, `install (debian:latest)`,
-  `install (archlinux:latest)`, `install (fedora:latest)` and `install (macos-latest)` (REPO-035)
+  It requires a pull request merged by squash only and the status checks `ci (ubuntu:latest)`, `ci (debian:latest)`,
+  `ci (archlinux:latest)`, `ci (fedora:latest)` and `ci (macos-latest)` (REPO-035)
   from GitHub Actions, passing on a branch up to date with `main`. Its one bypass actor is the Repository admin
   role in mode `always`, so direct commits (REPO-022) are pushed to `main` from `$HOME`. The repository offers "Update branch" on pull requests.
   Its tests read GitHub's API and are tagged `network` (REPO-042); without `gh` logged in, or
   without admin access to the repository, they fail with a message that names what is missing.
-  (→ D-031, D-051, D-075)
+  (→ D-031, D-051)
 - **REPO-031** Every linter the dotfiles' own checks run (the bats tests and
-  `.github/workflows/check.yml`: shellcheck, jactionlint) runs at its strictest as
+  `.github/workflows/ci.yml`: shellcheck, jactionlint) runs at its strictest as
   TMPL-018 defines it. Each exception is named with its reason in the tool's config file, or,
   for an option left off in a test, in the decision that rule links.
   Formatters (shfmt, stylua) run in check mode. (→ D-037, D-038)
 - **REPO-032** Every jactionlint call in a bats test passes `--no-online`:
   `check` never queries the GitHub API for jactionlint and needs no token for it. (→ D-040)
-- **REPO-033** Every action that `.github/workflows/check.yml` and the workflow templates pin is
+- **REPO-033** Every action that `.github/workflows/ci.yml` and the workflow templates pin is
   a release at least 7 days old, unless its `uses:` line carries
   `# jactionlint ignore=action-release-cooldown` and the comment line above it gives the
   reason. `.github/jactionlint.yaml` is a symlink to
   `.config/dev-templates/common/jactionlint.yaml` (TMPL-022), and the online jactionlint step
-  of `check.yml` (REPO-029) selects `action-release-cooldown` and `unused-ignore`. (→ D-048)
+  of `ci.yml` (REPO-029) selects `action-release-cooldown` and `unused-ignore`. (→ D-048)
 - **REPO-034** `.config/dotfiles/install` sets up a machine of every supported system
   (REPO-039) with the one command the README gives (REPO-036). It is POSIX sh and asks nothing
   but `sudo`'s password. On any other system, on any failure and on a signal it exits non-zero,
@@ -175,18 +169,17 @@ Prefix: `REPO`
   when `~/.dotfiles` is a clone of another repo; a second run changes no file, beyond giving a
   branch its missing upstream. With `DOTFILES_DRY_RUN=1` it changes nothing and lists the
   packages and paths it would install and move. (→ D-049, D-050, D-060, D-065, D-081, D-086)
-- **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on pull requests
-  and pushes to `main`, weekly and by hand: one job per system of its matrix, with no checkout
-  and no action. A Linux job runs in a container of the system's image, as a new user with
-  passwordless `sudo`; the macOS job runs on GitHub's `macos-latest` runner, as the runner user
-  with the Homebrew its image ships, and runs every command as that user through `sudo` with
-  only the system's folders on `PATH`. Each job pipes the commit's
+- **REPO-035** `.github/workflows/ci.yml` is the only workflow. It runs on pull requests and
+  pushes to `main`, weekly and by hand: one job `ci (<system>)` per system of its matrix, with
+  no checkout and no action. A Linux job runs in a container of the system's image, as a new
+  user with passwordless `sudo`; the macOS job runs on GitHub's `macos-latest` runner, as the
+  runner user with the Homebrew its image ships, and runs every command as that user through
+  `sudo` with only the system's folders on `PATH`. Each job pipes the commit's
   install script to `sh`, with `DOTFILES_REPO` and `DOTFILES_REF` naming the branch under test,
   and fails unless `sudo sh` is refused (REPO-034), `~/.dotfiles` is at that commit and
-  `pull --ff-only` works, `check` passes in a login shell with no live skip (off `main` leaving
-  out REPO-023), and `mise install` in new Rust and TypeScript projects leaves `mise.lock`
-  unchanged (MISE-016). Each job is a required status check of REPO-030; the workflow passes
-  jactionlint's `pedantic` profile. (→ D-051, D-055, D-056, D-060, D-065, D-086)
+  `pull --ff-only` works, `mise install` in new Rust and TypeScript projects leaves `mise.lock`
+  unchanged (MISE-016), and every test passes (REPO-029). Each job is a required status check
+  of REPO-030. (→ D-051, D-055, D-056, D-060, D-065, D-086, D-088)
 - **REPO-036** `~/.github/README.md` is the repository's front page, written for the owner, in
   at most 60 lines: what the dotfiles are, that they are the owner's personal setup, which
   others fork instead of installing as it is and which takes no pull requests from other
@@ -233,7 +226,7 @@ Prefix: `REPO`
   nothing, while a tracked file under `.config/mise/` has uncommitted changes. It runs
   `mise up` (never `--bump`) and `mise install`, locks as MISE-007 says and fails when the
   second lock changes a file, and runs `check-pins.sh` (MISE-011). `upgrade actions` runs only
-  outside `$HOME`, in a worktree or clone: it applies `jactionlint update` to `check.yml` and
+  outside `$HOME`, in a worktree or clone: it applies `jactionlint update` to `ci.yml` and
   the workflow templates, then runs that checkout's `check-pins.sh`. Both stop at the first
   failing step, exit 1 then, and end with the changed files and what is left to review by
   hand, a `min_version` older than the running mise included (MISE-013), which they never edit.
@@ -260,13 +253,6 @@ Prefix: `REPO`
   line that starts with `<<<<<<<`, `|||||||` or `>>>>>>>` followed by a space or the line's
   end, or a line that is exactly `=======`. Longer runs of the same character, such as the
   help files' `=` separator lines, are not markers.
-- **REPO-045** The job `templates` of `.github/workflows/check.yml` runs on the same events as
-  the job `check` (REPO-029). When the pull request, or the push to `main`, changes a path
-  under `.config/dev-templates/` or `.config/mise/`, or `.config/dotfiles/check`,
-  `.config/dotfiles/tests/templates.bats`, `.config/dotfiles/tests/helpers.bash` or
-  `check.yml`, it runs the checkout's `.config/dotfiles/check --network --slow templates`
-  (D-074) and fails unless `check` exits 0. mise installs the core tools as in the job `check`.
-  When nothing of these changed, it passes without installing a tool. (→ D-030, D-075)
 - **REPO-046** A `dotfiles` issue whose change might not work the same on every supported
   system (REPO-039) has the label `ci`: CI must check it before it reaches `main`, so it takes
   the pull request route (REPO-022). An issue that changes a path REPO-022 keeps direct never

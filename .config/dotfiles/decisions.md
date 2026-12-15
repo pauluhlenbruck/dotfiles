@@ -221,7 +221,7 @@ instructions by an absolute path and agents run the live skills and settings; mi
 shared install directory (`~/.local/share/mise`), so an upgrade changes every worktree's
 tools. Settings in external services (Linear, GitHub) have no files to branch. The install
 script is an ordinary tracked file that nothing reads from `$HOME`, and every pull request runs
-it on clean systems (D-051), so committing it straight to `main` would skip its only test.
+it on clean systems (D-088), so committing it straight to `main` would skip its only test.
 Which changes need that is a judgement, so `ci` is set on the issue, not derived from paths.
 Squash: every commit on `main` is a pull request head that passed `check`, and `main` reads as
 one commit per issue.
@@ -230,26 +230,26 @@ never ran `check`); merge commits (history no longer linear); committing clean-m
 straight to `main` (nothing tests them there).
 Costs: GitHub writes the squash commit, so the `commit-msg` hook never sees its message; the
 pull request title and description must carry it. A clean-machine change goes live only after
-the install jobs pass and the user merges it; a system outside the job matrix stays untested.
+the CI jobs pass and the user merges it; a system outside the job matrix stays untested.
 Affects: REPO-022, REPO-023, REPO-024, REPO-030, REPO-046, AGENT-005, AGENT-011
 
 ## D-021 · 2026-12-11 · `check` checks the checkout it lies in; live-only tests skip
 `check` takes its root from its own location: `<root>/.config/dotfiles/check` checks `<root>`.
 In `$HOME` it uses the bare repo; in a worktree or a clone it uses that checkout's own git dir.
 A test that can only see the live system calls `require_live` and, outside `$HOME`, skips with
-the reason `live`. A skip does not change `check`'s exit code; CI's summary lists the live
-skips, and the fresh-install job, which runs `check` in `$HOME`, fails on any.
-Why: worktrees (D-020) and CI (a plain clone) need `check` to test a branch's files, with the
+the reason `live`. A skip does not change `check`'s exit code; CI, which runs `check` in the `$HOME` it has just
+installed (D-088), fails on any.
+Why: worktrees (D-020) and clones need `check` to test a branch's files, with the
 branch's own `check` and spec. Taking the root from the script's location gives that without
 an option, and running the live `check` stays exactly as before. Some checks read state no
 checkout holds (a clean login shell, global git config, the bare repo's config, `$HOME`
 itself), so they can't speak for a branch; a named skip keeps them visible in bats' output.
-The fresh-install job is where a live skip would mean something broke (`check` not running as
+A CI job is where a live skip would mean something broke (`check` not running as
 `$HOME`), so only it fails on one.
 Rejected: the root from the current directory (the live `check` would test a branch with a
 script that may differ from the branch's own); a variable each live test reads itself
 (boilerplate in every test); a separate exit code for unrun live tests (every caller had to
-accept it, and bats' own exit code no longer passed through); failing the fresh job on any
+accept it, and bats' own exit code no longer passed through); failing the CI job on any
 skip (a clean container can lack `/etc/inputrc` or a terminfo entry, which other tests skip on).
 Costs: a live test only runs after the merge reaches `$HOME`.
 Affects: REPO-010, REPO-035, REPO-043
@@ -413,23 +413,7 @@ delete the others. One commit per action keeps a pin update to a single change.
 Affects: TMPL-016, TMPL-017
 
 ## D-030 · 2026-12-12 · CI runs check on every pull request; live-only tests skip but are named
-A GitHub Actions workflow runs the checkout's own `check` on every pull request to `main` and
-every push to `main`. It installs the core tools (MISE-017), and no extra, from the checkout's
-`mise.lock` with `--locked`, and runs the mise that `min_version` names; a first step reads the
-tool list and the version from `config.toml`. The job passes only when `check` exits 0; the
-live tests skip in a clone (D-021), and the job summary lists them.
-Why: `check` already runs in any clone (D-021), so CI needs only the tools. Installing from the
-checkout's lock tests a pull request with the versions it would deploy, and pinning mise to
-`min_version` keeps the one mise version the config already names. Reading both from
-`config.toml` keeps them in one place: adding a core tool or raising `min_version` changes no
-workflow. Installing only the core shows that nothing tracked needs an extra (MISE-018). A clone
-can't answer the live tests; naming them in the summary keeps them from reading as passed.
-Rejected: the tools the bats tests call, named in the workflow (a second list kept by hand,
-which a new test had to extend); every tool in `config.toml` (installs the extras too, so a
-tracked file that needs one would pass).
-Costs: the jobs install claude, herdr and the language servers, which `check` does not use, and
-take longer for it.
-Affects: REPO-029, REPO-045
+Superseded by D-088.
 
 ## D-031 · 2026-12-12 · A ruleset blocks merging a stale or red pull request; admins bypass it
 A ruleset on `main` requires the `check` job to pass on a branch up to date with `main`, and
@@ -495,8 +479,7 @@ second headless start prints nothing. In `$HOME` it runs `nvim`, elsewhere `try 
 plugins live in the checkout. A headless start waits for the tree-sitter parser installs.
 Every test that starts the checkout's Neovim (NVIM-007, NVIM-013, NVIM-014) carries the tags
 `network` and `slow`, so a plain `check` leaves it out everywhere, `$HOME` included;
-`check --network --slow editor` runs them. CI's `check` job runs that after the plain `check`,
-and installs neovim and tree-sitter.
+`check --network --slow editor` runs them. CI runs them with every other test (D-088).
 Why: a live-only check lets a pull request that breaks the nvim config pass CI. The check
 installs the plugins itself so a fresh worktree or CI runner needs no setup step. Without the
 wait, `+qa` ends the async parser downloads, and every later start begins them again and prints.
@@ -507,14 +490,12 @@ checkout without plugins.
 Rejected: expecting the plugins installed (a fresh worktree fails until `try nvim` ran once, and
 CI needs its own install step); waiting for the parsers in the check line only (it would copy
 the language list from `pack.lua`); naming the tests an exception to REPO-042 (the first
-`check` of a worktree would still need the network, only announced); `check --network --slow`
-in CI's `check` job (it would also run the template tests, which have their own job, D-075, and
-REPO-030's, which need admin access).
+`check` of a worktree would still need the network, only announced).
 Costs: a plain `check` in `$HOME`, where the plugins are installed and the tests are fast and
 offline, leaves them out too; a change to `nvim/` asks for `check --network --slow editor`. The
 first such run in a fresh worktree or CI downloads the plugins and parsers and builds them
 (network, make, a C compiler); a headless start on a new machine blocks until the parsers are
-built. CI runs the editor's untagged tests twice.
+built.
 Affects: NVIM-002, NVIM-007, NVIM-013, NVIM-014, REPO-029
 ## D-036 · 2026-12-12 · jactionlint replaces actionlint
 mise installs `jactionlint`, the maintained fork of actionlint, and TMPL-010 and REPO-029 lint
@@ -583,9 +564,9 @@ Costs: the runner image is upgraded by hand; every project copies the timeouts.
 Affects: TMPL-010, REPO-029
 
 ## D-040 · 2026-12-12 · jactionlint's online rules run in CI only
-The dotfiles' `check.yml` and the workflow templates' `check` job run jactionlint's online rules
-(`--select` of the eight rules of the `online` profile that need no config) with
-`--online=strict`, `--strict-exit` and the job's `GITHUB_TOKEN`, as a step of the `check` job
+One job of the dotfiles' `ci.yml` and the workflow templates' `check` job run jactionlint's
+online rules (`--select` of the eight rules of the `online` profile that need no config) with
+`--online=strict`, `--strict-exit` and the job's `GITHUB_TOKEN`, as a step of that job
 (after `check` in the dotfiles, before `scripts/check` in the templates, D-042). The bats
 tests pass `--no-online`.
 Why: the online rules catch what no local lint can see (published advisories, commits that live
@@ -593,7 +574,7 @@ only in a fork, version comments that don't match the commit, archived or rename
 but they need the GitHub API and a token, and the dotfiles use SSH locally and keep no GitHub
 token there. `--no-online` is needed because jactionlint goes online whenever
 `JACTIONLINT_ONLINE` is set, and then takes `gh`'s token. `strict` makes a skipped lookup fail
-instead of passing silently. The step is in the `check` job, not a job of its own, so the one
+instead of passing silently. The step is in a job that runs `check`, not a job of its own, so a
 required status check (REPO-030) covers it and TMPL-016 keeps it the same in every template.
 `--select` leaves the offline rules to `check` and to projects' `scripts/check` (D-042);
 `--profile pedantic` turns on `unpinnable-action`'s pedantic checks
@@ -611,7 +592,7 @@ The dotfiles and the workflow templates have no Actions lock file
 (`.github/workflows/actions.lock`), and the online step does not select `actions-lock-drift`.
 Why: the lock file is GitHub's alternative to a commit SHA in `uses:`. It keeps a tag in the
 workflow and holds the commit beside it. Every action here is already pinned by its full commit
-SHA with a version comment (REPO-029, TMPL-017), and the YAML line is that lock. The online rules
+SHA with a version comment (TMPL-017), and the YAML line is that lock. The online rules
 selected by D-040 already check that pin against GitHub: `impostor-commit` (the commit left the
 history), `ref-version-mismatch` (the tag no longer names the commit), `repojacking` and
 `archived-uses` (the repository changed owner, was renamed or taken over). A repository deleted
@@ -802,21 +783,19 @@ Costs: a rerun after the checkout never switches branches or restores files; tha
 message.
 Affects: REPO-022, REPO-034
 
-## D-051 · 2026-12-12 · The fresh install runs on every pull request and weekly
-`.github/workflows/fresh.yml` runs on every pull request to `main`, every push to `main`, once a
-week on `main`, and by hand. It is meant as a required check, like `check`.
-Why: on GitHub one job takes about a minute (ubuntu:26.04 1m9s, archlinux:latest 45s,
-measured on DEV-54's pull request), about as long as `check`, and runs in parallel with it, so
-every pull request can afford it. That tests every change on a clean machine, including changes
-to the install script itself (D-020). A filter on paths would have to list
-everything the install reads (packages, the shell files, mise, `check` itself) and would need
-an extra always-reporting job, because a skipped required check stays pending. The weekly run
-catches `latest` tools and images breaking the install between changes.
+## D-051 · 2026-12-12 · CI runs on every pull request and weekly
+`.github/workflows/ci.yml` runs on every pull request to `main`, every push to `main`, once a
+week on `main`, and by hand. Its jobs are required checks.
+Why: that tests every change on a clean machine, including changes to the install script itself
+(D-020). A filter on paths would have to list everything the install reads (packages, the shell
+files, mise, `check` itself) and would need an extra always-reporting job, because a skipped
+required check stays pending. The weekly run catches `latest` tools and images breaking the
+install between changes.
 Rejected: only pull requests that touch certain paths or carry a label (the list of paths drifts, and a required check needs a gate job); only on `main` (a breaking
 change is found after the merge).
-Costs: about a minute of runner time per container job per pull request. GitHub turns a
-scheduled workflow off after 60 days without repository activity. The jobs' names carry the
-image (`install (ubuntu:latest)`), so adding a system changes the list of required checks.
+Costs: GitHub turns a scheduled workflow off after 60 days without repository activity. The
+jobs' names carry the image (`ci (ubuntu:latest)`), so adding a system changes the list of
+required checks.
 Affects: REPO-035, REPO-030
 
 ## D-052 · 2026-12-13 · Clean-machine changes go through a pull request
@@ -846,14 +825,14 @@ Affects: MISE-001, MISE-004, MISE-015
 Superseded by D-061.
 
 ## D-055 · 2026-12-13 · The fresh install also sets up Rust from rust-toolchain.toml
-After `check`, each `fresh.yml` job runs `mise install` in a new directory holding the Rust
+Before `check`, each CI job (REPO-035) runs `mise install` in a new directory holding the Rust
 template's `rust-toolchain.toml`, on a machine with no `~/.rustup`, then builds a crate and runs
 clippy, rustfmt and rust-analyzer.
 Why: MISE-010 (mise installs rustup the first time a repository needs it) had never been tried
 on a clean machine (DEV-2). A one-off test in clean `ubuntu:26.04` and `archlinux:latest`
 containers showed it works; running it in every job keeps it verified when mise, rustup or the
-template's channel change, which a one-off test cannot. The step runs after `check`, because
-`mise install` in a Rust repository adds `rust` to the global `mise.lock`.
+template's channel change, which a one-off test cannot. The step runs before `check`, whose
+template tests install rustup themselves (D-074).
 Rejected: a one-off test recorded only on the issue (a later mise or rustup release can break
 the bootstrap unnoticed); a separate workflow (a second required check for the same clean
 machine).
@@ -1050,7 +1029,7 @@ Costs: `dotfiles help <command>` no longer shows git's help; `git help <command>
 Affects: SHELL-005, SHELL-012
 
 ## D-065 · 2026-12-14 · Spec rules state contracts; steps live in code and tests
-The rules for `worktree` (REPO-028), `install` (REPO-034), `fresh.yml` (REPO-035) and the
+The rules for `worktree` (REPO-028), `install` (REPO-034), `ci.yml` (REPO-035) and the
 `dotfiles-drift` skill (AGENT-005) state only what must hold: inputs, the state left behind,
 refusals, idempotency and exit codes. The order of steps and how each is done live in the
 script, the workflow or the skill. The supported systems are listed once, in REPO-039, and
@@ -1162,7 +1141,7 @@ Affects: MUX-006, MUX-007
 A test runs the thing its rule is about, reads a value from a config file, or tests that a
 path, link or reference resolves. It never searches prose or script source for wording.
 Rules about what an agent's skill says, and rules whose behavior only a slow test shows (the
-install script in `fresh.yml`), have no test or keep only their lint part; the
+install script in `ci.yml`), have no test or keep only their lint part; the
 `dotfiles-drift` review judges them. Workflows are config: their tests query them with yq, and
 the steps they look for carry an `id:`; a step's `run:` script can be run with stand-ins for
 the commands it calls.
@@ -1171,10 +1150,10 @@ reworded, so it locks the wording without proving anything. A yq query does not 
 indentation, quoting or comments, and can say which job and in which order.
 Rejected: keeping the prose greps as anchors (they test that a word is there, not that the rule
 holds); behavior tests for `install` and `upgrade` in a sandbox with stubbed `sudo`, `curl` and
-`git` (much code, slow, and `fresh.yml` already runs the real thing); grep on workflow YAML (it
+`git` (much code, slow, and `ci.yml` already runs the real thing); grep on workflow YAML (it
 breaks on layout and matches the wrong job); dropping the workflow checks (CI stays green when a
 trigger, a system or an option is lost).
-Costs: yq is one more tool in mise and in the CI check job; yq's `==` does not compare lists,
+Costs: yq is one more tool in mise; yq's `==` does not compare lists,
 so a list is joined and compared in the shell, and its `|` binds tighter than `and`, so the
 `and` after a pipe needs parentheses. Options inside a `run:` script are still found by
 substring.
@@ -1240,28 +1219,12 @@ Rejected: stubs for uv, pnpm and cargo (fast and offline, but they test only wha
 assumes, never read the configs, and need upkeep of their own); running them in every `check`
 (minutes and a network for every small change).
 Costs: they run only when asked, so `dotfiles-change` names them for every change to
-`dev-templates/`, and CI runs them only for a change that can break a template (D-075); the
+`dev-templates/`; CI runs them on every run (D-088); the
 first Rust run downloads a toolchain.
 Affects: REPO-010, REPO-042, TMPL-002, TMPL-004, TMPL-006, TMPL-015, TMPL-018, TMPL-020, TMPL-022
 
 ## D-075 · 2026-12-14 · CI runs the template tests in their own job, when a change can break a template
-A second job of `check.yml`, `templates`, runs `check --network --slow templates` when a pull
-request or a push to `main` changes the templates, the tools in `.config/mise/`, the template
-tests and what runs them (`check`, `helpers.bash`), or `check.yml`. Otherwise it passes at once.
-It is a required status check like `check`, so a failure blocks the merge. The changed paths
-come from `git diff` in the full clone, between the pull request's base and head, or a push's
-previous and new commit.
-Why: a template breaks mostly when a tool changes (D-074), so a mise upgrade starts the tests as
-much as a template edit does. A required check that never reports keeps a pull request
-pending, so the job always runs and decides inside. Its own job keeps the slow run from
-delaying `check` and leaves `check`'s summary step free to change on its own.
-Rejected: a `paths:` filter on the workflow (it would skip the required `check` too, and a
-skipped required check blocks the merge); a changed-files action (one more third-party action
-pinned and trusted for what `git diff` does); running them on every pull request (minutes for
-changes that cannot break a template).
-Costs: a pull request that touches `mise.lock` or `check.yml` waits minutes longer; every run
-starts with cold caches.
-Affects: REPO-030, REPO-045
+Superseded by D-088.
 
 ## D-076 · 2026-12-14 · `check` removes the tests' worktrees, whatever stops it
 `check` gives bats a temporary folder of its own (`TMPDIR`) and, from an exit trap, removes
@@ -1467,8 +1430,8 @@ the user, never as root. Homebrew's bash is the login shell: `install` adds it t
 and runs `sudo chsh -s … "$USER"`, so sudo's password stays the only thing it asks for. The
 dotfiles' scripts and tests work with macOS's BSD tools as well as with GNU's; no GNU tool
 from Homebrew is put first on `PATH` for them. CI tests the install on GitHub's `macos-latest`
-runner as the runner user, with the Homebrew its image ships, and runs `check` on every pull
-request on `macos-26`, the oldest macOS supported, as well as on Linux. A script that needs
+runner as the runner user, with the Homebrew its image ships, and runs every test there
+(D-088). A script that needs
 bash 5 stops with a message naming Homebrew's bash when an older bash runs it.
 Why: macOS 26 is the last release for Intel Macs, and D-001 promises only what CI tests; a
 second lock platform nobody runs would be one more to keep in step. Homebrew is set up once per
@@ -1485,8 +1448,9 @@ coreutils and sed from Homebrew first on `PATH`; a new CI user with its own Home
 Costs: a new Mac needs Homebrew installed by hand before `install`. The CI image already has
 Homebrew and many tools, so the job can miss a package that `BREW_PACKAGES` lacks. Scripts
 must avoid the GNU-only options of `sed`, `date`, `stat`, `readlink`, `find`, `touch`, `env`
-and `mktemp`, and the GNU-only tools `timeout`, `setsid` and `sha256sum`; the macOS `check`
-job catches them. It doubles the runner time of `check`.
+and `mktemp`, and the GNU-only tools `timeout`, `setsid` and `sha256sum`; the macOS CI job
+catches them. It runs the current macOS: once that is newer than macOS 26, nothing tests the
+oldest release supported.
 Affects: MISE-007, REPO-029, REPO-030, REPO-034, REPO-035, REPO-039
 
 ## D-087 · 2026-12-15 · On macOS the shell runs Homebrew's bash, ahead of the system's
@@ -1504,3 +1468,29 @@ dotfiles and tests that stay bash 3.2-safe (more code for a bash that is never t
 Costs: a program that starts macOS's `/bin/bash` 3.2 on `~/.bashrc` gets a broken interactive
 setup.
 Affects: SHELL-001, SHELL-011
+
+## D-088 · 2026-12-15 · One CI job per supported system installs, then runs every test
+CI is one workflow, `ci.yml`, with one job per system of its matrix. Each job installs the
+dotfiles on a clean system as a user does, then runs `check --network --slow` in that `$HOME`:
+every test on every run, the editor tests (D-035) and the template tests (D-074) among them,
+with no condition on the changed paths. It leaves out only REPO-030's tests, which need an
+admin's `gh` login, and off `main` REPO-023's. A test skipped as `live` fails the job (D-021).
+The install script pins the mise release that `min_version` names, and a test keeps the two
+equal, so CI runs the oldest mise the config allows.
+Why: the install jobs already ran `check` in `$HOME`, where the live tests run too, so the
+`check` job in a plain clone repeated them with fewer tests. One job per system is one list of
+required checks, one place for a new system, and no list of paths that decides what runs: such
+a list drifts, and a required check that does not report keeps a pull request pending. Running
+everything shows that the editor and the templates work on each supported system, not only on
+one Linux runner. Without the mise pin held to `min_version`, nothing would run that version
+once the clone job is gone.
+Rejected: the editor and template tests only when a change can break them, plus the weekly run
+(two path lists to keep right, and a missed path is found up to a week late); keeping the
+`check` job in a clone beside the install jobs (two workflows, 8 jobs per pull request); a
+`macos-26` job for the oldest macOS supported (the same as `macos-latest` today).
+Costs: every pull request waits for the slowest job, which downloads and builds the nvim
+plugins, the parsers and a Rust toolchain on each system, and a failure is one long log. CI no
+longer runs `check` in a plain clone, the worktree case; each worktree session does. `mise
+install` brings the extras too, so CI no longer shows that no tracked file needs one
+(MISE-018). Raising `min_version` means a new pin and installer sha256 in `install`.
+Affects: REPO-029, REPO-030, REPO-035, MISE-013

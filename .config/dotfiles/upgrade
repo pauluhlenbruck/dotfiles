@@ -6,7 +6,7 @@
 # Usage: upgrade tools|actions
 #   tools    in $HOME: mise up and install, lock twice (MISE-007), check-pins.sh (MISE-011);
 #            refuses while .config/mise/ has uncommitted changes
-#   actions  in a worktree or clone: jactionlint update --apply on check.yml and the workflow
+#   actions  in a worktree or clone: jactionlint update --apply on ci.yml and the workflow
 #            templates, then check-pins.sh
 # Exits 1 when a step fails or tools refuses, 2 on a usage error, the wrong checkout or a
 # missing tool.
@@ -133,7 +133,7 @@ upgrade_tools() {
   min="$(sed -n 's/^min_version = "\(.*\)"$/\1/p' .config/mise/config.toml)"
   run="$(mise version | cut -d' ' -f1)"
   if [[ "${min}" != "${run}" ]]; then
-    review+=("min_version is ${min}, mise is ${run}: raise it in .config/mise/config.toml if the lock ran on the newer mise or a change needs it (MISE-013)")
+    review+=("min_version is ${min}, mise is ${run}: raise it in .config/mise/config.toml if the lock ran on the newer mise or a change needs it, and pin the same version and its installer sha256 in .config/dotfiles/install (MISE-013)")
   fi
 
   step check_pins
@@ -146,7 +146,7 @@ upgrade_actions() {
   need jactionlint
   trap summary EXIT
   shopt -s nullglob
-  local workflows=(.github/workflows/check.yml .config/dev-templates/*/github/workflows/*.yml)
+  local workflows=(.github/workflows/ci.yml .config/dev-templates/*/github/workflows/*.yml)
   step jactionlint update --apply "${workflows[@]}"
   step check_pins
   current=''

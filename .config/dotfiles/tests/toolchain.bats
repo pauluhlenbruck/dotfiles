@@ -2,13 +2,13 @@
 # Tests of spec/toolchain.md (REPO-042, D-072). $DOTFILES_* come from helpers.bash and $BATS_*
 # from bats; they are written ${VAR:?}, which shellcheck accepts and which fails when one is
 # unset. The tracked tests read mise's config and lockfile as TOML with yq, and the workflow
-# fresh.yml as YAML (D-071). The live tests ask the machine's mise.
+# ci.yml as YAML (D-071). The live tests ask the machine's mise.
 
 load helpers
 
 readonly CONFIG=.config/mise/config.toml
 readonly LOCK=.config/mise/mise.lock
-readonly FRESH=.github/workflows/fresh.yml
+readonly CI_YML=.github/workflows/ci.yml
 
 # toml <file> <yq expression>: prints the expression's value in <file>, read as TOML; null
 # when it is not set.
@@ -26,9 +26,9 @@ config_is() {
   fi
 }
 
-# fresh_run <step id>: prints the run script of fresh.yml's install step with that id.
-fresh_run() {
-  STEP="$1" yq -e '.jobs.install.steps[] | select(.id == strenv(STEP)) | .run' "${FRESH}"
+# ci_run <step id>: prints the run script of the step with that id in ci.yml's job.
+ci_run() {
+  STEP="$1" yq -e '.jobs.ci.steps[] | select(.id == strenv(STEP)) | .run' "${CI_YML}"
 }
 
 # bats test_tags=MISE-003
@@ -159,18 +159,18 @@ split_dotted_groups() {
 }
 
 # bats test_tags=MISE-010
-@test "MISE-010: fresh.yml installs rustup through the Rust template's rust-toolchain.toml" {
+@test "MISE-010: ci.yml installs rustup through the Rust template's rust-toolchain.toml" {
   local t=.config/dev-templates/rust/rust-toolchain.toml
   [[ -f "${t}" ]]
-  run -0 fresh_run rust
+  run -0 ci_run rust
   [[ "${output}" == *"cp ~/${t} ."* ]]
 }
 
 # bats test_tags=MISE-016
-@test "MISE-016: fresh.yml fails when mise install in a Rust or TypeScript repository writes mise.lock" {
+@test "MISE-016: ci.yml fails when mise install in a Rust or TypeScript repository writes mise.lock" {
   local id
   for id in rust typescript; do
-    run -0 fresh_run "${id}"
+    run -0 ci_run "${id}"
     # shellcheck disable=SC2016 # the workflow's shell code, not expanded here
     [[ "${output}" == *'lock_before="$(cksum < ~/.config/mise/mise.lock)"'* ]]
     # shellcheck disable=SC2016 # the same
@@ -197,6 +197,19 @@ split_dotted_groups() {
 @test "MISE-013: config.toml sets min_version" {
   run -0 toml "${CONFIG}" .min_version
   [[ "${output}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+}
+
+# bats test_tags=MISE-013
+@test "MISE-013: install pins the mise that min_version names" {
+  local want got
+  local -r script="${BATS_TEST_TMPDIR:?}/install.sh"
+  want="$(toml "${CONFIG}" .min_version)"
+  # install without its last line, which calls main: sourced, it only sets its variables.
+  sed '$d' .config/dotfiles/install >"${script}"
+  # shellcheck disable=SC2016 # expanded by sh, not here
+  got="$(sh -c '. "$1" && printf "%s" "${MISE_PINNED_VERSION}"' _ "${script}")"
+  echo "min_version ${want}, install pins ${got}"
+  [[ -n "${got}" && "${got}" == "${want}" ]]
 }
 
 # bats test_tags=MISE-013

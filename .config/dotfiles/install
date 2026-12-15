@@ -19,8 +19,9 @@ readonly DEFAULT_REPO='https://github.com/pauluhlenbruck/dotfiles.git'
 readonly INSTALL_URL='https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install'
 # The README's list of the supported systems (REPO-039), named in every refusal.
 readonly SUPPORTED_URL='https://github.com/pauluhlenbruck/dotfiles#supported-systems'
-# Only bootstraps mise: self_update.auto then lifts it to the latest release (D-060). A new
-# version needs the sha256 of its release's install.sh, compared with the digest GitHub lists.
+# Only bootstraps mise: self_update.auto then lifts it to the latest release (D-060). It is
+# config.toml's min_version, so CI runs that version (MISE-013). A new version needs the sha256
+# of its release's install.sh, compared with the digest GitHub lists.
 readonly MISE_PINNED_VERSION='2026.12.5' # pin: bootstrap only; mise updates itself (D-060)
 readonly MISE_INSTALLER_SHA256='ea8c7ff9b4c75d23d8818d4ef53486f701d3a1b7cc11b0713c12bc1361602d55'
 # MISE-001: the only system packages, one <MANAGER>_PACKAGES per supported package manager.
