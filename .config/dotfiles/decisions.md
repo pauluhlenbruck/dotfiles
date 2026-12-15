@@ -1298,14 +1298,16 @@ Enterprise Linux 8 ships glibc 2.28 and bash 4.4, older than any supported syste
 mise tools may not run there; its packages need EPEL and CodeReady Builder, which on Red
 Hat Enterprise Linux itself takes a subscription that CI cannot hold. Whether the core tools
 work on it is unknown: a trial install on AlmaLinux 8 in CI, which no merge waits for, is to
-show it before this decision is reopened. Amazon Linux has no EPEL at all. On an Atomic desktop `dnf`
-cannot install on the host, and layering with `rpm-ostree` needs a reboot.
+show it before this decision is reopened. The trial runs through `DOTFILES_TRIAL=1`, which only
+CI sets, so `install` still refuses those systems for everyone else. Amazon Linux has no EPEL
+at all. On an Atomic desktop `dnf` cannot install on the host, and layering with `rpm-ostree`
+needs a reboot.
 Rejected: Fedora and every system that names it in `ID_LIKE`, as for Debian and Arch Linux
 (takes in Red Hat Enterprise Linux and Amazon Linux untested); Red Hat Enterprise Linux 8 and
 later now (a promise made before anything shows it can be kept); `rpm-ostree` on Atomic
 desktops.
 Costs: a Red Hat Enterprise Linux machine runs the dotfiles only by hand, outside the spec.
-Affects: REPO-039
+Affects: REPO-034, REPO-035, REPO-039
 
 ## D-080 · 2026-12-15 · Interactive shells run Fedora's /etc/bashrc, without its title hook
 Interactive shells not in POSIX mode source `/etc/bashrc` when it exists, before their own

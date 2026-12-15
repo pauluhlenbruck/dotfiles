@@ -6,8 +6,10 @@
 # mise and every tool in mise.lock, runs mise doctor (D-049), and creates the machine-local
 # files that are missing, empty (REPO-004).
 # Overrides, e.g. for CI: DOTFILES_REPO (clone URL), DOTFILES_REF (branch, tag or commit),
-# DOTFILES_ALLOW_ROOT=1 (run as root through sudo). After the checkout, the checked-out copy of
-# this script finishes the job (DOTFILES_INSTALL_STAGE=2), so a ref's own steps run (D-060).
+# DOTFILES_ALLOW_ROOT=1 (run as root through sudo), DOTFILES_TRIAL=1 (try an unsupported Red Hat
+# Enterprise Linux or rebuild as Fedora; CI's trial job only, REPO-034). After the checkout, the
+# checked-out copy of this script finishes the job (DOTFILES_INSTALL_STAGE=2), so a ref's own
+# steps run (D-060).
 # POSIX sh on purpose: it runs before anything else is installed, and BSD and macOS ship no
 # bash. Asks nothing but sudo's password: stdin is the piped script. Safe to re-run.
 # Everything is inside main, so sh has read the whole script before any command can read stdin.
@@ -80,9 +82,16 @@ package_manager() {
   # shellcheck disable=SC1091 # a system file, not part of the dotfiles
   ids=$(. /etc/os-release && printf '%s %s' "${ID:-}" "${ID_LIKE:-}")
   # Red Hat Enterprise Linux, its rebuilds and Amazon Linux name fedora in ID_LIKE too (D-079).
+  # DOTFILES_TRIAL=1, set only by fresh.yml's trial job, lets the first through as Fedora.
   for id in ${ids}; do
     case "${id}" in
-      rhel | amzn) die "unsupported system (${ids}); run this script on a supported system: ${SUPPORTED_URL}" ;;
+      rhel)
+        [ "${DOTFILES_TRIAL:-}" = 1 ] \
+          || die "unsupported system (${ids}); run this script on a supported system: ${SUPPORTED_URL}"
+        # stderr: stdout is the package manager's name.
+        say "unsupported system (${ids}); trying it as Fedora because DOTFILES_TRIAL=1" >&2
+        ;;
+      amzn) die "unsupported system (${ids}); run this script on a supported system: ${SUPPORTED_URL}" ;;
       *) ;;
     esac
   done

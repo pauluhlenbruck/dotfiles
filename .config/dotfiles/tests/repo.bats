@@ -858,7 +858,7 @@ signal_check() {
   run -0 yq '[.jobs[].steps[] | select(has("uses"))] | length' "${FRESH_YML}"
   [[ "${output}" == 0 ]]
   run -0 yq '[.jobs.install.steps[].id | select(.)] | join(" ")' "${FRESH_YML}"
-  [[ "${output}" == 'refuse-sudo install head check rust typescript' ]]
+  [[ "${output}" == 'refuse-sudo install head check rust typescript trial-summary' ]]
   run -0 yq '.jobs.install.steps[] | select(.id == "install") | .env.MISE_GITHUB_TOKEN' \
     "${FRESH_YML}"
   [[ "${output}" == "${token}" ]]
@@ -909,6 +909,52 @@ signal_check() {
     done
     ((found)) || fail "install (${s}) is not among REPO-030's required checks"
   done
+}
+
+# bats test_tags=REPO-035
+@test "REPO-035: the trial job tries almalinux:8 with DOTFILES_TRIAL=1 and blocks nothing" {
+  # shellcheck disable=SC2016 # ${{ }} is GitHub's syntax, not the shell's
+  local -r trial='${{ matrix.trial || false }}' name='install (almalinux:8, trial)'
+  local c
+  run -0 yq -o json -I 0 '.jobs.install.strategy.matrix.include' "${FRESH_YML}"
+  [[ "${output}" == '[{"system":"almalinux:8","trial":true}]' ]]
+  # The trial job's name ends in ", trial", so it differs from every required check.
+  run -0 yq '.jobs.install.name' "${FRESH_YML}"
+  [[ "${output}" == "install (\${{ matrix.system }}\${{ matrix.trial && ', trial' || '' }})" ]]
+  run -0 yq '.jobs.install."continue-on-error"' "${FRESH_YML}"
+  [[ "${output}" == "${trial}" ]]
+  run -0 yq '.jobs.install.env.DOTFILES_TRIAL' "${FRESH_YML}"
+  # shellcheck disable=SC2016 # as above
+  [[ "${output}" == "\${{ matrix.trial && '1' || '' }}" ]]
+  yq -e '.jobs.install.steps[] | select(.id == "install") | .run
+    | test("--preserve-env=([A-Z_]+,)*DOTFILES_TRIAL(,|\s)")' "${FRESH_YML}" >/dev/null
+  run -0 yq '[.jobs.install.steps[] | select(.id and .id != "trial-summary")
+    | select(."continue-on-error" != "'"${trial}"'") | .id] | join(" ")' "${FRESH_YML}"
+  [[ -z "${output}" ]] || fail "these steps stop the trial job: ${output}"
+  for c in "${REQUIRED_CHECKS[@]}"; do
+    [[ "${c}" != "${name}" && "${c}" != *almalinux* ]] || fail "${c} is a required check"
+  done
+}
+
+# bats test_tags=REPO-035
+@test "REPO-035: the trial summary lists the failed steps and the end of the install's output" {
+  local script
+  local -r summary="${BATS_TEST_TMPDIR:?}/summary"
+  script="$(step_script install trial-summary "${FRESH_YML}")"
+  printf 'install: cloning\nmise ERROR failed to install neovim\n' \
+    >"${BATS_TEST_TMPDIR:?}/install.out"
+  run_summary() {
+    rm -f "${summary}"
+    run -"$1" env RUNNER_TEMP="${BATS_TEST_TMPDIR:?}" GITHUB_STEP_SUMMARY="${summary}" \
+      SYSTEM=almalinux:8 OUTCOMES="$2" bash --noprofile --norc -eo pipefail -c "${script}"
+  }
+  run_summary 0 'refuse-sudo=success install=success check=success'
+  grep -qx 'Every step passed.' "${summary}"
+  run_summary 1 'refuse-sudo=success install=failure check=failure'
+  grep -qx -- '- install: failure' "${summary}"
+  grep -qx -- '- check: failure' "${summary}"
+  run -1 grep -q 'refuse-sudo' "${summary}"
+  grep -qx 'mise ERROR failed to install neovim' "${summary}"
 }
 
 # bats test_tags=REPO-036

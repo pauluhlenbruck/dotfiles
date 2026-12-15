@@ -175,8 +175,10 @@ Prefix: `REPO`
   it ran, and `mise install` and `mise doctor` passed; each machine-local file of REPO-004
   exists; and when `~/.config/git/config.local` sets no git identity, the commands that set one
   are printed. When `~/.dotfiles` exists and is not a bare clone of the same repo, it changes
-  nothing. A second run changes no file.
-  (→ D-049, D-050, D-060, D-065)
+  nothing. A second run changes no file. With `DOTFILES_TRIAL=1` it also runs on Red Hat
+  Enterprise Linux and its rebuilds (`rhel` in `ID` or `ID_LIKE`) as on Fedora, after saying
+  that the system is not supported (REPO-039); only REPO-035's trial job sets it.
+  (→ D-049, D-050, D-060, D-065, D-079)
 - **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on clean systems
   on every pull request to `main`, every push to `main`, weekly on `main` (`schedule`) and by
   hand (`workflow_dispatch`): one job per container image in its matrix (`ubuntu:26.04`,
@@ -192,8 +194,12 @@ Prefix: `REPO`
   `node` and a `pnpm` older than the global ones gets their toolchains and leaves
   `~/.config/mise/mise.lock` unchanged (MISE-016).
   Its summary lists the failures. The workflow passes jactionlint with the `pedantic` profile.
-  Each job of its matrix is a required status check of REPO-030.
-  (→ D-051, D-055, D-056, D-060, D-065)
+  Each job of the matrix's `system` list is a required status check of REPO-030. The matrix
+  also holds one trial job, `install (almalinux:8, trial)`, which runs the install with
+  `DOTFILES_TRIAL=1` and every step even after one fails; its summary lists each step that
+  failed and the end of the install's output. It is no required check, and its failure fails
+  neither the workflow run nor a merge.
+  (→ D-051, D-055, D-056, D-060, D-065, D-079)
 - **REPO-036** `~/.github/README.md` is the repository's front page, written for the owner, in
   at most 60 lines: what the dotfiles are, the supported systems, the install command, which
   runs without editing, and links to the help, the spec and the decisions. Only the README

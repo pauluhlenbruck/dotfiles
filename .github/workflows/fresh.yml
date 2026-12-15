@@ -13,6 +13,9 @@
 # by design (--exclude, D-072): REPO-023's (main is checked out) on a branch other than main, and
 # REPO-030's (the ruleset), whose fields GitHub's API shows only to admins, which the job's token
 # is not. A test skipped as `live` fails the job: check ran as $HOME, so none may skip (D-021).
+# The trial entry of the matrix (almalinux:8) tries an unsupported system (D-079): DOTFILES_TRIAL=1
+# lets install run there, every step runs even after one fails, the last step lists the failed
+# ones, and neither the run nor a merge waits for it (REPO-035, REPO-030).
 name: fresh
 
 # Every pull request and push to main, weekly on main, and by hand (D-051).
@@ -38,15 +41,21 @@ defaults:
 
 jobs:
   install:
-    name: install (${{ matrix.system }})
+    name: install (${{ matrix.system }}${{ matrix.trial && ', trial' || '' }})
     runs-on: ubuntu-26.04
     timeout-minutes: 45
+    # The trial job may fail without failing the run.
+    continue-on-error: ${{ matrix.trial || false }}
     strategy:
       fail-fast: false
       matrix:
         # Tags, not digests: the job tests the systems a user installs on today, so each run
         # takes the image's current release.
         system: ['ubuntu:26.04', 'archlinux:latest', 'fedora:latest'] # jactionlint ignore=unpinned-images
+        # Not a supported system (REPO-039) and no required check (REPO-030): a trial (D-079).
+        include:
+          - system: 'almalinux:8' # jactionlint ignore=unpinned-images
+            trial: true
     container:
       image: ${{ matrix.system }}
     env:
@@ -54,6 +63,7 @@ jobs:
       TEST_USER: tester
       DOTFILES_REPO: https://github.com/${{ github.repository }}.git
       DOTFILES_REF: ${{ github.head_ref || github.ref_name }}
+      DOTFILES_TRIAL: ${{ matrix.trial && '1' || '' }}
       SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       INSTALL_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.pull_request.head.sha || github.sha }}/.config/dotfiles/install
     steps:
@@ -78,6 +88,7 @@ jobs:
       # REPO-034: piped to `sudo sh`, the script stops with a message naming the command without
       # sudo, before it changes anything in root's home (D-060).
       - id: refuse-sudo
+        continue-on-error: ${{ matrix.trial || false }}
         name: Check that the install script refuses to run through sudo
         run: |
           set +e
@@ -96,16 +107,19 @@ jobs:
           fi
       # The README's one command, with pipefail so a failed download fails the step instead of
       # piping nothing to sh. mise reads the token for GitHub's API (rate limits); it is never
-      # printed.
+      # printed. The output is kept for the trial's summary.
       - id: install
+        continue-on-error: ${{ matrix.trial || false }}
         name: Run the install script
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
-        run: >-
-          sudo -u "${TEST_USER}" -H
-          --preserve-env=DOTFILES_REPO,DOTFILES_REF,MISE_GITHUB_TOKEN
-          bash -c 'set -o pipefail; cd && curl -fsSL "$1" | sh' install "${INSTALL_URL}"
+        run: |
+          sudo -u "${TEST_USER}" -H \
+            --preserve-env=DOTFILES_REPO,DOTFILES_REF,DOTFILES_TRIAL,MISE_GITHUB_TOKEN \
+            bash -c 'set -o pipefail; cd && curl -fsSL "$1" | sh' install "${INSTALL_URL}" 2>&1 \
+            | tee "${RUNNER_TEMP}/install.out"
       - id: head
+        continue-on-error: ${{ matrix.trial || false }}
         name: Check that the commit under test is checked out
         run: |
           head=$(sudo -u "${TEST_USER}" -H git --git-dir="/home/${TEST_USER}/.dotfiles" rev-parse HEAD)
@@ -114,6 +128,7 @@ jobs:
             exit 1
           fi
       - id: check
+        continue-on-error: ${{ matrix.trial || false }}
         name: Run ~/.config/dotfiles/check
         run: |
           out="${RUNNER_TEMP}/check.out"
@@ -154,6 +169,7 @@ jobs:
       # template's rust-toolchain.toml installs rustup and that toolchain. MISE-016: it leaves the
       # global mise.lock unchanged (D-056).
       - id: rust
+        continue-on-error: ${{ matrix.trial || false }}
         name: Set up Rust from rust-toolchain.toml
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
@@ -179,6 +195,7 @@ jobs:
       # versions are older than the global node (lts) and pnpm (latest), so a lock that records
       # the repository's tools differs from the global one.
       - id: typescript
+        continue-on-error: ${{ matrix.trial || false }}
         name: Set up Node and pnpm from .node-version and packageManager
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
@@ -197,3 +214,42 @@ jobs:
             fi
             test "$(node --version)" = v22.11.0
             test "$(pnpm --version)" = 10.0.0'
+      # REPO-035: the trial job's summary lists the steps that failed and the end of the install's
+      # output; the job fails when one did, which the run and a merge do not wait for (D-079).
+      - id: trial-summary
+        name: List what failed on the trial system
+        if: ${{ always() && matrix.trial }}
+        env:
+          OUTCOMES: >-
+            refuse-sudo=${{ steps.refuse-sudo.outcome }}
+            install=${{ steps.install.outcome }}
+            head=${{ steps.head.outcome }}
+            check=${{ steps.check.outcome }}
+            rust=${{ steps.rust.outcome }}
+            typescript=${{ steps.typescript.outcome }}
+        run: |
+          failed=()
+          for o in ${OUTCOMES}; do
+            [[ "${o#*=}" == success ]] || failed+=("- ${o%%=*}: ${o#*=}")
+          done
+          out="${RUNNER_TEMP}/install.out"
+          {
+            echo "## trial on ${SYSTEM}"
+            echo
+            if ((${#failed[@]})); then
+              echo '### Steps that failed'
+              echo
+              printf '%s\n' "${failed[@]}"
+            else
+              echo 'Every step passed.'
+            fi
+            if [[ -s "${out}" ]]; then
+              echo
+              echo "### End of the install's output"
+              echo
+              echo '```text'
+              tail -n 60 "${out}"
+              echo '```'
+            fi
+          } >>"${GITHUB_STEP_SUMMARY}"
+          ((${#failed[@]} == 0))
