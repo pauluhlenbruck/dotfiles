@@ -1054,20 +1054,20 @@ The rules for `worktree` (REPO-028), `install` (REPO-034), `fresh.yml` (REPO-035
 `dotfiles-drift` skill (AGENT-005) state only what must hold: inputs, the state left behind,
 refusals, idempotency and exit codes. The order of steps and how each is done live in the
 script, the workflow or the skill. The supported systems are listed once, in REPO-039, and
-again only in the README's table, which adds each system's status (install script, CI, daily
-use). Every other file, the install script's messages and the decisions included, speaks of
-the supported systems in general and names a system only for a fact true of it.
+again only in the README, as a plain list of their names. Every other file, the install
+script's messages and the decisions included, speaks of the supported systems in general and
+names a system only for a fact true of it.
 Why: the long rules retold their code step by step, against the spec's own format ("not a
 restatement of a line of code"), so every change to the script meant editing the rule too.
 The supported systems were spread over the install rule, MISE-001, the install script, the
 decisions, the help and the README, and adding one meant finding them all (DEV-125). Now it
-changes REPO-039, the install script's package code, CI and the README's table. The README
-keeps its table because a reader deciding whether to install needs the status per system,
-which REPO-039 does not hold.
-Rejected: moving the per-system status into REPO-039 and dropping the README's table (the
-README's reader would have to open the spec to see where the script runs); keeping the steps
-for `worktree`, whose behavior no test covers beyond its usage exit codes; prose in the spec
-does not test it.
+changes REPO-039, the install script's package code, CI and the README's list. The README
+names the systems and nothing else (DEV-166): derivatives, exceptions and the `toolbox` case
+are REPO-039's, and which systems CI tests is the workflows' and the badges'.
+Rejected: a README table with each system's status (install script, CI, daily use) and rows
+for derivatives (it repeated REPO-039 and the workflows, and every CI change meant editing
+it); keeping the steps for `worktree`, whose behavior no test covers beyond its usage exit
+codes; prose in the spec does not test it.
 Costs: details such as how `worktree start` recognises an agent herdr timed out on, or
 `install` re-running its checked-out copy (D-060), are now only in the code and the decisions.
 Affects: REPO-028, REPO-034, REPO-035, REPO-039, AGENT-005, MISE-001
