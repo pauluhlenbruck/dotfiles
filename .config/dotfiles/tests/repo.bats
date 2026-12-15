@@ -13,7 +13,7 @@ readonly GITHUB_REPO=repos/pauluhlenbruck/dotfiles
 # The status checks REPO-030's ruleset requires, all from GitHub Actions (integration 15368).
 # REPO-035's test checks that every install job of fresh.yml is among them.
 readonly REQUIRED_CHECKS=(check templates 'install (archlinux:latest)' 'install (fedora:latest)'
-  'install (ubuntu:26.04)')
+  'install (macos-latest)' 'install (ubuntu:26.04)')
 readonly ACTIONS_INTEGRATION=15368
 
 # fail <message>: prints the message and fails.
@@ -1090,11 +1090,13 @@ install_repo() {
 
 # login_shell <os> <shell> [dry]: runs the install script's set_login_shell as if on <os>
 # (Linux or Darwin) for a user tester whose login shell is <shell>, with id, getent, dscl and
-# sudo stubbed: sudo only logs its arguments to ${BATS_TEST_TMPDIR}/sudo.log. With dry, sets
-# DOTFILES_DRY_RUN=1.
+# sudo stubbed: sudo only logs its arguments to ${BATS_TEST_TMPDIR}/sudo.log. The script reads
+# ${BATS_TEST_TMPDIR}/shells in place of /etc/shells, so the host's own does not count; the
+# caller writes it. With dry, sets DOTFILES_DRY_RUN=1.
 login_shell() {
   local -r script="${BATS_TEST_TMPDIR:?}/install.sh" stubs="${BATS_TEST_TMPDIR:?}/stubs"
-  sed '$d' .config/dotfiles/install >"${script}"
+  sed -e '$d' -e "s|/etc/shells|${BATS_TEST_TMPDIR}/shells|g" .config/dotfiles/install \
+    >"${script}"
   mkdir -p "${stubs}"
   # shellcheck disable=SC2016 # $1 is the stub's own argument
   printf '#!/bin/sh\n[ "$1" = -un ] && echo tester || echo 1000\n' >"${stubs}/id"
@@ -1110,7 +1112,8 @@ login_shell() {
 
 # bats test_tags=REPO-034
 @test "REPO-034: install makes bash the login shell, Homebrew's on macOS, and keeps a bash" {
-  local -r log="${BATS_TEST_TMPDIR:?}/sudo.log"
+  local -r log="${BATS_TEST_TMPDIR:?}/sudo.log" shells="${BATS_TEST_TMPDIR:?}/shells"
+  printf '%s\n' /bin/bash /bin/zsh >"${shells}"
   # Linux: sh becomes /bin/bash; any bash stays.
   run -0 login_shell Linux /bin/sh
   run -0 cat "${log}"
@@ -1118,15 +1121,19 @@ login_shell() {
   run -0 login_shell Linux /usr/bin/bash
   [[ -z "${output}" ]] || fail "set_login_shell said: ${output}"
   [[ ! -s "${log}" ]]
-  # macOS: zsh and Apple's bash 3.2 become Homebrew's bash, added to /etc/shells first (this
-  # Linux host's /etc/shells lacks it); Homebrew's bash stays.
+  # macOS: zsh and Apple's bash 3.2 become Homebrew's bash, added to /etc/shells first when it
+  # lacks it; Homebrew's bash stays.
   run -0 login_shell Darwin /bin/bash
   run -0 cat "${log}"
-  # shellcheck disable=SC2016 # the literal command line sudo was given
-  [[ "${lines[0]}" == 'sh -c printf "%s\n" "$1" >>/etc/shells sh /opt/homebrew/bin/bash' ]] \
+  [[ "${lines[0]}" == "sh -c printf \"%s\\n\" \"\$1\" >>${shells} sh /opt/homebrew/bin/bash" ]] \
     || fail "sudo ran: ${output}"
   [[ "${lines[1]}" == 'chsh -s /opt/homebrew/bin/bash tester' && "${#lines[@]}" == 2 ]] \
     || fail "sudo ran: ${output}"
+  # With Homebrew's bash in /etc/shells, as after a first install, only chsh runs.
+  echo /opt/homebrew/bin/bash >>"${shells}"
+  run -0 login_shell Darwin /bin/zsh
+  run -0 cat "${log}"
+  [[ "${output}" == 'chsh -s /opt/homebrew/bin/bash tester' ]] || fail "sudo ran: ${output}"
   run -0 login_shell Darwin /opt/homebrew/bin/bash
   [[ -z "${output}" ]] || fail "set_login_shell said: ${output}"
   [[ ! -s "${log}" ]]
@@ -1155,15 +1162,30 @@ login_shell() {
 }
 
 # bats test_tags=REPO-035
-@test "REPO-035: one install job per container image of the matrix, with no action" {
+@test "REPO-035: one install job per system of the matrix, Linux in its container, macOS as the runner user, with no action" {
   # shellcheck disable=SC2016 # ${{ }} is GitHub's syntax, not the shell's
-  local -r image='${{ matrix.system }}'
-  run -0 yq '.jobs.install.container.image' "${FRESH_YML}"
+  local -r image='${{ matrix.image }}' runner='${{ matrix.runner }}'
+  run -0 yq '.jobs.install.container' "${FRESH_YML}"
   [[ "${output}" == "${image}" ]]
+  run -0 yq '.jobs.install."runs-on"' "${FRESH_YML}"
+  [[ "${output}" == "${runner}" ]]
+  # Linux: a container of the system's image on Linux, as a new user. macOS: macos-latest itself,
+  # as the runner user, in Homebrew's bash (D-086).
+  run -0 yq '[.jobs.install.strategy.matrix.include[]
+    | select(((.image == .system and (.runner | test("^ubuntu-")) and .user == "tester"
+        and .home == "/home/tester" and .bash == "bash")
+      or (.system == "macos-latest" and .runner == .system and (has("image") | not)
+        and .user == "runner" and .home == "/Users/runner" and .bash == "/opt/homebrew/bin/bash"))
+      | not)
+    | .system] | join(" ")' "${FRESH_YML}"
+  [[ -z "${output}" ]] || fail "matrix entries out of shape: ${output}"
+  run -0 yq '[.jobs.install.strategy.matrix.include[].system | select(. == "macos-latest")] | length' \
+    "${FRESH_YML}"
+  [[ "${output}" == 1 ]]
   run -0 yq '[.jobs[].steps[] | select(has("uses"))] | length' "${FRESH_YML}"
   [[ "${output}" == 0 ]]
   run -0 yq '[.jobs.install.steps[].id | select(.)] | join(" ")' "${FRESH_YML}"
-  [[ "${output}" == 'refuse-sudo install head pull check rust typescript' ]]
+  [[ "${output}" == 'setup refuse-sudo install head pull check rust typescript' ]]
 }
 
 # bats test_tags=REPO-035
@@ -1181,7 +1203,7 @@ login_shell() {
   run_step() {
     rm -f "${summary}"
     run -"$2" env HOME="${home}" PATH="${bin}:${PATH}" RUNNER_TEMP="${BATS_TEST_TMPDIR:?}" \
-      GITHUB_STEP_SUMMARY="${summary}" TEST_USER=tester SYSTEM=test DOTFILES_REF="$1" \
+      GITHUB_STEP_SUMMARY="${summary}" TEST_USER=tester LOGIN_BASH=bash SYSTEM=test DOTFILES_REF="$1" \
       bash --noprofile --norc -eo pipefail -c "${script}"
   }
   stand_in_check "${home}" 0 'ok 1 REPO-001: plain' 'check: all clear'
@@ -1201,7 +1223,7 @@ login_shell() {
 @test "REPO-035: every install job is a status check REPO-030 requires" {
   local s c lines found
   local -a systems
-  lines="$(yq '.jobs.install.strategy.matrix.system[]' "${FRESH_YML}")"
+  lines="$(yq '.jobs.install.strategy.matrix.include[].system' "${FRESH_YML}")"
   [[ -n "${lines}" ]]
   mapfile -t systems <<<"${lines}"
   for s in "${systems[@]}"; do

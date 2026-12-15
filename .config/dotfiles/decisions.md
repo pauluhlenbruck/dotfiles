@@ -1487,7 +1487,7 @@ Homebrew and many tools, so the job can miss a package that `BREW_PACKAGES` lack
 must avoid the GNU-only options of `sed`, `date`, `stat`, `readlink`, `find`, `touch`, `env`
 and `mktemp`, and the GNU-only tools `timeout`, `setsid` and `sha256sum`; the macOS `check`
 job catches them. It doubles the runner time of `check`.
-Affects: MISE-007, REPO-029, REPO-034, REPO-039
+Affects: MISE-007, REPO-029, REPO-030, REPO-034, REPO-035, REPO-039
 
 ## D-087 · 2026-12-15 · On macOS the shell runs Homebrew's bash, ahead of the system's
 `~/.bash_profile` puts `~/.local/bin`, then Homebrew's `bin` and `sbin` first on `PATH` itself,
