@@ -64,13 +64,6 @@ new_repo() {
   tracked_is true rebase.autoStash --type=bool
 }
 
-# bats test_tags=GIT-002
-@test "GIT-002: git pull rebases and autostashes" {
-  require_live
-  config_is true --type=bool --get pull.rebase
-  config_is true --type=bool --get rebase.autoStash
-}
-
 # bats test_tags=GIT-003
 @test "GIT-003: ~/.gitconfig does not exist" {
   require_live

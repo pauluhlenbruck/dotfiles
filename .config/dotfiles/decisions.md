@@ -1154,9 +1154,9 @@ so a list is joined and compared in the shell, and its `|` binds tighter than `a
 `and` after a pipe needs parentheses. Options inside a `run:` script are still found by
 substring.
 Affects: AGENT-005, AGENT-007, AGENT-008, AGENT-009, AGENT-010, AGENT-011, AGENT-012,
-AGENT-013, REPO-019, REPO-029, REPO-033, REPO-034, REPO-035, REPO-036, REPO-041, MISE-001,
-MISE-010, MISE-015, MISE-016, TMPL-006, TMPL-014, TMPL-015, TMPL-016, TMPL-017, TMPL-018,
-TMPL-019, TMPL-020, TMPL-022
+AGENT-013, REPO-003, REPO-019, REPO-029, REPO-033, REPO-034, REPO-035, REPO-036, REPO-041,
+MISE-001, MISE-010, MISE-015, MISE-016, TMPL-006, TMPL-014, TMPL-015, TMPL-016, TMPL-017,
+TMPL-018, TMPL-019, TMPL-020, TMPL-022
 
 ## D-072 · 2026-12-14 · The checks are bats tests, run by `check`
 The checks are bats tests, one file per spec file, `.config/dotfiles/tests/<spec>.bats`;
