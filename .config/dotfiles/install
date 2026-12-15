@@ -38,10 +38,11 @@ readonly MISE_INSTALLER_SHA256='ea8c7ff9b4c75d23d8818d4ef53486f701d3a1b7cc11b071
 #   diffutils (dnf)                 diff, for check's tests (Debian and Arch Linux always ship it,
 #                                   Fedora's container image does not)
 #   bash (brew)                     the login shell (REPO-034): macOS ships only bash 3.2 (D-086)
-#   bash-completion@2 (brew)        programmable completion for bash
-readonly APT_PACKAGES='git curl ca-certificates build-essential libssl-dev pkg-config'
-readonly PACMAN_PACKAGES='git curl base-devel openssl'
-readonly DNF_PACKAGES='git-core curl ca-certificates gcc gcc-c++ make openssl-devel pkgconf-pkg-config diffutils ncurses'
+#   bash-completion /               programmable completion for bash, which ~/.bashrc loads
+#     bash-completion@2 (brew)      (SHELL-011); containers and Arch Linux's base lack it
+readonly APT_PACKAGES='git curl ca-certificates build-essential libssl-dev pkg-config bash-completion'
+readonly PACMAN_PACKAGES='git curl base-devel openssl bash-completion'
+readonly DNF_PACKAGES='git-core curl ca-certificates gcc gcc-c++ make openssl-devel pkgconf-pkg-config diffutils ncurses bash-completion'
 readonly BREW_PACKAGES='bash bash-completion@2 openssl@3 pkgconf'
 # Homebrew's prefix on Apple silicon, the only one REPO-039 supports; the user installs it (D-086).
 readonly BREW_PREFIX='/opt/homebrew'
