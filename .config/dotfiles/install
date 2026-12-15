@@ -23,15 +23,19 @@ readonly MISE_PINNED_VERSION='2026.12.5' # pin: bootstrap only; mise updates its
 readonly MISE_INSTALLER_SHA256='ea8c7ff9b4c75d23d8818d4ef53486f701d3a1b7cc11b0713c12bc1361602d55'
 # MISE-001: the only system packages, one <MANAGER>_PACKAGES per supported package manager.
 # Packages are installed only from these variables, through ${missing}.
-# Why each is needed (apt / pacman):
-#   git, curl                       fetch the dotfiles repo and mise
-#   ca-certificates (apt)           lets curl and git verify HTTPS (pacman pulls it in with curl)
-#   build-essential / base-devel    C toolchain and make, for tree-sitter parsers and
-#                                   Neovim's telescope-fzf-native
-#   libssl-dev / openssl            OpenSSL headers, for Rust crates that link OpenSSL (openssl-sys)
-#   pkg-config (apt)                finds those headers (base-devel includes it)
+# Why each is needed (apt / pacman / dnf):
+#   git (git-core on dnf), curl     fetch the dotfiles repo and mise
+#   ca-certificates (apt, dnf)      lets curl and git verify HTTPS (pacman pulls it in with curl)
+#   build-essential / base-devel /  C toolchain and make, for tree-sitter parsers and
+#     gcc gcc-c++ make              Neovim's telescope-fzf-native
+#   libssl-dev / openssl /          OpenSSL headers, for Rust crates that link OpenSSL (openssl-sys)
+#     openssl-devel
+#   pkg-config / pkgconf-pkg-config finds those headers (base-devel includes it)
+#   diffutils (dnf)                 diff, for check's tests (Debian and Arch Linux always ship it,
+#                                   Fedora's container image does not)
 readonly APT_PACKAGES='git curl ca-certificates build-essential libssl-dev pkg-config'
 readonly PACMAN_PACKAGES='git curl base-devel openssl'
+readonly DNF_PACKAGES='git-core curl ca-certificates gcc gcc-c++ make openssl-devel pkgconf-pkg-config diffutils'
 
 die() {
   printf 'install: %s\n' "${1}" >&2
@@ -68,12 +72,20 @@ as_root() {
   fi
 }
 
-# Prints the package manager for this system (apt or pacman), from /etc/os-release.
+# Prints the package manager for this system (apt, pacman or dnf), from /etc/os-release, as
+# REPO-039 matches the supported systems.
 package_manager() {
   [ -r /etc/os-release ] \
     || die "/etc/os-release is missing; run this script on a supported system: ${SUPPORTED_URL}"
   # shellcheck disable=SC1091 # a system file, not part of the dotfiles
   ids=$(. /etc/os-release && printf '%s %s' "${ID:-}" "${ID_LIKE:-}")
+  # Red Hat Enterprise Linux, its rebuilds and Amazon Linux name fedora in ID_LIKE too (D-079).
+  for id in ${ids}; do
+    case "${id}" in
+      rhel | amzn) die "unsupported system (${ids}); run this script on a supported system: ${SUPPORTED_URL}" ;;
+      *) ;;
+    esac
+  done
   for id in ${ids}; do
     case "${id}" in
       debian | ubuntu)
@@ -82,6 +94,14 @@ package_manager() {
         ;;
       arch)
         echo pacman
+        return
+        ;;
+      fedora)
+        # An image-based (ostree) host, where dnf cannot install; a container on it can.
+        if [ -e /run/ostree-booted ] && [ ! -e /run/.containerenv ]; then
+          die "this system is image-based (ostree), where dnf cannot install packages; run this script in a toolbox container (toolbox create, then toolbox enter), which shares your home directory"
+        fi
+        echo dnf
         return
         ;;
       *) ;;
@@ -105,6 +125,17 @@ install_packages() {
     # shellcheck disable=SC2086 # word splitting is the point: one argument per package
     as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y ${missing} </dev/null \
       || die "apt-get install failed; fix the error above, then re-run"
+  elif [ "${pm}" = dnf ]; then
+    # --whatprovides: curl-minimal, which Fedora's images ship, provides curl.
+    for p in ${DNF_PACKAGES}; do
+      rpm -q --whatprovides "${p}" >/dev/null 2>&1 || missing="${missing} ${p}"
+    done
+    [ -n "${missing}" ] || return 0
+    say "installing with dnf:${missing}"
+    # No weak dependencies: only what DNF_PACKAGES lists and what it requires (MISE-001).
+    # shellcheck disable=SC2086 # word splitting is the point: one argument per package
+    as_root dnf install -y --setopt=install_weak_deps=False ${missing} </dev/null \
+      || die "dnf install failed; fix the error above, then re-run"
   else
     for p in ${PACMAN_PACKAGES}; do
       pacman -T "${p}" >/dev/null 2>&1 || missing="${missing} ${p}"
