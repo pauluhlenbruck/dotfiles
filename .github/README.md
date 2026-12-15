@@ -26,9 +26,10 @@ and its rebuilds.
 
 ## Install
 
-This is a personal setup. To use it yourself, fork it and install from your fork: the
-command below follows the owner's `main`. [Installation](../.config/dotfiles/doc/dot_02.txt)
-says how, and what the install changes on a machine.
+This is a personal setup and takes no pull requests from other repositories. To use it
+yourself, fork it and install from your fork: the command below follows the owner's `main`.
+[Installation](../.config/dotfiles/doc/dot_02.txt) says how, and what the install changes on
+a machine.
 
 You need one of those systems, `curl`, and a user that may use `sudo`. On a new or existing
 machine, as your own user:
