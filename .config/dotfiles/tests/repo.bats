@@ -699,15 +699,39 @@ signal_check() {
   [[ "${output}" == 'main main' ]]
 }
 
-# bats test_tags=REPO-029
-@test "REPO-029: mise installs from the lock file at the config's min_version" {
-  local want
+# mise_from_config <job>: fails, saying why, unless the job's step core, run on the checkout's
+# config.toml, gives its min_version and its core tools (MISE-017), and the job's step mise
+# installs those tools from the lock file with that mise.
+mise_from_config() {
+  local out="${BATS_TEST_TMPDIR:?}/core.out" script want tools
+  # shellcheck disable=SC2016 # ${{ }} is GitHub's syntax, not the shell's
+  local version='${{ steps.core.outputs.version }}' \
+    args='--locked ${{ steps.core.outputs.tools }}'
+  script="$(JOB="$1" yq -e '.jobs[strenv(JOB)].steps[] | select(.id == "core") | .run' \
+    "${CHECK_YML}")" || return 1
+  : >"${out}"
+  GITHUB_OUTPUT="${out}" MISE_GLOBAL_CONFIG_FILE=.config/mise/config.toml bash -c "${script}" \
+    || return 1
   want="$(yq -p toml -oy '.min_version' .config/mise/config.toml)"
-  [[ -n "${want}" && "${want}" != null ]]
-  run -0 yq '.jobs.check.steps[] | select(.id == "mise") | .with.version' "${CHECK_YML}"
-  [[ "${output}" == "${want}" ]]
-  yq -e '.jobs.check.steps[] | select(.id == "mise") | .with.install_args
-    | test("^--locked ")' "${CHECK_YML}" >/dev/null
+  [[ -n "${want}" && "${want}" != null ]] || return 1
+  tools="$(core_tools)" || return 1
+  [[ -n "${tools}" ]] || return 1
+  tools="${tools//$'\n'/ }"
+  printf 'version=%s\ntools=%s\n' "${want}" "${tools}" | diff - "${out}" || {
+    echo "$1: the step core does not give config.toml's min_version and core tools"
+    return 1
+  }
+  JOB="$1" version="${version}" args="${args}" yq -e '.jobs[strenv(JOB)].steps[]
+    | select(.id == "mise") | (.with.version == strenv(version)
+      and .with.install_args == strenv(args))' "${CHECK_YML}" >/dev/null || {
+    echo "$1: the step mise does not install '${args}' with mise '${version}'"
+    return 1
+  }
+}
+
+# bats test_tags=REPO-029
+@test "REPO-029: mise installs the core tools from the lock file at the config's min_version" {
+  mise_from_config check
 }
 
 # bats test_tags=REPO-029
@@ -1228,17 +1252,11 @@ install_repo() {
 }
 
 # bats test_tags=REPO-045
-@test "REPO-045: the job templates installs from the lock file and only when a change counts" {
-  local want
+@test "REPO-045: the job templates installs the core tools as check does, only when a change counts" {
   # shellcheck disable=SC2016 # ${{ }} is GitHub's syntax, not the shell's
   local changed='${{ steps.changes.outputs.changed == '"'true'"' }}' \
     unchanged='${{ steps.changes.outputs.changed == '"'false'"' }}'
-  want="$(yq -p toml -oy '.min_version' .config/mise/config.toml)"
-  [[ -n "${want}" && "${want}" != null ]]
-  run -0 yq '.jobs.templates.steps[] | select(.id == "mise") | .with.version' "${CHECK_YML}"
-  [[ "${output}" == "${want}" ]]
-  yq -e '.jobs.templates.steps[] | select(.id == "mise") | .with.install_args
-    | test("^--locked ")' "${CHECK_YML}" >/dev/null
+  mise_from_config templates
   # Past the checkout and the changes step, a step runs only when a change counts, or, without
   # an action, only when none does.
   changed="${changed}" unchanged="${unchanged}" yq -e '[.jobs.templates.steps[]

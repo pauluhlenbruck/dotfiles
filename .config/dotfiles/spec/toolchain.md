@@ -18,13 +18,10 @@ Prefix: `MISE`
   servers, CLI utilities, check tools, multiplexers, coding agents) is declared in
   `config.toml` or, untracked, in `config.local.toml`. None is installed with apt, `npm -g`,
   `pip`, `cargo install` or `uv tool install`.
-- **MISE-017** `config.toml` declares the core tools, which the dotfiles' checks, Neovim, the
-  coding agents, the multiplexers and the Python, TypeScript and Rust templates need: `node`,
-  `pnpm`, `uv`, `cargo-nextest`, `cargo-deny`, `jq`, `yq`, `shellcheck`, `shfmt`, `bats`,
-  `gitleaks`, `jactionlint`, `gh`, `neovim`, `tree-sitter`, `ripgrep`, `fzf`, `stylua`,
-  `lua-language-server`, `npm:bash-language-server`, `npm:yaml-language-server`,
-  `npm:vscode-langservers-extracted`, `marksman`, `taplo`, `claude`, `herdr` and `tmux`.
-  (→ D-077)
+- **MISE-017** The tools in `config.toml`'s `[tools]` above the line `# Extras` are the core
+  tools: what the dotfiles' checks, Neovim, the coding agents, the multiplexers and the Python,
+  TypeScript and Rust templates need. `config.toml` is the only list of them; no rule, test or
+  workflow names them again. (→ D-077)
 - **MISE-018** Every other tool is an extra: in `config.toml` below the line `# Extras` when it
   is tracked, otherwise in `config.local.toml`. An extra needs no rule, decision or manual
   entry, and no tracked file needs it to work. MISE-005's version rule does not apply to it.

@@ -139,13 +139,13 @@ Prefix: `REPO`
   (→ D-026, D-065)
 - **REPO-029** `.github/workflows/check.yml` runs the checkout's `.config/dotfiles/check` on
   GitHub Actions for every pull request to `main` and every push to `main`. mise installs the
-  tools the bats tests need, bats included, from the checkout's `mise.lock` (`--locked`), with
-  mise itself at the `min_version` of `.config/mise/config.toml`. The job runs `check`, then
-  `check --network --slow editor` (NVIM-007), and fails unless both exit 0; its summary names
-  every failed test and every test skipped as `live`. A step of the `check` job runs
-  jactionlint's online rules on `check.yml`, `fresh.yml` (REPO-035) and the workflow templates
-  with the job's token,
-  `--online=strict` and `--strict-exit`, so a finding or a skipped lookup fails the job.
+  core tools (MISE-017), and no other, from the checkout's `mise.lock` (`--locked`), with mise
+  itself at the `min_version` of `.config/mise/config.toml`; the job reads both from that file.
+  The job runs `check`, then `check --network --slow editor` (NVIM-007), and fails unless both
+  exit 0; its summary names every failed test and every test skipped as `live`. A step of the
+  `check` job runs jactionlint's online rules on `check.yml`, `fresh.yml` (REPO-035) and the
+  workflow templates with the job's token, `--online=strict` and `--strict-exit`, so a finding
+  or a skipped lookup fails the job.
   Actions are pinned by commit SHA, and the workflow passes jactionlint with the `pedantic`
   profile, findings of every level failing. (→ D-030, D-035, D-036, D-037, D-039, D-040,
   D-041)
@@ -292,10 +292,8 @@ Prefix: `REPO`
   under `.config/dev-templates/` or `.config/mise/`, or `.config/dotfiles/check`,
   `.config/dotfiles/tests/templates.bats`, `.config/dotfiles/tests/helpers.bash` or
   `check.yml`, it runs the checkout's `.config/dotfiles/check --network --slow templates`
-  (D-074) and fails unless `check` exits 0. mise installs the tools those tests need
-  from the checkout's `mise.lock` (`--locked`), with mise itself at the `min_version` of
-  `.config/mise/config.toml`. When nothing of these changed, it passes without installing a
-  tool. (→ D-075)
+  (D-074) and fails unless `check` exits 0. mise installs the core tools as in the job `check`.
+  When nothing of these changed, it passes without installing a tool. (→ D-030, D-075)
 - **REPO-046** A `dotfiles` issue whose change might not work the same on every supported
   system (REPO-039) has the label `ci`: CI must check it before it reaches `main`, so it takes
   the pull request route (REPO-022). An issue that changes a path REPO-022 keeps direct never

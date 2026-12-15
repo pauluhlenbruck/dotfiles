@@ -38,14 +38,35 @@ jobs:
           persist-credentials: false
           # REPO-005's check scans every commit with gitleaks (D-059): a full clone.
           fetch-depth: 0
-      # Only the tools the bats tests call, and bats; add one here when a new test needs it.
+      # The core tools, those above `# Extras` in config.toml (MISE-017), and mise at its
+      # min_version: config.toml is their only list (REPO-029, D-030). The same step is in the
+      # job templates.
+      - id: core
+        name: Read the core tools and min_version from config.toml
+        run: |
+          awk '
+            /^\[/ { table = $0; next }
+            table == "" && /^min_version *=/ { v = $0; sub(/^[^"]*"/, "", v); sub(/".*/, "", v) }
+            table == "[tools]" && $0 == "# Extras" { extras = 1 }
+            table == "[tools]" && !extras && /^"?[A-Za-z0-9:_.-]+"? *=/ {
+              key = $1; sub(/=.*/, "", key); gsub(/"/, "", key); tools = tools " " key
+            }
+            END {
+              if (v == "" || tools == "" || !extras) {
+                print FILENAME ": no min_version, no core tools or no # Extras" > "/dev/stderr"
+                exit 1
+              }
+              print "version=" v
+              print "tools=" substr(tools, 2)
+            }
+          ' "${MISE_GLOBAL_CONFIG_FILE}" >>"${GITHUB_OUTPUT}"
       # The editor tests install the nvim plugins and parsers themselves (D-035): network, make
       # and gcc.
       - id: mise
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
-          install_args: --locked bats fzf gitleaks herdr jactionlint jq neovim shellcheck shfmt stylua tmux tree-sitter yq
+          version: ${{ steps.core.outputs.version }}
+          install_args: --locked ${{ steps.core.outputs.tools }}
       - id: run
         name: Run .config/dotfiles/check, then its editor tests
         run: |
@@ -142,14 +163,34 @@ jobs:
         run: |
           echo 'No change to the templates, their tools or their tests: the template tests did not run.' \
             >>"${GITHUB_STEP_SUMMARY}"
-      # The tools the template tests and the projects' scripts/check call, and bats. The Rust
+      # The core tools and mise's min_version, as in the job check (REPO-045). The Rust
       # toolchain comes through mise from each project's rust-toolchain.toml.
+      - id: core
+        name: Read the core tools and min_version from config.toml
+        if: ${{ steps.changes.outputs.changed == 'true' }}
+        run: |
+          awk '
+            /^\[/ { table = $0; next }
+            table == "" && /^min_version *=/ { v = $0; sub(/^[^"]*"/, "", v); sub(/".*/, "", v) }
+            table == "[tools]" && $0 == "# Extras" { extras = 1 }
+            table == "[tools]" && !extras && /^"?[A-Za-z0-9:_.-]+"? *=/ {
+              key = $1; sub(/=.*/, "", key); gsub(/"/, "", key); tools = tools " " key
+            }
+            END {
+              if (v == "" || tools == "" || !extras) {
+                print FILENAME ": no min_version, no core tools or no # Extras" > "/dev/stderr"
+                exit 1
+              }
+              print "version=" v
+              print "tools=" substr(tools, 2)
+            }
+          ' "${MISE_GLOBAL_CONFIG_FILE}" >>"${GITHUB_OUTPUT}"
       - id: mise
         if: ${{ steps.changes.outputs.changed == 'true' }}
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
-          install_args: --locked bats cargo-deny cargo-nextest jactionlint jq node pnpm shellcheck shfmt uv yq
+          version: ${{ steps.core.outputs.version }}
+          install_args: --locked ${{ steps.core.outputs.tools }}
       # The runner's preinstalled rustup is older than mise's: through it, mise installs the
       # rust-toolchain.toml channel without its components (clippy, rustfmt). Without it, mise
       # installs rustup and the toolchain as on a new machine (MISE-010).

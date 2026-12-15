@@ -36,69 +36,21 @@ fresh_run() {
   config_is true .settings.self_update.auto
 }
 
-# The core tools MISE-017 names.
-readonly -a CORE_TOOLS=(node pnpm uv cargo-nextest cargo-deny jq yq shellcheck shfmt bats
-  gitleaks jactionlint gh neovim tree-sitter ripgrep fzf stylua lua-language-server
-  npm:bash-language-server npm:yaml-language-server npm:vscode-langservers-extracted marksman
-  taplo claude herdr tmux)
-
-# tool_sections: prints each tool of config.toml's [tools] table with a tab and "core" or
-# "extras": extras once a line is exactly "# Extras".
-tool_sections() {
-  awk '
-    /^\[/ { in_tools = ($0 == "[tools]"); next }
-    !in_tools { next }
-    $0 == "# Extras" { extras = 1; next }
-    /^"?[A-Za-z0-9:_.-]+"? *=/ {
-      key = $1; sub(/=.*/, "", key); gsub(/"/, "", key)
-      print key "\t" (extras ? "extras" : "core")
-    }
-  ' "${CONFIG}"
-}
-
-# is_core <tool>: succeeds if MISE-017 names <tool>.
-is_core() {
-  local t
-  for t in "${CORE_TOOLS[@]}"; do
-    [[ "${t}" == "$1" ]] && return 0
-  done
-  return 1
-}
-
-# bats test_tags=MISE-017
-@test "MISE-017: config.toml declares every core tool" {
-  local tool bad=0
-  run -0 toml "${CONFIG}" '.tools | keys | .[]'
-  for tool in "${CORE_TOOLS[@]}"; do
-    [[ $'\n'"${output}"$'\n' == *$'\n'"${tool}"$'\n'* ]] || {
-      echo "${CONFIG}: core tool ${tool} is missing"
-      bad=1
-    }
-  done
-  ((! bad))
-}
-
-# bats test_tags=MISE-018
-@test "MISE-018: core tools sit above # Extras, every other tool below it" {
-  local tool section bad=0 n=0
-  run -0 tool_sections
-  [[ -n "${output}" ]]
-  while IFS=$'\t' read -r tool section; do
-    n=$((n + 1))
-    if is_core "${tool}" && [[ "${section}" == extras ]]; then
-      echo "${CONFIG}: core tool ${tool} is below # Extras"
-      bad=1
-    elif ! is_core "${tool}" && [[ "${section}" == core ]]; then
-      echo "${CONFIG}: ${tool} is no core tool (MISE-017) but sits above # Extras"
-      bad=1
-    fi
-  done <<<"${output}"
+# bats test_tags=MISE-017,MISE-018
+@test "MISE-017: [tools] splits at # Extras into core tools above and extras below" {
+  local n
+  run -0 core_tools
+  [[ -n "${output}" ]] || {
+    echo "${CONFIG}: no core tool above # Extras"
+    return 1
+  }
+  run -0 mise_tool_sections
+  n="${#lines[@]}"
   run -0 toml "${CONFIG}" '.tools | length'
   [[ "${output}" == "${n}" ]] || {
     echo "${CONFIG}: [tools] has ${output} tools, the line scan found ${n}"
-    bad=1
+    return 1
   }
-  ((! bad))
 }
 
 # split_dotted_groups: prints, for each table of config.toml, every dotted prefix whose keys
@@ -144,13 +96,14 @@ split_dotted_groups() {
 
 # bats test_tags=MISE-005
 @test "MISE-005: every core tool is latest, node lts, unless its line gives a pin reason" {
-  local tool bad=0
+  local tool core bad=0
+  core="$(core_tools)" || return 1
   run -0 toml "${CONFIG}" '.tools | to_entries | .[]
     | select(.value != (if .key == "node" then "lts" else "latest" end))
     | select(.value | line_comment | test("^pin: \S") | not)
     | .key'
   for tool in "${lines[@]}"; do
-    is_core "${tool}" || continue
+    [[ $'\n'"${core}"$'\n' == *$'\n'"${tool}"$'\n'* ]] || continue
     echo "${CONFIG}: core tool ${tool} is neither latest nor pinned with a reason"
     bad=1
   done

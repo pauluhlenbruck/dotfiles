@@ -407,17 +407,22 @@ Affects: TMPL-016, TMPL-017
 
 ## D-030 · 2026-12-12 · CI runs check on every pull request; live-only tests skip but are named
 A GitHub Actions workflow runs the checkout's own `check` on every pull request to `main` and
-every push to `main`. It installs only the tools the bats tests call, from the checkout's
-`mise.lock` with `--locked`, and runs the mise that `min_version` names. The job passes only
-when `check` exits 0; the live tests skip in a clone (D-021), and the job summary lists them.
+every push to `main`. It installs the core tools (MISE-017), and no extra, from the checkout's
+`mise.lock` with `--locked`, and runs the mise that `min_version` names; a first step reads the
+tool list and the version from `config.toml`. The job passes only when `check` exits 0; the
+live tests skip in a clone (D-021), and the job summary lists them.
 Why: `check` already runs in any clone (D-021), so CI needs only the tools. Installing from the
 checkout's lock tests a pull request with the versions it would deploy, and pinning mise to
-`min_version` keeps the one mise version the config already names. A clone can't answer the
-live tests; naming them in the summary keeps them from reading as passed.
-Rejected: installing every tool in `config.toml` (claude, herdr and the language servers are
-slow and unused by `check`).
-Costs: a tool a new test needs must also be added to the workflow's install list.
-Affects: REPO-029
+`min_version` keeps the one mise version the config already names. Reading both from
+`config.toml` keeps them in one place: adding a core tool or raising `min_version` changes no
+workflow. Installing only the core shows that nothing tracked needs an extra (MISE-018). A clone
+can't answer the live tests; naming them in the summary keeps them from reading as passed.
+Rejected: the tools the bats tests call, named in the workflow (a second list kept by hand,
+which a new test had to extend); every tool in `config.toml` (installs the extras too, so a
+tracked file that needs one would pass).
+Costs: the jobs install claude, herdr and the language servers, which `check` does not use, and
+take longer for it.
+Affects: REPO-029, REPO-045
 
 ## D-031 · 2026-12-12 · A ruleset blocks merging a stale or red pull request; admins bypass it
 A ruleset on `main` requires the `check` job to pass on a branch up to date with `main`, and
@@ -1267,25 +1272,26 @@ Costs: bats run without `check` still leaks after SIGHUP and SIGTERM.
 Affects: REPO-010, REPO-043
 
 ## D-077 · 2026-12-14 · Only the core tools are specified; extras need no reason
-MISE-017 lists the core tools: what the dotfiles' checks, Neovim, the coding agents, the
-multiplexers and the Python, TypeScript and Rust templates need. Every other user-level tool is
-an extra, there because the user likes it or is trying it out. An extra wanted on every machine
-is tracked in `config.toml` below `# Extras`; one for a single machine goes in the untracked
-`config.local.toml`, which mise reads on top of `config.toml` and locks in its own
-`mise.local.lock`, also untracked (REPO-016's `*.local.*`).
+The tools above `# Extras` in `config.toml` are the core tools (MISE-017): what the dotfiles'
+checks, Neovim, the coding agents, the multiplexers and the Python, TypeScript and Rust
+templates need. Every other user-level tool is an extra, there because the user likes it or is
+trying it out. An extra wanted on every machine is tracked in `config.toml` below `# Extras`;
+one for a single machine goes in the untracked `config.local.toml`, which mise reads on top of
+`config.toml` and locks in its own `mise.local.lock`, also untracked (REPO-016's `*.local.*`).
 Why: the spec and the manual describe what the dotfiles need, not taste. If every tool had to
 be justified, trying one out would cost a spec change, and reviews would remove tools only
 because nothing tracked uses them.
-Rejected: a reason or a tracked use for every tool (the cost above); `conf.d/*.toml` for
-untracked extras (the allowlist would need an ignore rule for it; `config.local.toml` is
-ignored already).
+Rejected: a reason or a tracked use for every tool (the cost above); the core's names in
+MISE-017 and its test (two more lists kept by hand); `conf.d/*.toml` for untracked extras (the
+allowlist would need an ignore rule for it; `config.local.toml` is ignored already).
 `mise use -g` adds an extra the usual way: it appends the tool to the end of `[tools]`, which
 is below `# Extras`, and rewrites the rest of the file only where it is not yet in mise's
 order. mise writes keys with the same dotted prefix together, so `config.toml` keeps them
 together (MISE-019); then the rewrite changes nothing else.
 An extra may have any version: `mise use -g <tool>@3` writes `"3"`, and an extra's version is
 the user's choice, not the dotfiles'. MISE-005 and its pin reasons hold for the core only.
-Costs: the core list is kept by hand in MISE-017 and its test. An extra may break or go away
+Costs: `config.toml` is the only list of the core (MISE-017), so a core tool removed by
+mistake is reported only by the tests and CI steps that call it. An extra may break or go away
 unnoticed, which is why nothing tracked may need one. The order MISE-019 checks is what mise
 2026.12 does; the round-trip test (tagged `network`) catches a mise that orders otherwise.
 Affects: MISE-004, MISE-005, MISE-017, MISE-018, MISE-019
