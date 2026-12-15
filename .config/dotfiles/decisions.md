@@ -1088,17 +1088,16 @@ Affects: REPO-009
 ## D-067 · 2026-12-14 · Git defaults for the rebase workflow
 The git config adds well-known defaults: rerere, `zdiff3` conflict markers and
 `rebase.updateRefs` for conflicts; `push.autoSetupRemote` and `fetch.prune` for remotes;
-`init.defaultBranch=main`. Taste settings without a rule: `diff.algorithm=histogram`,
+`init.defaultBranch=main`. Taste settings: `diff.algorithm=histogram`,
 `commit.verbose`, `branch.sort=-committerdate`, `help.autocorrect=prompt`.
 Why: every pull request branch is rebased onto `main` before it merges (REPO-025), often more
 than once; rerere replays a resolution already made, and the base in the markers shows what
 each side changed. Merged branches are deleted on GitHub, so fetches prune them. All of these
 work with git 2.39 (Debian 12), the oldest the install script gets.
-Rejected: `rerere.autoUpdate` (a replayed resolution would be staged unseen); a rule per
-setting (the taste settings are not contracts).
+Rejected: `rerere.autoUpdate` (a replayed resolution would be staged unseen).
 Costs: a wrong resolution is replayed until `git rerere forget <path>` drops it;
 `rebase.updateRefs` moves every branch that points into the rebased range.
-Affects: GIT-005, GIT-006, GIT-007
+Affects: none; the settings have no rule (→ D-084)
 ## D-068 · 2026-12-14 · Small changes go to a standing Housekeeping issue
 A change that touches no spec rule or decision, adds no tracked file and leaves the install
 script and the GitHub workflows alone is a housekeeping change. It is committed straight to
@@ -1380,7 +1379,7 @@ Claude Code's global settings deny the Bash commands that break a prohibition an
 under (AGENT-017), and a `pre-push` hook refuses a push to `main` from a worktree (REPO-047).
 The prohibitions stay in the instructions: the deny rules match command text and catch a slip,
 not `sh -c` or a full path to git.
-Why: Claude Code runs in mode `auto` (AGENT-014) and the owner's role bypasses the ruleset
+Why: Claude Code runs in mode `auto` (`permissions.defaultMode` in its settings) and the owner's role bypasses the ruleset
 (REPO-030), so nothing else stops a slip; deny rules hold in every mode, `auto` included.
 They are settings, not hooks, so AGENT-004 holds. A push to `main` is wrong only from a
 worktree, which a command pattern cannot see; the hook sees it, and holds for every agent.
@@ -1406,3 +1405,21 @@ declined it).
 Costs: the skills still name Claude Code's own tools, so other agents cannot yet use them as
 they stand.
 Affects: AGENT-001, AGENT-018
+
+## D-084 · 2026-12-15 · Config values speak for themselves; no new rules until something breaks
+A config value gets no rule of its own: the config file is its only home, and a reason sits in
+a comment beside it. A value gets a rule only when another file, tool or workflow relies on it,
+such as the keys tmux and herdr share (MUX-006, MUX-007). No new rule is added until something
+breaks that the spec did not cover; that rule then states the contract that broke. Existing
+rules may still change or go.
+Why: a rule that restates one value, with a test that reads the value back, makes one change
+touch the config, the rule and the test, and turns a housekeeping edit (REPO-040) into an issue
+with a worktree and a pull request, while proving nothing the config does not show. The spec,
+decisions and tests had grown to several times the size of the config they describe.
+Rejected: keeping such rules for their tests (a test that reads a value back only catches a
+deliberate change); keeping AGENT-014 for the permission mode D-082 relies on (D-082 names the
+setting itself); new rules whenever a behavior is wanted (the spec grows faster than anything
+breaks).
+Costs: a value changed by mistake is caught only in review. A contract nobody wrote down yet
+gets its rule only after it breaks once.
+Affects: REPO-040

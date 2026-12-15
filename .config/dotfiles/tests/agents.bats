@@ -124,15 +124,6 @@ setting_is() {
   done
 }
 
-# bats test_tags=AGENT-014
-@test "AGENT-014: settings.json sets mode, memory, remote control, model and theme" {
-  setting_is '"auto"' .permissions.defaultMode
-  setting_is false .autoMemoryEnabled
-  setting_is false .remoteControlAtStartup
-  setting_is '"opus"' .model
-  setting_is '"dark"' .theme
-}
-
 # bats test_tags=AGENT-017
 @test "AGENT-017: settings.json denies the commands that break an agent prohibition" {
   local rule bad=0

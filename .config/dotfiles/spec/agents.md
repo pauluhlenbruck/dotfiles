@@ -80,9 +80,6 @@ Prefix: `AGENT`
   pull request. After the user merges it, `$HOME` pulls `main` (`--ff-only`), `check` runs
   there, and then `worktree finish` cleans up. `dotfiles-change` and `dotfiles-worktree` hold
   these steps. (→ D-027)
-- **AGENT-014** `~/.config/claude/settings.json` sets, for every project, the permission mode
-  `auto`, auto memory off, remote control at startup off, the model `opus` and the theme
-  `dark`.
 - **AGENT-015** `~/.config/agents/AGENTS.md` tells an agent to delete only paths its own
   session created, each by its exact path, and never to delete with a glob over a location
   other sessions share, such as `/tmp`, `~/wt` or the bare repo's `worktrees/`.
