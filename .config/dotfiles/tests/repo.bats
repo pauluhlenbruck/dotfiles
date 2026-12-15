@@ -830,6 +830,63 @@ signal_check() {
   shfmt -i 2 -ci -bn -d "${f}"
 }
 
+# install_repo <home> [<ref>]: runs the install script's set_up_repo with HOME=<home> on the
+# clone of $origin, without the network and without the user's git config. The script's last
+# line, the call of main, is left out, so sourcing it only defines its functions.
+install_repo() {
+  local -r script="${BATS_TEST_TMPDIR:?}/install.sh"
+  local last
+  last="$(tail -n 1 .config/dotfiles/install)"
+  [[ "${last}" == 'main "$@"' ]] || fail 'the last line of install is not main "$@"'
+  sed '$d' .config/dotfiles/install >"${script}"
+  HOME="$1" DOTFILES_REPO="${origin:?}" DOTFILES_REF="${2:-main}" GIT_CONFIG_GLOBAL=/dev/null \
+    GIT_CONFIG_NOSYSTEM=1 sh -c '. "$1" && set_up_repo' install "${script}"
+}
+
+# bats test_tags=REPO-034
+@test "REPO-034: install gives a branch its upstream, also on a re-run, and a tag none" {
+  local -r origin="${BATS_TEST_TMPDIR:?}/origin" home="${BATS_TEST_TMPDIR:?}/home"
+  local before
+  local -a git_home=(git --git-dir="${home}/.dotfiles" --work-tree="${home}")
+  # The bare repo's config and refs: what a re-run may change.
+  repo_state() {
+    cat "${home}/.dotfiles/config" && "${git_home[@]}" for-each-ref
+  }
+  git init -q -b main "${origin}"
+  printf 'a\n' >"${origin}/a"
+  commit_in "${origin}" first
+  git -C "${origin}" tag v1
+  mkdir "${home}"
+  # A fresh install: the branch tracks origin/main, fetched, and pulls.
+  run -0 install_repo "${home}"
+  run -0 "${git_home[@]}" rev-parse --abbrev-ref '@{upstream}'
+  [[ "${output}" == origin/main ]]
+  run -0 env -C "${home}" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+    "${git_home[@]}" -c core.hooksPath=/dev/null pull --ff-only
+  # A second run changes nothing.
+  before="$(repo_state)"
+  run -0 install_repo "${home}"
+  run -0 repo_state
+  [[ "${output}" == "${before}" ]]
+  # A machine set up before: checked out, no upstream, no remote-tracking branch.
+  "${git_home[@]}" config --unset branch.main.remote
+  "${git_home[@]}" config --unset branch.main.merge
+  "${git_home[@]}" update-ref -d refs/remotes/origin/main
+  run -0 install_repo "${home}"
+  run -0 "${git_home[@]}" rev-parse --abbrev-ref '@{upstream}'
+  [[ "${output}" == origin/main ]]
+  # An upstream the user set stays.
+  "${git_home[@]}" config branch.main.merge refs/heads/other
+  run -0 install_repo "${home}"
+  run -0 "${git_home[@]}" config branch.main.merge
+  [[ "${output}" == refs/heads/other ]]
+  # A tag gets no upstream.
+  rm -rf "${home}"
+  mkdir "${home}"
+  run -0 install_repo "${home}" v1
+  run -1 git config --file "${home}/.dotfiles/config" --get-regexp '^branch\.'
+}
+
 # bats test_tags=REPO-035
 @test "REPO-035: fresh.yml passes jactionlint's pedantic profile and check.yml lints it online" {
   jactionlint --no-online --profile pedantic --strict-exit "${FRESH_YML}"
@@ -858,7 +915,7 @@ signal_check() {
   run -0 yq '[.jobs[].steps[] | select(has("uses"))] | length' "${FRESH_YML}"
   [[ "${output}" == 0 ]]
   run -0 yq '[.jobs.install.steps[].id | select(.)] | join(" ")' "${FRESH_YML}"
-  [[ "${output}" == 'refuse-sudo install head check rust typescript' ]]
+  [[ "${output}" == 'refuse-sudo install head pull check rust typescript' ]]
   run -0 yq '.jobs.install.steps[] | select(.id == "install") | .env.MISE_GITHUB_TOKEN' \
     "${FRESH_YML}"
   [[ "${output}" == "${token}" ]]

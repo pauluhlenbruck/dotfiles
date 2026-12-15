@@ -181,6 +181,24 @@ back_up_blocking_files() {
   [ -z "${moved}" ] || say "moved into ${backup}:${moved}"
 }
 
+# A bare clone records no upstream and no remote-tracking branch, so `pull` would stop with
+# "no tracking information". When ${ref} is a branch, it gets origin/${ref} as its upstream,
+# fetched; a tag or commit gets none (REPO-034). An upstream already set is the user's and
+# stays; on a machine set up earlier, this gives the branch the upstream it lacks. A second
+# run finds both and changes nothing.
+set_upstream() {
+  git --git-dir="${git_dir}" rev-parse --quiet --verify "refs/heads/${ref}" >/dev/null || return 0
+  if ! git --git-dir="${git_dir}" config --get "branch.${ref}.remote" >/dev/null; then
+    git --git-dir="${git_dir}" config "branch.${ref}.remote" origin
+    git --git-dir="${git_dir}" config "branch.${ref}.merge" "refs/heads/${ref}"
+  fi
+  git --git-dir="${git_dir}" rev-parse --quiet --verify "refs/remotes/origin/${ref}" >/dev/null \
+    && return 0
+  say "fetching origin, so ${ref} has its upstream origin/${ref}"
+  git --git-dir="${git_dir}" fetch --quiet origin </dev/null \
+    || die "git fetch origin failed; check the network and ${repo}, then re-run"
+}
+
 set_up_repo() {
   repo="${DOTFILES_REPO:-${DEFAULT_REPO}}"
   ref="${DOTFILES_REF:-main}"
@@ -202,6 +220,7 @@ set_up_repo() {
   git --git-dir="${git_dir}" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
   # shellcheck disable=SC2088 # as above
   git --git-dir="${git_dir}" config core.hooksPath '~/.config/dotfiles/hooks'
+  set_upstream
 
   # An index means an earlier run checked out; from then on the tree is the user's.
   [ ! -e "${git_dir}/index" ] || return 0
