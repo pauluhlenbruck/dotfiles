@@ -1,6 +1,7 @@
 ---
 name: dotfiles-drift
 description: Compare the dotfiles spec (~/.config/dotfiles/spec/) with the tracked files and report drift as one table. Use when asked to check the dotfiles for drift, audit them against the spec, or before committing a larger dotfiles change. Reports only; never edits.
+disable-model-invocation: true
 allowed-tools: Bash(~/.config/dotfiles/check:*) Bash(gh:*) mcp__claude_ai_Linear__list_issues mcp__claude_ai_Linear__list_issue_labels mcp__claude_ai_Linear__list_comments mcp__claude_ai_Linear__get_issue
 ---
 

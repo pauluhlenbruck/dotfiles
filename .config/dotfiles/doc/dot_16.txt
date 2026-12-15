@@ -10,9 +10,11 @@ two symlinks, one in `~/.config/claude/skills/` for Claude Code and one in
 open `dotfiles-*` names only. `~/.config/AGENTS.md` is what agents read when
 they change the dotfiles.
 
-Run `/dotfiles-trim` in Claude Code to shorten what agents read: it reports
-what repeats or says nothing an agent acts on, and edits only the rows you
-approve (|AGENT-019|). No agent starts it for you.
+Three skills are reviews that only you start, by typing their name in
+Claude Code (|AGENT-019|, |AGENT-020|): `/dotfiles-drift` compares the files
+with the spec, `/dotfiles-docs` consolidates the README and this help, and
+`/dotfiles-trim` shortens what agents read. Each reports first; the last two
+then edit only the rows you approve.
 
 Next: |dot_17.txt|  Contents: |dotfiles|
 

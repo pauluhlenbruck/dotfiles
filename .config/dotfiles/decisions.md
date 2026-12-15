@@ -1508,4 +1508,4 @@ Rejected: `metadata` (the Agent Skills field for extras: Claude Code does not ac
 slash command outside the skills (a second place and format for the same kind of file).
 Costs: the field is Claude Code's own. The Agent Skills specification does not say whether an
 unknown field is valid, so another agent may ignore it and offer the skill to its model.
-Affects: AGENT-019
+Affects: AGENT-019, AGENT-020

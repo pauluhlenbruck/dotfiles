@@ -225,3 +225,15 @@ skill_links_are() {
     "${SKILLS_DIR}/dotfiles-trim/SKILL.md"
   [[ "${output}" == true ]]
 }
+
+# bats test_tags=AGENT-020
+@test "AGENT-020: only the user starts dotfiles-drift and dotfiles-docs" {
+  local skill
+  for skill in dotfiles-drift dotfiles-docs; do
+    run -0 yq --front-matter=extract '.disable-model-invocation' "${SKILLS_DIR}/${skill}/SKILL.md"
+    [[ "${output}" == true ]] || {
+      echo "${skill}: disable-model-invocation is ${output}, not true"
+      return 1
+    }
+  done
+}

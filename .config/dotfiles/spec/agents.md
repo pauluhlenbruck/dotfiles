@@ -115,3 +115,5 @@ Prefix: `AGENT`
   only the rows the user approves, through `dotfiles-issue` and `dotfiles-change`, and never the
   README or the help (AGENT-016). Only the user starts it: its front matter sets
   `disable-model-invocation` to true. (→ D-089)
+- **AGENT-020** Only the user starts the `dotfiles-drift` and `dotfiles-docs` skills: the front
+  matter of each sets `disable-model-invocation` to true. (→ D-089)
