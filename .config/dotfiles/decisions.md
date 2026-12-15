@@ -1348,3 +1348,19 @@ Costs: when `~/.config` itself is a link, the whole link moves, and every other 
 config leaves with it until it is copied back from the backup. A name that git quotes (a
 quote, backslash or control character) stops the run before anything moves.
 Affects: REPO-034
+
+## D-082 · 2026-12-15 · Agent prohibitions have a mechanical tripwire
+Claude Code's global settings deny the Bash commands that break a prohibition an agent works
+under (AGENT-017), and a `pre-push` hook refuses a push to `main` from a worktree (REPO-047).
+The prohibitions stay in the instructions: the deny rules match command text and catch a slip,
+not `sh -c` or a full path to git.
+Why: Claude Code runs in mode `auto` (AGENT-014) and the owner's role bypasses the ruleset
+(REPO-030), so nothing else stops a slip; deny rules hold in every mode, `auto` included.
+They are settings, not hooks, so AGENT-004 holds. A push to `main` is wrong only from a
+worktree, which a command pattern cannot see; the hook sees it, and holds for every agent.
+Rejected: a global PreToolUse hook (AGENT-004); denying `git push … main` (it also stops the
+push from `$HOME` the owner asks for); denying `worktree finish --force` (the owner runs it
+when wanted).
+Costs: a harmless command that only mentions a denied text, such as a `grep` for it, is
+denied too.
+Affects: AGENT-017, REPO-047

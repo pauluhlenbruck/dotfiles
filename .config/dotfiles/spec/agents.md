@@ -91,3 +91,9 @@ Prefix: `AGENT`
   rows the user approves and only the README and the help, through `dotfiles-issue` and
   `dotfiles-change`. A disagreement between the spec and the code it reports as drift and
   never fixes. `~/.config/AGENTS.md` points to it. (→ D-078)
+- **AGENT-017** `~/.config/claude/settings.json` denies (`permissions.deny`) the Bash commands
+  that break an agent prohibition: any with ` --no-verify` (REPO-020, REPO-037); `add -A`,
+  `add --all`, `add .`, `commit -a` and `commit --all` (`~/.config/AGENTS.md`); and
+  `gh pr merge` (AGENT-013). The rules match command text, so they catch a slip, not a
+  workaround such as `sh -c` or a full path to git; the prohibitions stay in the instructions.
+  (→ D-082)

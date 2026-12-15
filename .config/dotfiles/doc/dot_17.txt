@@ -8,8 +8,9 @@ A fork without Linear keeps working, but the `commit-msg` hook rejects every
 commit without a `DEV-N` line. Either commit with `--no-verify`, or delete
 `hooks/commit-msg` together with the spec rules that require it (REPO-020,
 REPO-021, REPO-027) and the issue steps in `.config/AGENTS.md` and the
-skills. Keep the other hooks: `pre-commit` keeps secrets out of commits, and
-the rest run `mise install` after a pull.
+skills. Keep the other hooks: `pre-commit` keeps secrets out of commits,
+`pre-push` keeps a worktree from pushing to `main`, and the rest run
+`mise install` after a pull.
 
 Some rules name the owner's repository `pauluhlenbruck/dotfiles`: the install
 script's default clone URL, and REPO-030, whose check reads that

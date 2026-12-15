@@ -1,0 +1,17 @@
+#!/bin/sh
+# Dotfiles hook: refuse a push to main from a linked worktree; a worktree's branch reaches main
+# only through a pull request (AGENT-013, REPO-023, REPO-047, D-082). A push from the main
+# working tree, such as $HOME, passes. The user may skip this with --no-verify; agents never.
+set -eu
+
+git_dir="$(git rev-parse --path-format=absolute --git-dir)"
+common_dir="$(git rev-parse --path-format=absolute --git-common-dir)"
+[ "${git_dir}" = "${common_dir}" ] && exit 0
+
+# stdin: <local ref> <local oid> <remote ref> <remote oid>, one line per ref.
+while read -r _ _ remote_ref _; do
+  if [ "${remote_ref}" = refs/heads/main ]; then
+    printf 'dotfiles hook: no push to main from a worktree; push the branch and open a pull request (AGENT-013)\n' >&2
+    exit 1
+  fi
+done

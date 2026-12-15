@@ -291,3 +291,6 @@ Prefix: `REPO`
   system (REPO-039) has the label `ci`, outside the group `lane`: CI must check it before it
   reaches `main`. Only a `worktree` issue has it. A `ci` issue is never worked live; it reaches
   `main` only through a pull request (REPO-023). (→ D-020)
+- **REPO-047** The `pre-push` hook in `~/.config/dotfiles/hooks/` refuses a push to `main` from
+  a linked worktree of the repo and says to open a pull request instead (AGENT-013, REPO-023);
+  a push from the main working tree, such as `$HOME`, passes. (→ D-082)

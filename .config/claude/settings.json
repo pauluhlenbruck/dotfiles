@@ -1,6 +1,16 @@
 {
   "permissions": {
-    "defaultMode": "auto"
+    "defaultMode": "auto",
+    "deny": [
+      "Bash(* --no-verify*)",
+      "Bash(* add -A*)",
+      "Bash(* add --all*)",
+      "Bash(* add .)",
+      "Bash(* add . *)",
+      "Bash(* commit -a*)",
+      "Bash(* commit --all*)",
+      "Bash(gh *pr merge*)"
+    ]
   },
   "autoMemoryEnabled": false,
   "theme": "dark",

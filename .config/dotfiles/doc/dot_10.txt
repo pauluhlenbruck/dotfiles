@@ -13,7 +13,8 @@ issues (|AGENT-010|), and an agent that finishes one leaves an outcome comment
 on it (|AGENT-011|).
 
 `dotfiles commit --no-verify` skips the hooks for a quick manual fix; agents
-never use it (|REPO-037|). `check` still scans the whole history for secrets.
+never use it (|REPO-037|), and Claude Code's settings deny it to them
+(|AGENT-017|). `check` still scans the whole history for secrets.
 
 In Claude Code, the `dotfiles-issue` skill finds or proposes the issue for a
 change, `dotfiles-change` walks through a change up to the commit, and

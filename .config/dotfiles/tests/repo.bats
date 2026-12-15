@@ -1280,3 +1280,18 @@ install_repo() {
   done
   fail "templates is not among REPO-030's required checks"
 }
+
+# bats test_tags=REPO-047
+@test "REPO-047: the pre-push hook refuses main from a linked worktree, and only that" {
+  local -r hook="${PWD}/.config/dotfiles/hooks/pre-push" repo="${BATS_TEST_TMPDIR:?}/repo"
+  local -r wt="${BATS_TEST_TMPDIR:?}/wt" z=0000000000000000000000000000000000000000
+  git init -q -b main "${repo}"
+  git -C "${repo}" -c user.name=t -c user.email=t@t commit -q --allow-empty -m x
+  git -C "${repo}" worktree add -q -b dev-1 "${wt}"
+  cd "${wt}"
+  run -1 "${hook}" origin url <<<"refs/heads/dev-1 ${z} refs/heads/main ${z}"
+  [[ "${output}" == *'pull request'* ]]
+  run -0 "${hook}" origin url <<<"refs/heads/dev-1 ${z} refs/heads/dev-1 ${z}"
+  cd "${repo}"
+  run -0 "${hook}" origin url <<<"refs/heads/main ${z} refs/heads/main ${z}"
+}
