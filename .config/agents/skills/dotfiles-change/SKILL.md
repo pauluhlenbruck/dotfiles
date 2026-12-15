@@ -1,7 +1,7 @@
 ---
 name: dotfiles-change
 description: "Steps for changing the dotfiles in ~/.config (the bare repo at ~/.dotfiles): Linear issue first, then spec, run the check, the slow checks that apply, stage by explicit path, commit naming rule IDs, outcome comment on the issue. Use before editing, staging or committing any tracked dotfile, after a mise upgrade, or when asked to commit dotfiles changes."
-allowed-tools: Bash(~/.config/dotfiles/check *), mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments
+allowed-tools: Bash(~/.config/dotfiles/check:*) mcp__claude_ai_Linear__get_issue mcp__claude_ai_Linear__list_comments
 ---
 
 # Changing the dotfiles
