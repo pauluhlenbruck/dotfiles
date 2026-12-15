@@ -51,10 +51,28 @@ tmux_test() {
 
 # clipboard_nvim <command>: runs <command> in a clean Neovim with only the checkout's
 # remote_clipboard module set up, inside the test's tmux server, without SSH, Wayland or herdr.
+# $CLIPBOARD_CMD, if set, runs before the setup.
 clipboard_nvim() {
-  TMUX="${BATS_TEST_TMPDIR:?}/tmux,1,0" WAYLAND_DISPLAY='' SSH_TTY='' SSH_CONNECTION='' \
-    HERDR_PANE_ID='' timeout "${START_TIMEOUT}" nvim --clean --headless \
-    --cmd 'set rtp^=.config/nvim' -c 'lua require("remote_clipboard").setup()' -c "$1" +qa 2>&1
+  TMUX="${BATS_TEST_TMPDIR:?}/tmux,1,0" WAYLAND_DISPLAY='' SSH_TTY="${SSH_TTY:-}" \
+    SSH_CONNECTION='' HERDR_PANE_ID='' timeout "${START_TIMEOUT}" nvim --clean --headless \
+    --cmd 'set rtp^=.config/nvim' --cmd "${CLIPBOARD_CMD:-}" \
+    -c 'lua require("remote_clipboard").setup()' -c "$1" +qa 2>&1
+}
+
+# fake_macos: makes clipboard_nvim see macOS, with pbcopy and pbpaste on PATH that keep the
+# clipboard in the file $MACOS_CLIPBOARD.
+fake_macos() {
+  local bin="${BATS_TEST_TMPDIR:?}/bin"
+  export MACOS_CLIPBOARD="${BATS_TEST_TMPDIR:?}/macos-clipboard"
+  mkdir -p "${bin}"
+  : >"${MACOS_CLIPBOARD}"
+  # shellcheck disable=SC2016 # expanded by the fake commands, not here
+  printf '#!/bin/sh\ncat >"$MACOS_CLIPBOARD"\n' >"${bin}/pbcopy"
+  # shellcheck disable=SC2016 # expanded by the fake commands, not here
+  printf '#!/bin/sh\ncat "$MACOS_CLIPBOARD"\n' >"${bin}/pbpaste"
+  chmod +x "${bin}/pbcopy" "${bin}/pbpaste"
+  export PATH="${bin}:${PATH}"
+  export CLIPBOARD_CMD='lua local has = vim.fn.has; vim.fn.has = function(f) return f == "mac" and 1 or has(f) end'
 }
 
 # paste_is <want>: fails, saying what it got, unless the + register reads <want>.
@@ -63,6 +81,16 @@ paste_is() {
   got="$(clipboard_nvim 'lua io.write(vim.fn.getreg("+"))')" || return 1
   if [[ "${got}" != "$1" ]]; then
     echo "+ register: got '${got}', want '$1'"
+    return 1
+  fi
+}
+
+# clipboard_is <want>: fails, saying what it got, unless fake_macos's clipboard holds <want>.
+clipboard_is() {
+  local got
+  got="$(cat "${MACOS_CLIPBOARD:?}")" || return 1
+  if [[ "${got}" != "$1" ]]; then
+    echo "macOS clipboard: got '${got}', want '$1'"
     return 1
   fi
 }
@@ -122,6 +150,36 @@ paste_is() {
   run -0 tmux_test show-buffer
   [[ "${output}" == one ]]
   paste_is ''
+  tmux_test set-buffer two
+  paste_is two
+}
+
+# bats test_tags=NVIM-005,NVIM-010
+@test "NVIM-005: on macOS in tmux, + and * copy to and read the macOS clipboard" {
+  fake_macos
+  tmux_test new-session -d
+  tmux_test set-buffer tmux
+  run -0 clipboard_nvim 'call setreg("+", "one")'
+  clipboard_is one
+  run -0 tmux_test show-buffer
+  [[ "${output}" == one ]]
+  run -0 clipboard_nvim 'call setreg("*", "two")'
+  clipboard_is two
+  printf three >"${MACOS_CLIPBOARD}"
+  tmux_test set-buffer tmux
+  paste_is three
+  run -0 clipboard_nvim 'lua io.write(vim.fn.getreg("*"))'
+  [[ "${output}" == three ]]
+}
+
+# bats test_tags=NVIM-005,NVIM-010
+@test "NVIM-010: on macOS over SSH in tmux, + leaves the macOS clipboard and reads tmux's buffer" {
+  fake_macos
+  export SSH_TTY=/dev/pts/0
+  printf mac >"${MACOS_CLIPBOARD}"
+  tmux_test new-session -d
+  run -0 clipboard_nvim 'call setreg("+", "one")'
+  clipboard_is mac
   tmux_test set-buffer two
   paste_is two
 }

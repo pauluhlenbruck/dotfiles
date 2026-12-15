@@ -15,8 +15,8 @@ Prefix: `NVIM`
   attach. Outside a uv project, ruff and ty run via `uvx`. (→ D-004, D-033)
 - **NVIM-004** Editor-only language servers from mise (bashls, yamlls, jsonls, marksman, taplo,
   lua_ls) never format; bashls runs neither shellcheck nor shfmt.
-- **NVIM-005** Copies reach the local Wayland clipboard and attached terminals (OSC 52). The
-  clipboard is never read with OSC 52.
+- **NVIM-005** Copies reach the local clipboard (Wayland, or macOS's outside SSH) and attached
+  terminals (OSC 52). The clipboard is never read with OSC 52.
 - **NVIM-006** Lua follows `stylua.toml`.
 - **NVIM-007** A headless start that installs the plugins from the lockfile leaves the
   lockfile unchanged, and a headless start prints nothing once the plugins are installed. In
@@ -31,11 +31,12 @@ Prefix: `NVIM`
   `column_width`). A formatter config that sets no limit gives one warning line and no colour
   column; other filetypes have none. (→ D-034)
 - **NVIM-010** Inside tmux, over SSH or in herdr, pasting the `+` register reads tmux's current
-  buffer when Neovim runs in tmux and either over SSH or without a Wayland clipboard; otherwise
-  `+` reads the Wayland clipboard and `*` its primary selection. When no clipboard is readable or
-  the read fails, a paste returns this Neovim's last copy to that register. In tmux, copying an
-  empty `+` register keeps tmux's buffers, and `+` reads empty until tmux has a new buffer.
-  `vim.g.remote_clipboard_osc52 = false` turns off reading and writing tmux's buffer.
+  buffer when Neovim runs in tmux and either over SSH or without a local clipboard; otherwise
+  `+` reads the Wayland clipboard and `*` its primary selection, or on macOS both read the macOS
+  clipboard. When no clipboard is readable or the read fails, a paste returns this Neovim's last
+  copy to that register. In tmux, copying an empty `+` register keeps tmux's buffers, and `+`
+  reads empty until tmux has a new buffer. `vim.g.remote_clipboard_osc52 = false` turns off
+  reading and writing tmux's buffer.
 - **NVIM-011** Plugins are updated only by `:packupdate` without `!`, its confirmation buffer
   reviewed and confirmed with `:write`, in `.config/dotfiles/try nvim` in the worktree of a `DEV`
   issue that does nothing else. A commit whose lockfile change touches only `rev` fields changes

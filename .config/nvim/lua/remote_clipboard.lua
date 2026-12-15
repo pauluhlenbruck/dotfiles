@@ -1,10 +1,13 @@
--- Copies reach the local Wayland clipboard and attached terminals. Reads use
--- Wayland or tmux's buffer, falling back to this Neovim's last copy. Never query
--- the terminal with OSC 52: support for writes does not imply permission to read,
--- and an unanswered query blocks ordinary paste for ten seconds. To insert new
--- text from the host when no readable clipboard exists, use terminal paste.
+-- Copies reach the local clipboard (Wayland, or macOS's outside SSH) and attached
+-- terminals. Reads use the local clipboard or tmux's buffer, falling back to this
+-- Neovim's last copy. Never query the terminal with OSC 52: support for writes
+-- does not imply permission to read, and an unanswered query blocks ordinary
+-- paste for ten seconds. To insert new text from the host when no readable
+-- clipboard exists, use terminal paste.
 local M = {}
 
+-- Without /proc (macOS) readfile fails and the lookup finds no ancestor; herdr is
+-- then detected by HERDR_PANE_ID alone.
 local function proc_lines(pid, file)
   local ok, lines = pcall(vim.fn.readfile, "/proc/" .. pid .. "/" .. file)
   return ok and lines or {}
@@ -52,6 +55,14 @@ function M.setup()
   local has_wayland = vim.env.WAYLAND_DISPLAY ~= nil
     and vim.fn.executable("wl-copy") == 1
     and vim.fn.executable("wl-paste") == 1
+  -- Over SSH, pbcopy would reach the remote Mac's clipboard, not the user's.
+  local has_macos = not has_wayland
+    and not in_ssh
+    and vim.fn.has("mac") == 1
+    and vim.fn.executable("pbcopy") == 1
+    and vim.fn.executable("pbpaste") == 1
+  -- macOS has no primary selection: + and * share its one clipboard.
+  local has_local = has_wayland or has_macos
 
   local has_tmux = in_tmux and vim.fn.executable("tmux") == 1
   local last_copy = {}
@@ -73,6 +84,8 @@ function M.setup()
           cmd[#cmd + 1] = "--primary"
         end
         vim.fn.system(cmd, lines)
+      elseif has_macos then
+        vim.fn.system({ "pbcopy" }, lines)
       end
 
       if vim.g.remote_clipboard_osc52 ~= false then
@@ -106,7 +119,7 @@ function M.setup()
       local cmd
       -- tmux's buffer is shared between Neovim instances on the server. Over
       -- SSH, prefer it to the remote machine's unrelated graphical clipboard.
-      if has_tmux and register == "+" and (in_ssh or not has_wayland) and vim.g.remote_clipboard_osc52 ~= false then
+      if has_tmux and register == "+" and (in_ssh or not has_local) and vim.g.remote_clipboard_osc52 ~= false then
         local buffers =
           vim.fn.systemlist({ "tmux", "display-message", "-p", "#{buffer_name}\n#{@nvim-cleared-buffer}" })
         if vim.v.shell_error ~= 0 then
@@ -123,6 +136,8 @@ function M.setup()
         if register == "*" then
           cmd[#cmd + 1] = "--primary"
         end
+      elseif has_macos then
+        cmd = { "pbpaste" }
       end
 
       if cmd then
