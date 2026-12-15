@@ -12,8 +12,8 @@ readonly FRESH_YML=.github/workflows/fresh.yml
 readonly GITHUB_REPO=repos/pauluhlenbruck/dotfiles
 # The status checks REPO-030's ruleset requires, all from GitHub Actions (integration 15368).
 # REPO-035's test checks that every install job of fresh.yml is among them.
-readonly REQUIRED_CHECKS=(check templates 'install (archlinux:latest)' 'install (fedora:latest)'
-  'install (macos-latest)' 'install (ubuntu:26.04)')
+readonly REQUIRED_CHECKS=(check templates 'install (archlinux:latest)' 'install (debian:latest)'
+  'install (fedora:latest)' 'install (macos-latest)' 'install (ubuntu:latest)')
 readonly ACTIONS_INTEGRATION=15368
 
 # fail <message>: prints the message and fails.
