@@ -8,6 +8,13 @@
 
 load helpers
 
+# The PATH of a clean shell: the system's folders, and on a Mac Homebrew's first, so `bash` is
+# Homebrew's and not macOS's bash 3.2, which the bash dotfiles do not support (D-087).
+CLEAN_PATH=/usr/bin:/bin
+if [[ -d /opt/homebrew/bin ]]; then
+  CLEAN_PATH="/opt/homebrew/bin:${CLEAN_PATH}"
+fi
+
 # fake_home: creates a home under $BATS_TEST_TMPDIR whose bash and readline dotfiles are links
 # to the checkout's, and prints its path.
 fake_home() {
@@ -22,12 +29,12 @@ fake_home() {
 }
 
 # clean <home> [NAME=value]... <command> [<arg>...]: runs the command with nothing in its
-# environment but HOME=<home>, PATH=/usr/bin:/bin and the assignments (which may replace PATH),
+# environment but HOME=<home>, PATH=$CLEAN_PATH and the assignments (which may replace PATH),
 # and with stdin from /dev/null.
 clean() {
   local home="$1"
   shift
-  env -i HOME="${home}" PATH=/usr/bin:/bin "$@" </dev/null
+  env -i HOME="${home}" PATH="${CLEAN_PATH:?}" "$@" </dev/null
 }
 
 # output_is <want>: fails, saying what it got, unless the last `run --separate-stderr` exited 0
@@ -82,19 +89,50 @@ tool_dir() {
   dirname "${bin}"
 }
 
+# path_after_login <home> <PATH>: prints, one per line, the PATH folders that ~/.bash_profile
+# leaves, before ~/.bashrc (whose mise adds its own) runs, for a login shell given <PATH>.
+path_after_login() {
+  local home="$1"
+  rm "${home}/.bashrc" || return 1
+  touch "${home}/.bashrc" || return 1
+  # shellcheck disable=SC2016 # the command is for the shell under test
+  clean "${home}" PATH="$2" "${CLEAN_PATH%%:*}/bash" -lc \
+    'IFS=: read -ra dirs <<<"${PATH}"; printf "%s\n" "${dirs[@]}"'
+}
+
 # bats test_tags=SHELL-001
-@test "SHELL-001: a login shell puts ~/.local/bin on PATH once" {
+@test "SHELL-001: a login shell puts ~/.local/bin first on PATH, once" {
   local home path n
   home="$(fake_home)"
-  for path in /usr/bin:/bin "${home}/.local/bin:/usr/bin:/bin"; do
-    run --separate-stderr clean "${home}" PATH="${path}" \
-      bash -lc 'IFS=: read -ra dirs <<<"${PATH}"; printf "%s\n" "${dirs[@]}"'
+  for path in "${CLEAN_PATH}" "${home}/.local/bin:${CLEAN_PATH}" \
+    "${CLEAN_PATH}:${home}/.local/bin" "${home}/.local/bin:${CLEAN_PATH}:${home}/.local/bin"; do
+    run --separate-stderr path_after_login "${home}" "${path}"
     ran_ok
     n="$(grep -cxF "${home}/.local/bin" <<<"${output}")" || true
-    if [[ "${n}" -ne 1 ]]; then
+    if [[ "${lines[0]}" != "${home}/.local/bin" || "${n}" -ne 1 ]]; then
       printf 'PATH %s became:\n%s\n' "${path}" "${output}"
       return 1
     fi
+  done
+}
+
+# bats test_tags=SHELL-001
+@test "SHELL-001: a login shell puts Homebrew right after ~/.local/bin, once each" {
+  local home path dir n
+  [[ -d /opt/homebrew/bin && -d /opt/homebrew/sbin ]] || skip "no Homebrew in /opt/homebrew"
+  home="$(fake_home)"
+  # The second is a tmux pane's login shell after macOS's path_helper (D-087).
+  for path in /usr/bin:/bin \
+    "/usr/bin:/bin:${home}/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/opt/homebrew/bin"; do
+    run --separate-stderr path_after_login "${home}" "${path}"
+    ran_ok
+    for dir in /opt/homebrew/bin /opt/homebrew/sbin; do
+      n="$(grep -cxF "${dir}" <<<"${output}")" || true
+      if [[ "${lines[1]}:${lines[2]}" != /opt/homebrew/bin:/opt/homebrew/sbin || "${n}" -ne 1 ]]; then
+        printf 'PATH %s became:\n%s\n' "${path}" "${output}"
+        return 1
+      fi
+    done
   done
 }
 
@@ -186,7 +224,7 @@ tool_dir() {
   local home
   home="$(fake_home)"
   # bash -i reads the commands from stdin and shows a prompt (on stderr) before each.
-  run --separate-stderr env -i HOME="${home}" PATH=/usr/bin:/bin bash -i <<'EOF'
+  run --separate-stderr env -i HOME="${home}" PATH="${CLEAN_PATH}" bash -i <<'EOF'
 echo one
  echo two
 echo one
@@ -230,10 +268,11 @@ EOF
   clean "${home}" INPUTRC=/etc/inputrc bash --norc -ic 'bind -p' >"${distro}" 2>/dev/null
   clean "${home}" bash -ic 'bind -p' >"${ours}" 2>/dev/null
   # Without the lines starting with #, which name the functions that are not bound.
-  sed -i '/^#/d' "${distro}" "${ours}"
-  LC_ALL=C sort -o "${distro}" "${distro}"
-  LC_ALL=C sort -o "${ours}" "${ours}"
-  run --separate-stderr env LC_ALL=C comm -23 "${distro}" "${ours}"
+  sed '/^#/d' "${distro}" >"${distro}.sorted"
+  sed '/^#/d' "${ours}" >"${ours}.sorted"
+  LC_ALL=C sort -o "${distro}.sorted" "${distro}.sorted"
+  LC_ALL=C sort -o "${ours}.sorted" "${ours}.sorted"
+  run --separate-stderr env LC_ALL=C comm -23 "${distro}.sorted" "${ours}.sorted"
   output_is '"\C-i": complete'
 }
 
@@ -279,6 +318,7 @@ EOF
 @test "SHELL-011: an interactive shell loads the system's bash-completion" {
   local home
   [[ -f /usr/share/bash-completion/bash_completion || -f /etc/bash_completion ]] \
+    || [[ -f /opt/homebrew/share/bash-completion/bash_completion ]] \
     || skip "no system bash-completion"
   home="$(fake_home)"
   run --separate-stderr clean "${home}" bash -ic 'echo "${BASH_COMPLETION_VERSINFO[0]-none}"'
@@ -307,7 +347,7 @@ EOF
   local home dir
   home="$(fake_home)"
   dir="$(tool_dir fzf)"
-  run --separate-stderr clean "${home}" PATH="/usr/bin:/bin:${dir}" bash -ic \
+  run --separate-stderr clean "${home}" PATH="${CLEAN_PATH}:${dir}" bash -ic \
     'bind -X; bind -s; declare -F _fzf_path_completion; bind -q menu-complete'
   ran_ok
   echo "${output}"

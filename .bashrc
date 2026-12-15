@@ -94,6 +94,10 @@ if ! shopt -oq posix && [[ -z "${BASH_COMPLETION_VERSINFO-}" ]]; then
   elif [[ -f /etc/bash_completion ]]; then
     # shellcheck source=/dev/null
     . /etc/bash_completion
+  elif [[ -f /opt/homebrew/share/bash-completion/bash_completion ]]; then
+    # macOS: Homebrew's bash-completion@2 (D-087).
+    # shellcheck source=/dev/null
+    . /opt/homebrew/share/bash-completion/bash_completion
   fi
 fi
 
