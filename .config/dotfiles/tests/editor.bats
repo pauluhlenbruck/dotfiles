@@ -30,9 +30,9 @@ checkout_nvim() {
   local seconds="$1"
   shift
   if [[ "${DOTFILES_ROOT:?}" == "${HOME}" ]]; then
-    timeout "${seconds}" nvim "$@"
+    with_timeout "${seconds}" nvim "$@"
   else
-    timeout "${seconds}" .config/dotfiles/try nvim "$@"
+    with_timeout "${seconds}" .config/dotfiles/try nvim "$@"
   fi
 }
 
@@ -54,7 +54,7 @@ tmux_test() {
 # $CLIPBOARD_CMD, if set, runs before the setup.
 clipboard_nvim() {
   TMUX="${BATS_TEST_TMPDIR:?}/tmux,1,0" WAYLAND_DISPLAY='' SSH_TTY="${SSH_TTY:-}" \
-    SSH_CONNECTION='' HERDR_PANE_ID='' timeout "${START_TIMEOUT}" nvim --clean --headless \
+    SSH_CONNECTION='' HERDR_PANE_ID='' with_timeout "${START_TIMEOUT}" nvim --clean --headless \
     --cmd 'set rtp^=.config/nvim' --cmd "${CLIPBOARD_CMD:-}" \
     -c 'lua require("remote_clipboard").setup()' -c "$1" +qa 2>&1
 }
@@ -214,7 +214,7 @@ clipboard_is() {
 # bats test_tags=NVIM-013,network,slow
 @test "NVIM-013: a start regenerates a tags older than the help files" {
   help_at dotfiles >/dev/null
-  touch -d 2000-01-01 "${TAGS}"
+  touch -t 200001010000 "${TAGS}"
   run -0 checkout_nvim "${INSTALL_TIMEOUT}" --headless +qa
   echo "${output}"
   [[ -z "${output}" ]]

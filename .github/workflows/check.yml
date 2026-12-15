@@ -26,10 +26,20 @@ defaults:
     shell: bash
 
 jobs:
+  # Linux and the oldest macOS supported (REPO-039), where the scripts and tests meet the BSD tools
+  # (D-086). The Linux job keeps the name `check`, a required status check (REPO-030).
   check:
-    name: check
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: check
+            runner: ubuntu-26.04
+          - name: check (macos-26)
+            runner: macos-26
+    timeout-minutes: 15
     env:
       MISE_GLOBAL_CONFIG_FILE: ${{ github.workspace }}/.config/mise/config.toml
     steps:
@@ -109,10 +119,11 @@ jobs:
       # actions-lock-drift (no Actions lock file, D-041), plus unused-ignore, so an
       # action-release-cooldown exception is reported once its release has aged; the cooldown is
       # in .github/jactionlint.yaml (REPO-033, D-048). The offline rules stay with check. The
-      # pedantic profile turns on unpinnable-action's pedantic checks.
+      # pedantic profile turns on unpinnable-action's pedantic checks. Only the Linux job runs it:
+      # the result does not depend on the runner.
       - id: jactionlint-online
         name: Run jactionlint's online rules
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.runner == 'ubuntu-26.04' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: >-

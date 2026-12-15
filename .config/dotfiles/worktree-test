@@ -8,6 +8,12 @@
 # Prints one FAIL line per assertion that does not hold; exits 0 when all hold, 1 otherwise,
 # 2 when a tool it needs is missing.
 # Usage: worktree-test
+# What follows needs bash 5; macOS's own /bin/bash is 3.2 (D-086).
+if ((BASH_VERSINFO[0] < 5)); then
+  printf '%s: needs bash 5 or newer, not %s: put Homebrew'"'"'s bash first on PATH\n' \
+    "${0##*/}" "${BASH_VERSION}" >&2
+  exit 2
+fi
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -241,12 +247,17 @@ tmp_of() {
   printf '%s\n' "${tmp_root}/${1#"${home}/wt/"}"
 }
 
+# Prints the permission bits of $1 in octal, with GNU stat (Linux) or BSD stat (macOS) (D-086).
+file_mode() {
+  stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1"
+}
+
 # True if the temp folder of the worktree $1 is a folder, not a link, with mode 700.
 private_tmp() {
   local dir mode
   dir="$(tmp_of "$1")"
   [[ -d "${dir}" && ! -L "${dir}" ]] || return 1
-  mode="$(stat -c %a "${dir}")"
+  mode="$(file_mode "${dir}")"
   [[ "${mode}" == 700 ]]
 }
 
@@ -315,8 +326,10 @@ main() {
   here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
   worktree="${here}/worktree"
   [[ -x "${worktree}" ]] || die "${worktree} is missing"
-  local git_bin
+  local git_bin bash_bin
   git_bin="$(type -P git)" || die 'git is missing'
+  # This bash, which `worktree` needs: /usr/bin and /bin hold macOS's bash 3.2 (D-086).
+  bash_bin="$(type -P bash)" || die 'bash is missing'
   command -v jq >/dev/null || die 'jq is missing'
   mise_bin="$(command -v mise)" || die 'mise is missing'
   # The binary, not a mise shim: shims would look for their config in the throwaway $HOME.
@@ -335,6 +348,7 @@ main() {
   ln -s "${mise_bin}" "${stub}/bin/mise"
   ln -s "${jq_bin}" "${stub}/bin/jq"
   ln -s "${git_bin}" "${stub}/bin/git"
+  ln -s "${bash_bin}" "${stub}/bin/bash"
 
   # origin with one commit on main, and ~/.dotfiles cloned from it.
   local origin="${tmp}/origin.git" seed="${tmp}/seed"
@@ -389,7 +403,7 @@ main() {
   expect 1 start DEV-3 u/dev-3-third
   assert 'start refused: ~/wt/dev-3 was created' test ! -e "${three}"
   assert 'start refused: herdr was asked to start a third agent' agents_started 2
-  mode="$(stat -c %a "${tmp}/elsewhere")"
+  mode="$(file_mode "${tmp}/elsewhere")"
   assert 'start refused: the link target changed mode' test "${mode}" = 755
   rm "${link}"
 

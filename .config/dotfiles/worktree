@@ -12,6 +12,12 @@
 #   --session  the herdr session to drive (default: the running one)
 #   --no-agent only the worktree, mise's ignore and the temp folder; no herdr, no Claude Code
 #   --force    finish without a merged pull request, dropping uncommitted changes
+# What follows needs bash 5; macOS's own /bin/bash is 3.2 (D-086).
+if ((BASH_VERSINFO[0] < 5)); then
+  printf '%s: needs bash 5 or newer, not %s: put Homebrew'"'"'s bash first on PATH\n' \
+    "${0##*/}" "${BASH_VERSION}" >&2
+  exit 2
+fi
 set -euo pipefail
 shopt -s inherit_errexit
 

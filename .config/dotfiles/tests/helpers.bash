@@ -86,3 +86,30 @@ core_tools() {
   sections="$(mise_tool_sections)" || return 1
   awk -F '\t' '$2 == "core" { print $1 }' <<<"${sections}"
 }
+
+# file_mode <path>: prints the permission bits of <path> in octal, such as 700, with GNU stat
+# (Linux) or BSD stat (macOS) (D-086).
+file_mode() {
+  stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1"
+}
+
+# with_timeout <seconds> <command> [<arg>...]: runs the command, with the caller's stdin, and
+# sends it SIGTERM after <seconds>. Exits as the command did. macOS has no `timeout` (D-086).
+with_timeout() {
+  local -r seconds="$1"
+  shift
+  local pid watcher rc=0
+  "$@" <&0 &
+  pid=$!
+  # The watcher's sleep holds none of bats' file descriptors, so an early end of the command
+  # leaves nothing for bats to wait on.
+  (
+    sleep "${seconds}"
+    kill -TERM "${pid}" 2>/dev/null
+  ) </dev/null >/dev/null 2>&1 &
+  watcher=$!
+  wait "${pid}" || rc=$?
+  kill "${watcher}" 2>/dev/null || true
+  wait "${watcher}" 2>/dev/null || true
+  return "${rc}"
+}
