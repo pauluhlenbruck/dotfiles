@@ -955,9 +955,11 @@ Affects: REPO-034, REPO-035
 ## D-061 · 2026-12-13 · The README is a front page; the help says each thing once
 `~/.github/README.md` holds a short summary, the supported systems, the install command and
 links to the other documents, in at most 60 lines, and it is the only place for the install
-command and the supported systems. Its reader is the owner, installing on a new or existing
-machine, so the install command runs as it is (the install script defaults to the owner's
-repository). Everything else about using the dotfiles is in the user manual, which the owner's
+command and the supported systems. The dotfiles are the owner's personal setup: others fork
+them instead of installing them as they are, and the README says so and links the chapter that
+lists what the install changes on a machine. Its reader is the owner, installing on a new or
+existing machine, so the install command runs as it is (the install script defaults to the
+owner's repository). Everything else about using the dotfiles is in the user manual, which the owner's
 workflow (`DEV-`, Linear, lanes, worktrees) stays out of. The maintenance guide holds only the
 steps the owner takes by hand (merging and deploying, worktrees, upgrades, forking); for the
 conditions behind them (commit lines, lanes, the Housekeeping issue, how tests are written) it
@@ -970,7 +972,9 @@ listed the chapters and their topics, so moving a paragraph changed the spec. On
 leaves a workflow change to the spec and the skills; a rule link (`:help REPO-023`) costs the
 reader one keystroke. A visitor still learns at a glance what the repo is and whether it runs
 on their system, and the workflow is still not part of using the dotfiles: a fork brings its
-own tracker and review. The line cap, the check on the workflow's words and the check that the
+own tracker and review. The repository is public and its install is one line, so a stranger
+who runs it gets the owner's `main`, hooks, agent settings and system upgrade; naming those
+effects lets them choose to fork first. The line cap, the check on the workflow's words and the check that the
 install command appears only in the README keep the documents in their jobs; a link check
 catches links a later move breaks.
 Rejected: no change (the cost above stays); one or two help files instead of a file per
@@ -978,9 +982,12 @@ chapter (drops boilerplate, but the cost came from overlap, not from the file co
 manual in `.github/` (REPO-006 keeps documentation other than the README under
 `~/.config/dotfiles/`, next to what it describes, D-011); a GitHub wiki (not versioned with the
 files, and outside `check`); the workflow in the README (the first thing a stranger scrolls
-through) or in `.config/AGENTS.md` (agent input, and the owner reads the workflow too).
+through) or in `.config/AGENTS.md` (agent input, and the owner reads the workflow too); a
+setup others install as it is (it would need pull requests from forks to pass and the owner's
+workflow to be a layer others switch off, for an audience nobody asked for).
 Costs: the maintenance guide no longer reads on its own: the conditions are a link away. Past
-installing, a reader follows a link.
+installing, a reader follows a link. Someone who runs the owner's install anyway gets the
+owner's changes on their next pull.
 Affects: REPO-007, REPO-036
 
 ## D-062 · 2026-12-13 · The manual is Neovim help, written in vimdoc

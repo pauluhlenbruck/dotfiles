@@ -1085,14 +1085,16 @@ install_repo() {
 }
 
 # bats test_tags=REPO-036
-@test "REPO-036: the README is short and links the contents and the steps after installing" {
+@test "REPO-036: the README is short and links the contents, the installation and the steps after installing" {
   local -r readme=.github/README.md doc=.config/dotfiles/doc
-  local chapter
+  local chapter tag
   run -0 wc -l "${readme}"
   ((${output%% *} <= 60))
   run -0 grep -cF '](../.config/dotfiles/doc/dotfiles.txt)' "${readme}"
-  chapter="$(grep -lF '*dotfiles-after-installing*' "${doc}"/dot_*.txt)"
-  run -0 grep -cF "](../${chapter})" "${readme}"
+  for tag in dotfiles-installation dotfiles-after-installing; do
+    chapter="$(grep -lF "*${tag}*" "${doc}"/dot_*.txt)"
+    run -0 grep -cF "](../${chapter})" "${readme}"
+  done
 }
 
 # bats test_tags=REPO-036

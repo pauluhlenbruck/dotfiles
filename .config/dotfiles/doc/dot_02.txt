@@ -34,6 +34,25 @@ It also turns on the repo's git hooks: after every pull they run
 `commit-msg` hook asks every commit to name its issue.
 
 ------------------------------------------------------------------------------
+What it changes                                   *dotfiles-install-changes*
+
+The dotfiles are the owner's personal setup. Installed as they are, they
+change a machine like this:
+
+- `~/.dotfiles` follows the owner's `main`: `dotfiles pull` brings whatever
+  is there, the hooks included, and the hooks then run `mise install` on the
+  pulled lockfile. Some changes to the hooks and the tool list reach `main`
+  without a review.
+- Claude Code runs in permission mode `auto` with model `opus` in every
+  project, and its folder is `~/.config/claude` (|dotfiles-claude-code|).
+- `~/.gitconfig` moves into the backup.
+- On Arch Linux, the script runs `pacman -Syu`: a full system upgrade.
+- The `commit-msg` hook rejects a commit whose message names no issue.
+
+To keep your own settings and upgrade only when you choose, install from a
+fork instead.
+
+------------------------------------------------------------------------------
 In a fork                                                *dotfiles-fork*
 
 To use the dotfiles for your own config, fork the repository and point the
