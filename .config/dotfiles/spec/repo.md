@@ -174,15 +174,21 @@ Prefix: `REPO`
   `https://github.com/pauluhlenbruck/dotfiles.git`), configured as REPO-002 and REPO-012 say,
   with `$DOTFILES_REF` (default `main`) checked out; when `$DOTFILES_REF` is a branch, that
   branch's upstream is `origin/<branch>`, which is fetched, so `pull` works (a tag or commit
-  gets no upstream); every file the checkout replaced, and
-  `~/.gitconfig`, is listed and moved into a new `~/.dotfiles-backup/<timestamp>/`; mise is
+  gets no upstream); before the checkout, every path it would replace, every folder on the path
+  of a tracked file that is a symlink or not a folder (the link itself, never what it points
+  to), every file that `status` would then list as untracked, and `~/.gitconfig` are listed and
+  moved into a new `~/.dotfiles-backup/<timestamp>/`, so that afterwards `status` lists no
+  untracked file; when one of them cannot be moved, nothing has moved yet; mise is
   installed from one pinned release (`# pin:`) whose installer matched a pinned sha256 before
   it ran, and `mise install` and `mise doctor` passed; each machine-local file of REPO-004
   exists; and when `~/.config/git/config.local` sets no git identity, the commands that set one
   are printed. When `~/.dotfiles` exists and is not a bare clone of the same repo, it changes
   nothing. A run on a machine set up earlier gives a branch without an upstream its upstream
-  and changes nothing else; a second run changes no file.
-  (→ D-049, D-050, D-060, D-065)
+  and changes nothing else; a second run changes no file. With `DOTFILES_DRY_RUN=1` it
+  installs, clones, configures and moves nothing and leaves no temporary file: it lists the
+  packages it would install and the paths it would move, and exits 0, or non-zero with the next
+  step when it cannot list them.
+  (→ D-049, D-050, D-060, D-065, D-081)
 - **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on clean systems
   on every pull request to `main`, every push to `main`, weekly on `main` (`schedule`) and by
   hand (`workflow_dispatch`): one job per container image in its matrix (`ubuntu:26.04`,

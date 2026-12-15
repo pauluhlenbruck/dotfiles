@@ -14,8 +14,14 @@ tool at its locked version. Files the checkout would replace (on a fresh
 Ubuntu at least `.bashrc`; on Omarchy also `.bash_profile` and
 `~/.config/mise/config.toml`), and `~/.gitconfig` (git would read it before
 `~/.config/git/config`), move into `~/.dotfiles-backup/<timestamp>/`, and it
-lists them: check them for anything worth keeping. Running it again changes
-nothing.
+lists them: check them for anything worth keeping. So do other files in the
+folders the dotfiles track, such as a leftover `~/.config/nvim/after/` (your
+`*.local` files stay), and a tracked folder that is a symlink, such as
+`~/.config/nvim` linked into another repo: the link moves, what it points to
+stays as it is. Running it again changes nothing.
+
+To see first what it would install and move, without changing anything, set
+`DOTFILES_DRY_RUN=1` for `sh`: `curl … | DOTFILES_DRY_RUN=1 sh`.
 
 Don't pipe it to `sudo sh`: that would set up root instead of you, so the
 script stops and asks for the command without `sudo` (it calls `sudo` itself

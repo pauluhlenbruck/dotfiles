@@ -916,6 +916,67 @@ install_repo() {
   run -1 git config --file "${home}/.dotfiles/config" --get-regexp '^branch\.'
 }
 
+# bats test_tags=REPO-034
+@test "REPO-034: install moves a linked folder and leftovers, keeps state, and dry-runs" {
+  local -r origin="${BATS_TEST_TMPDIR:?}/origin" home="${BATS_TEST_TMPDIR:?}/home"
+  local -r other="${BATS_TEST_TMPDIR:?}/other" tmp="${BATS_TEST_TMPDIR:?}/tmp"
+  local before backup
+  local -a git_home=(git --git-dir="${home}/.dotfiles" --work-tree="${home}")
+  # Every path below the home folder, with what a link points to: what a dry run must keep.
+  home_state() {
+    local found
+    found="$(find "${home}" -printf '%P %y %l\n')"
+    LC_ALL=C sort <<<"${found}"
+  }
+  # The dotfiles in small: an allowlist that opens nvim and mise whole, and claude through its
+  # own allowlist.
+  mkdir -p "${origin}"/.config/{dotfiles,nvim,mise,claude}
+  printf '%s\n' '/*' '!/.config/' '/.config/*' '!/.config/nvim/' '!/.config/mise/' \
+    '!/.config/claude/' '*.local' '*.local.*' >"${origin}/.config/dotfiles/gitignore"
+  printf '%s\n' '*' '!.gitignore' '!settings.json' >"${origin}/.config/claude/.gitignore"
+  printf 'x\n' | tee "${origin}/.config/claude/settings.json" "${origin}/.config/nvim/init.lua" \
+    "${origin}/.config/mise/config.toml" >/dev/null
+  git init -q -b main "${origin}"
+  commit_in "${origin}" first
+  # A machine with its own config: nvim linked into another repo, a leftover mise file, a
+  # machine-local file, Claude Code's state, and a ~/.gitconfig.
+  mkdir -p "${other}/nvim/after" "${home}"/.config/{mise/conf.d,claude} "${tmp}"
+  printf 'o\n' | tee "${other}/nvim/init.lua" "${other}/nvim/after/x.lua" \
+    "${home}/.config/mise/config.toml" "${home}/.config/mise/conf.d/x.toml" \
+    "${home}/.config/mise/config.local.toml" "${home}/.config/claude/state.json" \
+    "${home}/.gitconfig" >/dev/null
+  ln -s "${other}/nvim" "${home}/.config/nvim"
+  export TMPDIR="${tmp}"
+
+  # A dry run lists the moves and changes nothing.
+  before="$(home_state)"
+  DOTFILES_DRY_RUN=1 run -0 install_repo "${home}"
+  [[ "${output}" == *'would move into'* ]]
+  for p in .config/nvim .config/mise/config.toml .config/mise/conf.d/x.toml .gitconfig; do
+    [[ "${output}" == *"~/${p}"* ]] || fail "the dry run does not list ~/${p}"
+  done
+  [[ "${output}" != *state.json* && "${output}" != *config.local.toml* ]]
+  run -0 home_state
+  [[ "${output}" == "${before}" ]]
+  run -0 ls -A "${tmp}"
+  [[ -z "${output}" ]] || fail "the dry run left in TMPDIR: ${output}"
+
+  # The install moves the link itself, the replaced file and the leftover, and nothing else.
+  run -0 install_repo "${home}"
+  backup="$(echo "${home}"/.dotfiles-backup/*)"
+  run -0 readlink "${backup}/.config/nvim"
+  [[ "${output}" == "${other}/nvim" ]]
+  [[ -f "${other}/nvim/init.lua" && -f "${other}/nvim/after/x.lua" ]]
+  [[ -f "${backup}/.config/mise/conf.d/x.toml" && -f "${backup}/.gitconfig" ]]
+  [[ -f "${home}/.config/mise/config.local.toml" && -f "${home}/.config/claude/state.json" ]]
+  [[ ! -L "${home}/.config/nvim" && -f "${home}/.config/nvim/init.lua" ]]
+  run -0 env HOME="${home}" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+    "${git_home[@]}" status --porcelain --untracked-files=all
+  [[ -z "${output}" ]] || fail "status lists: ${output}"
+  run -0 ls -A "${tmp}"
+  [[ -z "${output}" ]] || fail "the install left in TMPDIR: ${output}"
+}
+
 # bats test_tags=REPO-035
 @test "REPO-035: fresh.yml passes jactionlint's pedantic profile and check.yml lints it online" {
   jactionlint --no-online --profile pedantic --strict-exit "${FRESH_YML}"
