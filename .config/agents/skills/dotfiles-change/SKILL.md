@@ -8,17 +8,17 @@ allowed-tools: Bash(~/.config/dotfiles/check *), mcp__claude_ai_Linear__get_issu
 
 The rules are in `~/.config/AGENTS.md` (spec leads, never bend a rule to the code, drift is
 reported). These are the steps. In a non-interactive shell, `dotfiles` is
-`git --git-dir=$HOME/.dotfiles --work-tree=$HOME`. A `worktree` issue is worked in its
-own worktree (`~/wt/dev-N`, started by the `dotfiles-worktree` skill, with `TMPDIR` set to
-its own `/tmp/wt/dev-N`), unless the user asks for it to be worked live in `$HOME`
-(REPO-023). In a worktree, every path below means that checkout's file, and git is the
+`git --git-dir=$HOME/.dotfiles --work-tree=$HOME`. A change takes one of two routes
+(REPO-022): direct, the default, in `$HOME`; or pull request, in the issue's own worktree
+(`~/wt/dev-N`, started by the `dotfiles-worktree` skill, with `TMPDIR` set to its own
+`/tmp/wt/dev-N`). In a worktree, every path below means that checkout's file, and git is the
 checkout's own `git` (AGENT-013).
 
 ## Housekeeping: the short path
 
 A housekeeping change (REPO-040) changes nothing in `spec/` or `decisions.md`, adds no tracked
 file, and leaves `.config/dotfiles/install` and `.github/**` alone: an alias, a typo, a
-setting no rule names. For one, whatever its files' lane:
+setting no rule names. It always takes the direct route:
 
 1. Name the open `Housekeeping` issue (`dotfiles-issue` step 1.0); with none open, propose
    it. Its status, relations and labels need no attention.
@@ -43,11 +43,12 @@ housekeeping and goes through the full steps below with its own issue.
    its body, its Agent notes and its relations.
    - Blocked: if an issue in `blockedBy` is neither Done nor Canceled, stop and name it; do
      not start (→ D-044).
-   - Where: a `worktree` issue in a session in `$HOME` is worked there only when the user
-     asks for it to be worked live (REPO-023) and it has no label `ci` (REPO-046); otherwise
-     offer to start it with the `dotfiles-worktree` skill and do not edit. Asked to work a
-     `ci` issue live, refuse and say why. Worked live, it waits for any other live
-     work in `$HOME` to be committed first.
+   - Route (REPO-022): an issue with the label `ci` (REPO-046), or one the user asks to work
+     in parallel, takes the pull request route; in a session in `$HOME`, offer to start it
+     with the `dotfiles-worktree` skill and do not edit. Asked to work a `ci` issue directly,
+     refuse and say why. Any other issue is direct: work it in `$HOME`, after any other
+     direct work there is committed. A change to a path REPO-022 keeps direct is never worked
+     in a worktree.
    - Open questions: ask the user every one before editing, and wait for the answers. An open
      question is anything the issue marks as open or says to ask the user about. A note that
      records a decision is followed, not asked about again.
@@ -105,13 +106,10 @@ housekeeping and goes through the full steps below with its own issue.
 
 ## 3. Committing
 
-Commit only when the user asks. Where you commit depends on where the issue is worked, not
-on its lane label (REPO-023):
+Commit only when the user asks. Where you commit depends on the route (REPO-022, REPO-023):
 
-- In `$HOME` (a `live` issue, or a `worktree` issue without `ci` the user asked to work
-  live): on `main`,
-  with the `dotfiles` function.
-- In the issue's worktree (`~/wt/dev-N`): on the issue's branch, with
+- Direct, in `$HOME`: on `main`, with the `dotfiles` function.
+- Pull request, in the issue's worktree (`~/wt/dev-N`): on the issue's branch, with
   that checkout's own `git` (run from its root; the `dotfiles` function would act on `$HOME`).
   The user's request to commit also covers steps 4 to 6: rebase, push and the pull request
   (AGENT-013). Never push to `main` from a worktree, and never merge a pull request: the

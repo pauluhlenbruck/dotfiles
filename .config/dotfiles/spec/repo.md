@@ -78,10 +78,9 @@ Prefix: `REPO`
   is tracked; the README links it and does not list tracked paths. (→ D-016)
 - **REPO-019** Open work (planned changes, untested paths, ideas) lives as issues in the Linear
   team `DEV`, labeled `dotfiles`, the lowercase Prefix of each spec file it concerns
-  (`mise`, `agent`, ...; the Housekeeping issue has none, REPO-040), and exactly one label of
-  the group `lane` (REPO-022), plus `ci` when REPO-046 says so. No tracked
-  file holds a TODO or open-questions list. The GitHub repository has issues turned off.
-  (→ D-017, D-020)
+  (`mise`, `agent`, ...; the Housekeeping issue has none, REPO-040), plus `ci` when REPO-046
+  says so. No tracked file holds a TODO or open-questions list. The GitHub repository has
+  issues turned off. (→ D-017, D-085)
 - **REPO-020** Every commit message has a line `Closes DEV-N` (the commit finishes issue N of
   team `DEV`) or `Part of DEV-N` (it advances it). The user MAY commit without one by
   setting `DOTFILES_NO_ISSUE=1` for that commit, which skips only the `commit-msg` check;
@@ -89,16 +88,18 @@ Prefix: `REPO`
 - **REPO-021** The `commit-msg` hook in `~/.config/dotfiles/hooks/` rejects a message without a
   REPO-020 line and says what to add. It accepts any message when `DOTFILES_NO_ISSUE=1` is
   set. (→ D-018)
-- **REPO-022** An issue's lane is `live` if what it changes is only read from `$HOME` or has
-  no file to branch, so a worktree can't hold it: `.config/dotfiles/hooks/**`,
+- **REPO-022** A change takes one of two routes, chosen when its work starts and kept in no
+  label. Direct, the default: it is committed to `main` in `$HOME` after `check` exits 0, one
+  change at a time. Pull request: it is built in a worktree (REPO-023) and reaches `main`
+  through a GitHub pull request; a change takes it when its issue has the label `ci`
+  (REPO-046) or the user asks for it to be worked in parallel. A change to what is only read
+  from `$HOME` or has no file to branch is always direct: `.config/dotfiles/hooks/**`,
   `.config/dotfiles/gitignore`, `.config/agents/**`, `.config/claude/**`, `.config/mise/**`,
-  or settings in an external service (Linear, GitHub). Otherwise it is `worktree`. The
-  Housekeeping issue is `live` (REPO-040). (→ D-020, D-068)
-- **REPO-023** `$HOME` has `main` checked out. A `worktree` issue is built on its own branch,
-  named by Linear's `gitBranchName`, in its own git worktree at `~/wt/dev-N`, which the
-  allowlist ignores, and reaches `main` only through a GitHub pull request, unless the user
-  asks for it to be worked live in `$HOME` and it has no label `ci` (REPO-046). `live` issues, and `worktree` issues worked live,
-  are committed to `main` in `$HOME`, one at a time. (→ D-020, D-026)
+  and settings in an external service (Linear, GitHub). (→ D-020, D-085)
+- **REPO-023** `$HOME` has `main` checked out. A change on the pull request route (REPO-022)
+  is built on its issue's own branch, named by Linear's `gitBranchName`, in its own git
+  worktree at `~/wt/dev-N`, which the allowlist ignores, and reaches `main` only through a
+  GitHub pull request. (→ D-020, D-026)
 - **REPO-024** A pull request is squash-merged, and GitHub deletes its branch on merge. Its
   title follows the commit format (`<component>: <what> (<RULE-IDs>)`) and its description has
   the REPO-020 line; together they are the commit message on `main`. (→ D-020, D-026)
@@ -112,7 +113,7 @@ Prefix: `REPO`
   `$HOME` it exits 2. Every tool uses the live mise. `nvim` reads `<root>/.config` and keeps
   plugins and state under `<root>/.local` and `<root>/.cache`. `tmux` and `herdr` run their own
   server named `try-<checkout folder>`. `bash` is a login shell with `HOME=<root>`. Claude Code
-  has no `try`: `.config/agents/**` and `.config/claude/**` stay `live` (REPO-022). (→ D-024)
+  has no `try`: `.config/agents/**` and `.config/claude/**` stay direct (REPO-022). (→ D-024)
 - **REPO-027** Linear's GitHub integration has access to `pauluhlenbruck/dotfiles` only. It
   links branches (by Linear's branch name), commits (through the repo's push webhook) and pull
   requests to `DEV` issues, reading REPO-020 lines. Team `DEV`'s pull request and commit
@@ -153,7 +154,7 @@ Prefix: `REPO`
   `templates` (REPO-045), `install (ubuntu:26.04)`, `install (archlinux:latest)` and
   `install (fedora:latest)` (REPO-035)
   from GitHub Actions, passing on a branch up to date with `main`. Its one bypass actor is the Repository admin
-  role in mode `always`, so `live` commits are pushed to `main` from `$HOME`. The repository offers "Update branch" on pull requests.
+  role in mode `always`, so direct commits (REPO-022) are pushed to `main` from `$HOME`. The repository offers "Update branch" on pull requests.
   Its tests read GitHub's API and are tagged `network` (REPO-042); without `gh` logged in, or
   without admin access to the repository, they fail with a message that names what is missing.
   (→ D-031, D-051, D-075)
@@ -222,7 +223,7 @@ Prefix: `REPO`
   gives the owner's install command and the table of supported systems. The help has two
   parts, each a set of chapters linked from the table of contents `doc/dotfiles.txt`: the user
   manual, `doc/dot_0N.txt`, how anyone who installed the dotfiles uses, upgrades and adapts
-  them, with no word of the owner's workflow (`DEV-`, Linear, lanes, worktrees); and the
+  them, with no word of the owner's workflow (`DEV-`, Linear, routes, worktrees); and the
   maintenance guide, `doc/dot_1N.txt`, the steps the owner takes by hand, linking the spec rules
   and agent skills that govern them. The README links `doc/dotfiles.txt`, the chapter with the
   tag `dotfiles-installation`, which lists what the install changes on a machine, and the
@@ -249,12 +250,11 @@ Prefix: `REPO`
   README's table where a reader needs the list, and names a system only for a fact true of
   that system, such as its package names, a CI image or a version it ships. (→ D-065, D-079)
 - **REPO-040** Team `DEV` has at most one open `dotfiles` issue titled `Housekeeping`,
-  labeled `dotfiles` and `live` and with no Prefix label. A housekeeping change changes nothing
+  labeled `dotfiles` only. A housekeeping change changes nothing
   in `.config/dotfiles/spec/` or `.config/dotfiles/decisions.md`, adds no tracked file, and
   changes neither `.config/dotfiles/install` nor `.github/**`. It belongs to the Housekeeping
-  issue, whatever the lane of its files, and is committed to `main` in `$HOME` with a line
-  `Part of DEV-N` naming that issue, after `check` exits 0, with no pull request and no outcome
-  comment. Only the user closes the Housekeeping issue. (→ D-068)
+  issue and takes the direct route (REPO-022), with a line `Part of DEV-N` naming that issue
+  and no outcome comment. Only the user closes the Housekeeping issue. (→ D-068)
 - **REPO-041** `.config/dotfiles/upgrade tools` runs only in `$HOME` and stops, changing
   nothing, while a tracked file under `.config/mise/` has uncommitted changes. It runs
   `mise up` (never `--bump`) and `mise install`, locks as MISE-007 says and fails when the
@@ -296,9 +296,9 @@ Prefix: `REPO`
   `.config/mise/config.toml`. When nothing of these changed, it passes without installing a
   tool. (→ D-075)
 - **REPO-046** A `dotfiles` issue whose change might not work the same on every supported
-  system (REPO-039) has the label `ci`, outside the group `lane`: CI must check it before it
-  reaches `main`. Only a `worktree` issue has it. A `ci` issue is never worked live; it reaches
-  `main` only through a pull request (REPO-023). (→ D-020)
+  system (REPO-039) has the label `ci`: CI must check it before it reaches `main`, so it takes
+  the pull request route (REPO-022). An issue that changes a path REPO-022 keeps direct never
+  has it. (→ D-020)
 - **REPO-047** The `pre-push` hook in `~/.config/dotfiles/hooks/` refuses a push to `main` from
   a linked worktree of the repo and says to open a pull request instead (AGENT-013, REPO-023);
   a push from the main working tree, such as `$HOME`, passes. (→ D-082)

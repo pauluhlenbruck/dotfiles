@@ -1,6 +1,6 @@
 ---
 name: dotfiles-issue
-description: "Find or propose the Linear issue (team DEV, label dotfiles) for a dotfiles change or for open work found while working: duplicate check, labels from the spec Prefixes and the lane, body, creation only after the user agrees. Use before editing a tracked dotfile (dotfiles-change step 1.0), when a drift report has rows to defer, or when open work turns up mid-task."
+description: "Find or propose the Linear issue (team DEV, label dotfiles) for a dotfiles change or for open work found while working: duplicate check, labels from the spec Prefixes and ci, body, creation only after the user agrees. Use before editing a tracked dotfile (dotfiles-change step 1.0), when a drift report has rows to defer, or when open work turns up mid-task."
 allowed-tools: mcp__claude_ai_Linear__list_issues, mcp__claude_ai_Linear__list_issue_labels, mcp__claude_ai_Linear__get_issue
 ---
 
@@ -18,9 +18,9 @@ Without one, stop and ask the user to connect it. Never skip this step silently.
 
 0. Housekeeping (REPO-040): a change that changes nothing in `spec/` or `decisions.md`, adds
    no tracked file, and leaves `.config/dotfiles/install` and `.github/**` alone belongs to
-   the open `dotfiles` issue titled `Housekeeping`, whatever its files' lane. Name it and
+   the open `dotfiles` issue titled `Housekeeping`. Name it and
    stop here; skip the labels and blocking steps. When none is open, propose one (step 3):
-   title `Housekeeping`, labels `dotfiles` and `live` only, no blocking links, body "Small
+   title `Housekeeping`, label `dotfiles` only, no blocking links, body "Small
    changes that touch no spec rule (REPO-040). The user closes this issue and opens the
    next.". A change that turns out to need a rule leaves housekeeping and gets its own issue.
 1. List the open issues in team `DEV` with label `dotfiles` (all pages: follow the cursor
@@ -46,15 +46,12 @@ Without one, stop and ask the user to connect it. Never skip this step silently.
 3. List the labels of team `DEV`. A Prefix without its label is drift: report it, and offer
    to create the label (description `Dotfiles spec area <PREFIX> (spec/<file>.md)`) only with
    the user's agreement. Never drop a label silently because it is missing.
-4. Lane: exactly one label of the group `lane`, from the paths the work touches
-   (REPO-022 in `~/.config/dotfiles/spec/repo.md`). Several lanes: the most restrictive wins,
-   `live` over `worktree`. Name the paths that decided it; the user may
-   override the lane.
-5. CI: propose the label `ci` for a `worktree` issue whose change might not work the same on
-   every supported system (REPO-046, REPO-039), e.g. the install script, distro-specific
-   commands or paths, or something that needs a clean machine to test. It is a judgement:
-   say why. A `ci` issue is never worked live. A `live` issue never gets `ci`; if its change
-   needs CI, say so and propose splitting it.
+4. CI: propose the label `ci` for an issue whose change might not work the same on every
+   supported system (REPO-046, REPO-039), e.g. the install script, distro-specific commands
+   or paths, or something that needs a clean machine to test. It is a judgement: say why. A
+   `ci` issue takes the pull request route (REPO-022). An issue that changes a path REPO-022
+   keeps direct never gets `ci`; if part of its change needs CI, say so and propose splitting
+   it. No other label records the route.
 
 ## 3. Proposal
 
@@ -62,8 +59,8 @@ Show the user the proposal before creating anything:
 
 - **Team:** `DEV`
 - **Title:** short, imperative, e.g. `Add a skill for proposing dotfiles issues`.
-- **Labels:** from step 2, each with the spec file or rule that brings it in, and the lane
-  with the paths that decided it, and `ci` with its reason if step 2.5 proposes it.
+- **Labels:** from step 2, each with the spec file or rule that brings it in, and `ci` with
+  its reason if step 2.4 proposes it.
 - **Blocked by** / **Blocks:** the issues from step 1.4, each with the reason (the result it
   needs, or the shared rule or part of a file). Say `none` when there are none.
 - **Body:** for people. Short sentences, one term per concept: what is wrong or missing and

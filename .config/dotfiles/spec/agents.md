@@ -43,15 +43,14 @@ Prefix: `AGENT`
   issue for a dotfiles change or for open work found along the way: it looks for an open
   `dotfiles` issue that covers it, and for a housekeeping change (REPO-040) names the open
   Housekeeping issue or proposes it when none is open; it labels a new one `dotfiles` plus the lowercase Prefix of
-  each spec file it concerns and reports such a label missing in `DEV` as drift; it gives it
-  exactly one `lane` label by REPO-022, which the user may override, and proposes `ci` with
-  its reason when REPO-046 calls for it; it writes a
+  each spec file it concerns and reports such a label missing in `DEV` as drift; it proposes
+  `ci` with its reason when REPO-046 calls for it; it writes a
   short body for people with agent detail in a collapsible "Agent notes" section; it proposes
   a blocking link, in the right direction, with each open `dotfiles` issue when one of the two
   needs the other's result or both change the same spec rule or part of a file (a shared spec
   file alone is no reason); it creates the issue and its links only after the user agrees;
   without a Linear connection it stops and asks. `~/.config/AGENTS.md`, `dotfiles-change` and
-  `dotfiles-drift` point to it for these steps. (→ D-019, D-020, D-044)
+  `dotfiles-drift` point to it for these steps. (→ D-019, D-044, D-085)
 - **AGENT-010** An agent never sets a `dotfiles` issue to Done or Canceled. An issue becomes
   Done only through its closing commit or merged pull request (`Closes DEV-N`, REPO-020,
   REPO-024, REPO-027), or by the user. An agent MAY set an issue to In Progress when it starts
@@ -64,15 +63,15 @@ Prefix: `AGENT`
   written after the closing commit (work committed in `$HOME`) or when the pull request is
   opened (work done in a worktree). Every Done `dotfiles` issue has one, except the Housekeeping issue
   (REPO-040), which has none. (→ D-023, D-068)
-- **AGENT-012** The `dotfiles-worktree` skill starts and finishes a `worktree` issue: it reads
-  the issue's `gitBranchName`, title and labels from Linear; it refuses, saying why, unless
-  the issue has exactly one `lane` label and that label is `worktree`, and while an issue
+- **AGENT-012** The `dotfiles-worktree` skill starts and finishes the worktree of an issue on
+  the pull request route (REPO-022): it reads the issue's `gitBranchName` and title from
+  Linear; it refuses, saying why, for the Housekeeping issue (REPO-040), and while an issue
   that blocks it is neither Done nor Canceled, naming that issue; it runs
   `~/.config/dotfiles/worktree start` with them, and after the issue's pull request merges,
   `worktree finish`. It never answers a dialog in the started session for the user.
   `~/.config/AGENTS.md` points to it. Without a Linear connection it stops and asks.
-  (→ D-026, D-044)
-- **AGENT-013** In a `worktree` issue's worktree, an agent uses that checkout's own `git`, not
+  (→ D-026, D-044, D-085)
+- **AGENT-013** In an issue's worktree, an agent uses that checkout's own `git`, not
   the `dotfiles` function, stages by explicit path and commits only on the issue's branch. The
   user's request to commit there also covers rebasing the branch on `origin/main`, running the
   worktree's `check` (exit 0), pushing the branch and opening its pull request with

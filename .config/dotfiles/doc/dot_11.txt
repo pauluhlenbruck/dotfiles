@@ -1,14 +1,15 @@
-*dot_11.txt*  Lanes
+*dot_11.txt*  Routes
 
                           DOTFILES MAINTENANCE GUIDE
 
-Lanes                                                         *dotfiles-lanes*
+Routes                                                       *dotfiles-routes*
 
-An issue's lane label decides where it is done (|REPO-019|, |REPO-023|). A
-`live` issue is committed to `main` in `$HOME`, one at a time. A `worktree`
-issue gets its own branch in `~/wt/dev-N` and a pull request; to skip the
-worktree, ask Claude in `$HOME` to work it live. Claude refuses that for an
-issue labeled `ci`, whose change might differ between systems (|REPO-046|).
+A change reaches `main` one of two ways (|REPO-022|). Directly: it is
+committed to `main` in `$HOME`, one change at a time. Through a pull request:
+it gets its own branch in `~/wt/dev-N` (|REPO-023|). Direct is the default;
+ask Claude to start an issue in a worktree to work on several at once. An
+issue labeled `ci`, whose change might differ between systems, always goes
+through a pull request (|REPO-046|).
 
 Next: |dot_12.txt|  Contents: |dotfiles|
 

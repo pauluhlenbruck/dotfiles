@@ -1,12 +1,12 @@
 ---
 name: dotfiles-worktree
-description: Start a `worktree` dotfiles issue (Linear team DEV) in its own git worktree at ~/wt/dev-N, herdr workspace and Claude Code session, or finish it after its pull request merges. Use when asked to start, open or spin up work on a DEV issue in parallel or in a worktree, or to clean up, remove or finish a merged issue's worktree.
+description: Start a dotfiles issue on the pull request route (Linear team DEV) in its own git worktree at ~/wt/dev-N, herdr workspace and Claude Code session, or finish it after its pull request merges. Use when asked to start, open or spin up work on a DEV issue in parallel or in a worktree, or to clean up, remove or finish a merged issue's worktree.
 allowed-tools: mcp__claude_ai_Linear__get_issue, Bash(~/.config/dotfiles/worktree *)
 ---
 
-# Starting and finishing a worktree issue
+# Starting and finishing an issue's worktree
 
-The rules are REPO-023 and REPO-028 in `~/.config/dotfiles/spec/repo.md` and AGENT-012 in
+The rules are REPO-022, REPO-023 and REPO-028 in `~/.config/dotfiles/spec/repo.md` and AGENT-012 in
 `spec/agents.md`. `~/.config/dotfiles/worktree` does the git, mise and herdr steps; this
 skill reads the issue and calls it.
 
@@ -18,12 +18,12 @@ user to connect it. Never skip this step silently.
 ## 1. Start
 
 1. Get the issue with `get_issue` and `includeRelations` (e.g. `DEV-12`): `gitBranchName`,
-   `title`, `labels`, `status`, and `relations.blockedBy`.
-2. Refuse, saying why, unless the issue is open and has exactly one label of the group
-   `lane` (`live`, `worktree`) and that label is `worktree`. A `live` issue is done in
-   `$HOME`, one at a time, with `dotfiles-change`; a missing
-   or second lane label is drift (REPO-019): offer to fix it through `dotfiles-issue`.
-   Refuse too while an issue in `blockedBy` is neither Done nor Canceled (check its status
+   `title`, `status`, and `relations.blockedBy`.
+2. Refuse, saying why, unless the issue is open, and for the Housekeeping issue (REPO-040),
+   whose changes are always direct. Asking to start an issue in a worktree is asking for the
+   pull request route (REPO-022); if its body names a path REPO-022 keeps direct (hooks,
+   allowlist, agent or Claude config, mise, Linear or GitHub settings), say that a worktree's
+   copy of it never takes effect and ask whether to start it anyway. Refuse too while an issue in `blockedBy` is neither Done nor Canceled (check its status
    with `get_issue`): name it (`DEV-N`, title, status) and say the issue waits for it
    (AGENT-012, D-044).
 3. Run `~/.config/dotfiles/worktree start DEV-N '<gitBranchName>' '<title>'`. It needs a

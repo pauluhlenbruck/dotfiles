@@ -164,18 +164,20 @@ Affects: REPO-007, REPO-019, REPO-020
 Every commit names a `DEV` issue (`Closes DEV-N` or `Part of DEV-N`), and an agent names the
 issue before it edits anything. A `commit-msg` hook in the bare repo rejects an unlinked
 message.
-Why: every change then traces to its reason and discussion, and an agent cannot start work
-nobody asked for without it showing up as a new issue the user must agree to. A git hook
-applies to people and every agent alike; global Claude Code hooks are ruled out (AGENT-004).
-The user keeps a deliberate escape for a quick manual fix: `DOTFILES_NO_ISSUE=1` makes the
-hook accept the message and skips nothing else, so the `pre-commit` secret scan (REPO-037)
-still runs. Claude Code's settings deny the variable to agents (AGENT-017), so the escape is
-enforced, not only written down.
+Why: the link is a guard: an agent cannot start work nobody asked for without it showing up
+as a new issue the user must agree to. A git hook applies to people and every agent alike;
+global Claude Code hooks are ruled out (AGENT-004). The trace from a change to its reason and
+discussion comes with the link but is not what must hold, so the user keeps a deliberate
+escape for a manual fix: `DOTFILES_NO_ISSUE=1` makes the hook accept the message and skips
+nothing else, so the `pre-commit` secret scan (REPO-037) still runs. Claude Code's settings
+deny the variable to agents (AGENT-017), so the guard is enforced, not only written down.
 Rejected: enforcing only agent commits by their `Co-Authored-By` trailer (agents differ in
 trailers, some add none); a `check` over the history (finds an unlinked commit only after it
 exists, and would flag the user's deliberate bypasses); `--no-verify` as the escape (it skips
-every hook, gitleaks included, and a secret in a commit has leaked once pushed).
-Costs: an agent's one-line fix still needs an issue; the history can hold unlinked manual
+every hook, gitleaks included, and a secret in a commit has leaked once pushed); an optional
+issue line on direct commits (D-085: the guard would rest on the session alone).
+Costs: an agent's one-line fix still needs an issue, the Housekeeping issue for a small one
+(D-068); the history can hold unlinked manual
 commits; the deny rule also refuses an agent's harmless command that only mentions the
 variable.
 Affects: REPO-020, REPO-021, AGENT-007, AGENT-008, AGENT-017
@@ -196,15 +198,14 @@ Costs: one more skill description loaded in every session; a stray `skills/dotfi
 would be tracked without a spec change.
 Affects: AGENT-003, AGENT-009
 
-## D-020 · 2026-12-11 · Worktrees and pull requests; lanes for what a worktree can't hold
-Each issue is built on its own branch in a git worktree outside `$HOME` and squash-merged
-into `main` through a GitHub pull request; `$HOME` keeps `main` checked out, so a merge and
-pull is the deploy. Issues a worktree can't hold carry the `live` lane label in Linear and are
-committed to `main` in `$HOME`, one at a time. A `worktree` issue is worked live in `$HOME` the
-same way when the user asks for it, and then waits its turn with the other live work, unless
-it has the label `ci`: a change that might not work the same on every supported system, such
-as one to the install script or one that needs a clean machine to test, always goes through a
-pull request, so CI checks it before it reaches `main`.
+## D-020 · 2026-12-11 · Worktrees and pull requests for what needs them
+A change on the pull request route (D-085) is built on its issue's own branch in a git
+worktree outside `$HOME` and squash-merged into `main` through a GitHub pull request; `$HOME`
+keeps `main` checked out, so a merge and pull is the deploy. A change that might not work the
+same on every supported system, such as one to the install script or one that needs a clean
+machine to test, has the label `ci` and always takes that route, so CI checks it before it
+reaches `main`. What is only read from `$HOME`, or has no file to branch, is always committed
+directly.
 Why: the bare repo's only working tree is the live `$HOME`, so there is one shared index and
 every edit goes live at once; parallel work needs separate checkouts. Some paths are only
 read from `$HOME`, so a branch's copy never takes effect: the bare repo's `core.hooksPath`
@@ -214,24 +215,16 @@ shared install directory (`~/.local/share/mise`), so an upgrade changes every wo
 tools. Settings in external services (Linear, GitHub) have no files to branch. The install
 script is an ordinary tracked file that nothing reads from `$HOME`, and every pull request runs
 it on clean systems (D-051), so committing it straight to `main` would skip its only test.
-When an issue touches several lanes, the most restrictive wins. The worktree is the default,
-not a must: a small `worktree` issue with nothing else running gains little from a branch and
-a pull request, so the user may choose to work it live; `$HOME` has one index, so it then
-counts as live work. `ci` is a label of its own, not a third lane: the lane says where an
-issue can be held, `ci` says it must be checked by CI first; which changes need that is a
-judgement, so the label is set on the issue, not derived from paths. Squash: every commit on `main` is a pull request head that passed
-`check`, and `main` reads as one commit per issue.
+Which changes need that is a judgement, so `ci` is set on the issue, not derived from paths.
+Squash: every commit on `main` is a pull request head that passed `check`, and `main` reads as
+one commit per issue.
 Rejected: rebase-merge (keeps hook-checked messages, but commits between pull request heads
-never ran `check`); merge commits (history no longer linear); a lane for clean-machine changes
-committed straight to `main` (nothing tests them there); a third lane value for `ci` issues
-(mixes where an issue is held with how it is checked).
+never ran `check`); merge commits (history no longer linear); committing clean-machine changes
+straight to `main` (nothing tests them there).
 Costs: GitHub writes the squash commit, so the `commit-msg` hook never sees its message; the
-pull request title and description must carry it. `live` issues, and `worktree` issues worked
-live, stay serial; a `worktree` issue worked live is checked by CI only after it is live on
-`main`. A clean-machine change goes live only after the install jobs pass and the user merges
-it; a system outside the job matrix stays untested.
-Affects: REPO-019, REPO-022, REPO-023, REPO-024, REPO-030, REPO-046, AGENT-005, AGENT-009,
-AGENT-011
+pull request title and description must carry it. A clean-machine change goes live only after
+the install jobs pass and the user merges it; a system outside the job matrix stays untested.
+Affects: REPO-022, REPO-023, REPO-024, REPO-030, REPO-046, AGENT-005, AGENT-011
 
 ## D-021 · 2026-12-11 · `check` checks the checkout it lies in; live-only tests skip
 `check` takes its root from its own location: `<root>/.config/dotfiles/check` checks `<root>`.
@@ -332,14 +325,14 @@ repo only, because nothing else in the account belongs to `DEV`.
 Rejected: activity → In Review (set too early, see above); leaving Done to the user (D-023).
 Costs: the settings live in GitHub and Linear, so `check` cannot test them; a new account or
 repo repeats the setup by hand. A closing commit pushed to `main` closes its issue at once,
-also in the `live` lane.
+also on the direct route.
 Affects: AGENT-010, REPO-027
 
 ## D-026 · 2026-12-11 · A script starts and finishes worktree issues in herdr
 `.config/dotfiles/worktree start` checks out an issue's branch at `~/wt/dev-N`, opens a herdr
 workspace for it and starts Claude Code there with the issue as its task and `TMPDIR` set to
 `/tmp/wt/dev-N`; `worktree finish DEV-N` removes all of it after the pull request merges. The
-`dotfiles-worktree` skill reads the issue from Linear, refuses any lane but `worktree`, and runs
+`dotfiles-worktree` skill reads the issue from Linear, refuses the Housekeeping issue, and runs
 the script. herdr groups the issue workspaces under a parent workspace on `~/.dotfiles`. Claude
 starts in the machine's default permission mode, and nothing limits how many issues run at once.
 `start --no-agent` leaves herdr and Claude Code out, for an issue worked without them.
@@ -371,21 +364,21 @@ herdr session.
 Affects: REPO-014, REPO-023, REPO-024, REPO-028, AGENT-012
 
 ## D-027 · 2026-12-11 · A request to commit a worktree issue opens its pull request
-In a `worktree` issue, the user's request to commit covers the whole way to a pull request:
+On the pull request route, the user's request to commit covers the whole way to a pull request:
 commit on the issue's branch, rebase on `origin/main`, `check`, push the branch, open the pull
 request. The user reviews and merges it; agents never merge and never push to `main` from a
 worktree. After the merge, `$HOME` pulls `main` fast-forward only and runs `check`, then
-`worktree finish` removes the worktree. `live` issues keep committing to `main` from `$HOME`.
+`worktree finish` removes the worktree. Direct changes keep committing to `main` from `$HOME`.
 Why: nothing reaches `$HOME` before the user merges, so the pull request is the review point,
 and asking a second time before the push adds a stop without adding a check. Rebasing on
 `origin/main`, not the local `main`, tests the branch against what the merge will meet.
 Fast-forward only keeps `$HOME`'s `main` identical to GitHub's and fails loudly when `$HOME`
 holds unpushed commits.
-Rejected: asking again before the push and the pull request; holding `live` commits while an
+Rejected: asking again before the push and the pull request; holding direct commits while an
 open pull request touches the same Scope (the rebase and `check` before the merge catch
 overlaps, REPO-025).
 Costs: a branch pushed to the public repo is visible before review. A `$HOME` with unpushed
-`live` commits must push them before it can pull a merge.
+direct commits must push them before it can pull a merge.
 Affects: AGENT-013
 
 ## D-028 · 2026-12-11 · Two narrow exceptions to no silent fallbacks
@@ -435,7 +428,7 @@ before merging it; if `check` then fails, the issue's session rebases and fixes 
 Why: merging one pull request leaves the green check of the others tested against an older
 `main`, and two branches can merge cleanly in git and still break `main` together, for
 example with the same rule ID. Requiring an up-to-date branch makes GitHub rerun `check` on
-what the merge will produce. `live` commits are pushed to `main` with no
+what the merge will produce. Direct commits are pushed to `main` with no
 check status, so they need a bypass; GitHub has no bypass for pushes only, and in mode
 `always` the merge button stays blocked unless the admin chooses to bypass. The user knows
 which pull request merges next, so only that one is updated, and an idle session has nothing
@@ -680,7 +673,7 @@ Rejected: blocking on a shared spec file (most issues share `agents.md` or `repo
 would serialize nearly everything); a check in the `worktree` script (it does not talk to
 Linear).
 Costs: the links are only as good as the proposal; issues created before this rule, or edited
-later, may lack them. `live` issues are worked one at a time in `$HOME` and are not refused.
+later, may lack them. Direct changes are worked one at a time in `$HOME` and are not refused.
 Affects: AGENT-009, AGENT-012
 
 ## D-045 · 2026-12-12 · Drift reports missing blocking links and offers the link itself
@@ -960,9 +953,9 @@ them instead of installing them as they are, and the README says so and links th
 lists what the install changes on a machine. Its reader is the owner, installing on a new or
 existing machine, so the install command runs as it is (the install script defaults to the
 owner's repository). Everything else about using the dotfiles is in the user manual, which the owner's
-workflow (`DEV-`, Linear, lanes, worktrees) stays out of. The maintenance guide holds only the
+workflow (`DEV-`, Linear, routes, worktrees) stays out of. The maintenance guide holds only the
 steps the owner takes by hand (merging and deploying, worktrees, upgrades, forking); for the
-conditions behind them (commit lines, lanes, the Housekeeping issue, how tests are written) it
+conditions behind them (commit lines, routes, the Housekeeping issue, how tests are written) it
 links the spec rule, which the agent skills follow. The spec names the documents and their
 jobs, not their chapters. Both manuals are under `~/.config/dotfiles/`, in the form D-062
 gives them.
@@ -1100,25 +1093,25 @@ Costs: a wrong resolution is replayed until `git rerere forget <path>` drops it;
 Affects: none; the settings have no rule (→ D-084)
 ## D-068 · 2026-12-14 · Small changes go to a standing Housekeeping issue
 A change that touches no spec rule or decision, adds no tracked file and leaves the install
-script and the GitHub workflows alone is a housekeeping change. It is committed straight to
-`main` as `Part of` one standing `live` issue, `Housekeeping`, whatever the lane of its files:
-no new issue, no worktree, no pull request, no outcome comment. The user closes that issue when
-they like and opens the next. `~/.config/AGENTS.md` keeps the rules and points to the skills
-instead of repeating their steps.
-Why: an alias or a typo cost the same issue, labels, blocking check, lane and outcome comment
-as a new feature, which made small fixes a chore. A housekeeping change still has an issue in
+script and the GitHub workflows alone is a housekeeping change. It takes the direct route
+(D-085) as `Part of` one standing issue, `Housekeeping`: no new issue, no pull request, no
+outcome comment. The user closes that issue when they like and opens the next.
+`~/.config/AGENTS.md` keeps the rules and points to the skills instead of repeating their
+steps.
+Why: an alias or a typo cost the same issue, labels, blocking check and outcome comment as a
+new feature, which made small fixes a chore. A housekeeping change still has an issue in
 every commit message (the hook stays as it is), still passes `check` before it is committed,
-and still needs a user's request, so D-018's trace and its guard against unrequested work hold.
+and still needs a user's request, so D-018's guard against unrequested work holds.
 A change that touches the spec has a reason worth its own issue; a new file needs a Scope; the
 install script and the workflows are only tested by a pull request (D-020). Every session in
 `~/.config` loads `~/.config/AGENTS.md`, and the skills it duplicated load anyway when a change
 is made.
 Rejected: changes that touch no rule skip the issue (breaks REPO-020 and lets agents start
-unrequested work); trivial `worktree` issues without a pull request (still one issue and its
-labels per change).
+unrequested work); one direct issue per small change (still one issue and its labels per
+change).
 Costs: housekeeping commits on `main` were not tested by a pull request's CI, only by the local
 `check`; the Housekeeping issue gathers unrelated commits and has no outcome comment.
-Affects: REPO-019, REPO-022, REPO-040, AGENT-007, AGENT-009, AGENT-011
+Affects: REPO-040, AGENT-007, AGENT-009, AGENT-011
 
 ## D-069 · 2026-12-14 · One script for the upgrade steps
 `.config/dotfiles/upgrade tools` and `upgrade actions` run the upgrade steps that need no
@@ -1127,13 +1120,13 @@ judgment, stop at the first failure and say what is left to review; Neovim plugi
 upgrade; other uncommitted work does not block it. It reports an old `min_version` but does not
 raise it, and neither subcommand commits.
 Why: a missed step (the second lock, `check-pins.sh`) only showed up later as a
-failing check or CI run. `tools` changes the live mise (`live` lane) and `actions` changes
-`.github/**` and the templates (`worktree` lane, REPO-022), so each refuses the other's
-checkout. Raising `min_version` is right only when the lock ran on a newer mise or a change
+failing check or CI run. `tools` changes the live mise, which is always direct, and `actions`
+changes `.github/**` and the templates, which a worktree can test (REPO-022), so each refuses
+the other's checkout. Raising `min_version` is right only when the lock ran on a newer mise or a change
 needs a newer feature (MISE-013), which the script cannot tell.
 Rejected: refusing on any uncommitted dotfile (blocks upgrades during unrelated work); only a
 warning (mixes the upgrade with other changes in one diff); one subcommand for both (they
-belong to different lanes); `:packupdate` in the script (it is interactive).
+run in different checkouts); `:packupdate` in the script (it is interactive).
 Costs: one more script to keep in step with the upgrade steps of the maintenance guide.
 Affects: REPO-014, REPO-041
 
@@ -1423,3 +1416,24 @@ breaks).
 Costs: a value changed by mistake is caught only in review. A contract nobody wrote down yet
 gets its rule only after it breaks once.
 Affects: REPO-040
+
+## D-085 · 2026-12-15 · Two routes for a change, chosen when the work starts
+A change reaches `main` one of two ways. Direct, the default: committed to `main` in `$HOME`
+after `check` exits 0, one change at a time. Pull request: built in a worktree and merged
+through a pull request (D-020), for an issue labeled `ci` and for work the user wants done in
+parallel. What a worktree can't hold is always direct. The route is chosen when the work
+starts and is not a Linear label. Every commit still names an issue (D-018); a small change
+names the Housekeeping issue (D-068).
+Why: the lane labels (`live`, `worktree`), `ci`, `worktree` issues worked live on request and
+housekeeping gave a change four routes with their own rules, and every issue needed a lane
+picked by hand and kept in step with its paths. Two facts decide where a change goes: whether
+CI must test it first, and whether it runs beside other work. `ci` already records the first;
+the second is known only when the work starts. Of D-018's two reasons, only the guard against
+agent work nobody asked for must hold, and the hook keeps it on both routes.
+Rejected: keeping the lanes and deriving them from the paths (the classification stays, only
+automated); an optional issue line on direct commits (the guard would rest on the session
+alone).
+Costs: nothing records ahead of time which issues may run in parallel; the user decides when
+starting one. A direct change is checked by CI only once it is on `main`.
+Affects: REPO-019, REPO-022, REPO-023, REPO-026, REPO-030, REPO-040, REPO-046, AGENT-009,
+AGENT-012, AGENT-013

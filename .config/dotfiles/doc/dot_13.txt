@@ -4,7 +4,7 @@
 
 Several issues at once                                    *dotfiles-worktrees*
 
-In Claude Code, ask to start a `worktree` issue (the `dotfiles-worktree`
+In Claude Code, ask to start an issue in a worktree (the `dotfiles-worktree`
 skill), or run `~/.config/dotfiles/worktree start DEV-N <branch> [<title>]`
 with Linear's branch name. The skill refuses an issue while one that blocks
 it in Linear is still open, and `dotfiles-issue` proposes those links when it

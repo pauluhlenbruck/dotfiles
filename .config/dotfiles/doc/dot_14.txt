@@ -27,7 +27,7 @@ after it.
   there.
 
 All of them use the live mise. Claude Code can't be tried this way: agent
-changes take effect only in `$HOME`, which is why they are `live`.
+changes take effect only in `$HOME`, which is why they are always direct.
 
 Next: |dot_15.txt|  Contents: |dotfiles|
 

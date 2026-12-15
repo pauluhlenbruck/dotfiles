@@ -43,10 +43,7 @@ Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracke
    **Uncovered** and the action "propose a rule, or removal of the code".
 5. **Linear.** If the agent has a Linear connection, list the labels of team `DEV`: each spec
    Prefix without a lowercase label of the same name is a row with status **Missing**. Then
-   list the open issues with label `dotfiles` (all pages): each one without exactly one label
-   of the group `lane` is a row with status **Missing** (REPO-019, REPO-022), and each one
-   with both `ci` and `live` is a row with status **Violated** (REPO-046). Then list the
-   Done issues with label `dotfiles` (all pages) and, for each, its comments
+   list the Done issues with label `dotfiles` (all pages) and, for each, its comments
    (AGENT-005, AGENT-011). Each is a row with status **Missing** when:
    - no top-level comment starts with the line `## Outcome`;
    - or no commit on `origin/main` has the line `Closes DEV-N`
@@ -56,14 +53,15 @@ Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracke
 
    A Done issue titled `Housekeeping` is exempt from both: the user closes it, and it has
    no outcome comment (REPO-040). More than one open `Housekeeping` issue, or one with a
-   Prefix label or without `live`, is a row with status **Violated** (REPO-040).
+   label other than `dotfiles`, is a row with status **Violated** (REPO-040).
 
    Then read each open `dotfiles` issue with `get_issue` and `includeRelations`: its body for
    the spec rules and files it changes, its `relations` for `blocks` and `blockedBy`. Each
    pair that should block each other by the criterion of `dotfiles-issue` step 1.4 and has no
    link in either direction is a row with status **Missing** (AGENT-005, D-045): name both
    issues, which one blocks which, and the reason (the result it needs, or the shared rule or
-   part of a file).
+   part of a file). An open issue with the label `ci` whose body names a path REPO-022 keeps
+   direct is a row with status **Violated** (REPO-046).
 
    Without a connection, say this step was skipped.
 6. **Issues.** Every change needs a `DEV` issue (AGENT-008), so offer to file one for every row
