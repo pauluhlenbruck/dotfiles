@@ -28,13 +28,11 @@ Claude Code comes from mise and keeps its config and state in
 native install (`~/.local/bin/claude`, `~/.local/share/claude`) so it does not
 shadow mise's.
 
-On a machine that already used Claude Code, first move its state, with no
-Claude session running (keep the tracked `CLAUDE.md` and `settings.json` from
-the checkout, or compare them with the old ones): >sh
+On a machine that already used Claude Code, the install moved its old
+`~/.claude` into `~/.dotfiles-backup/<timestamp>/`, login included (REPO-034):
+log in again, and take from the backup what is worth keeping. The same goes
+for any other agent that was logged in before: it may ask for a new login.
 
-	cp -an ~/.claude/. ~/.config/claude/ && rm -rf ~/.claude
-	mv ~/.claude.json ~/.config/claude/.claude.json
-<
 ------------------------------------------------------------------------------
 Python and Rust                                   *dotfiles-python-rust*
 
