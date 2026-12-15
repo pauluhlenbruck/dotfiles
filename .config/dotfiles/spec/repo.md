@@ -216,15 +216,17 @@ Prefix: `REPO`
   Each job of its matrix is a required status check of REPO-030.
   (→ D-051, D-055, D-056, D-060, D-065)
 - **REPO-036** `~/.github/README.md` is the repository's front page, written for the owner, in
-  at most 60 lines: what the dotfiles are, the supported systems, the install command, which
+  at most 60 lines: what the dotfiles are, that they are the owner's personal setup, which
+  others fork instead of installing as it is, the supported systems, the install command, which
   runs without editing, and links to the help, the spec and the decisions. Only the README
   gives the owner's install command and the table of supported systems. The help has two
   parts, each a set of chapters linked from the table of contents `doc/dotfiles.txt`: the user
   manual, `doc/dot_0N.txt`, how anyone who installed the dotfiles uses, upgrades and adapts
   them, with no word of the owner's workflow (`DEV-`, Linear, lanes, worktrees); and the
   maintenance guide, `doc/dot_1N.txt`, the steps the owner takes by hand, linking the spec rules
-  and agent skills that govern them. The README links `doc/dotfiles.txt` and the chapter with
-  the tag `dotfiles-after-installing`; every relative link in the README, `.txt` targets
+  and agent skills that govern them. The README links `doc/dotfiles.txt`, the chapter with the
+  tag `dotfiles-installation`, which lists what the install changes on a machine, and the
+  chapter with the tag `dotfiles-after-installing`; every relative link in the README, `.txt` targets
   included, names a path in the checkout. Which chapter holds what is not a rule.
   (→ D-061, D-062)
 - **REPO-037** The `pre-commit` hook in `~/.config/dotfiles/hooks/` runs gitleaks on the staged
