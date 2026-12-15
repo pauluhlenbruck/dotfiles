@@ -132,15 +132,17 @@ split_dotted_groups() {
 }
 
 # bats test_tags=MISE-007
-@test "MISE-007: each tool in mise.lock has both platforms, or a lock in locks/" {
+@test "MISE-007: each tool in mise.lock has every platform, or a lock in locks/" {
   local tool path bad=0
   run -0 toml "${LOCK}" '.tools | to_entries | .[]
-    | select(.value[0] | [has("platforms.linux-x64"), has("platforms.linux-arm64")] | all | not)
+    | select(.value[0]
+      | [has("platforms.linux-x64"), has("platforms.linux-arm64"), has("platforms.macos-arm64")]
+      | all | not)
     | .key + "\t" + (.value[0].aube.path // "")'
   [[ ${#lines[@]} -gt 0 ]] || return 0
   while IFS=$'\t' read -r tool path; do
     if [[ -z "${path}" ]]; then
-      echo "${LOCK}: ${tool} lacks linux-x64 or linux-arm64 and has no lock in locks/"
+      echo "${LOCK}: ${tool} lacks linux-x64, linux-arm64 or macos-arm64 and has no lock in locks/"
       bad=1
     elif [[ ! -d ".config/mise/${path}" ]]; then
       echo "${LOCK}: ${tool}: .config/mise/${path} is missing"

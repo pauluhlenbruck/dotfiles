@@ -51,9 +51,9 @@ Which checks ~
 `check` covers every change. Some need more before the commit:
 
 - `.config/mise/`: `mise install`, then `mise lock -g -p
-  linux-x64,linux-arm64` twice; the second run changes nothing. Commit
-  `config.toml`, `mise.lock` and `locks/` together (|MISE-007|). To upgrade
-  the tools, see |dotfiles-upgrades|.
+  linux-x64,linux-arm64,macos-arm64` twice; the second run changes nothing.
+  Commit `config.toml`, `mise.lock` and `locks/` together (|MISE-007|). To
+  upgrade the tools, see |dotfiles-upgrades|.
 - `.config/nvim/`: `check --network --slow editor` (|NVIM-007|).
 - `.config/dev-templates/`: `check --network --slow templates`.
 - A new file: open its place in the allowlist `~/.config/dotfiles/gitignore`

@@ -34,9 +34,9 @@ Prefix: `MISE`
   a `# pin: <reason>` comment. An extra (MISE-018) MAY have any version. (→ D-002, D-077)
 - **MISE-006** `config.toml` declares no Python and no Rust toolchain; repositories pin them.
   (→ D-003, D-008, D-009)
-- **MISE-007** `mise.lock` records resolved versions for `linux-x64` and `linux-arm64`, and a
-  second `mise lock -g -p linux-x64,linux-arm64` leaves it unchanged. `config.toml`,
-  `mise.lock` and `locks/` change together.
+- **MISE-007** `mise.lock` records resolved versions for `linux-x64`, `linux-arm64` and
+  `macos-arm64`, and a second `mise lock -g -p linux-x64,linux-arm64,macos-arm64` leaves it
+  unchanged. `config.toml`, `mise.lock` and `locks/` change together. (→ D-086)
 - **MISE-009** mise follows a repository's `.node-version`, `packageManager` and
   `rust-toolchain.toml`, and activates a uv project's `.venv` once the project is trusted.
 - **MISE-010** rustup is installed by mise the first time a repository with `rust-toolchain.toml`

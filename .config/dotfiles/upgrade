@@ -14,7 +14,7 @@ set -euo pipefail
 shopt -s inherit_errexit
 
 readonly USAGE='usage: upgrade tools|actions'
-readonly PLATFORMS='linux-x64,linux-arm64'
+readonly PLATFORMS='linux-x64,linux-arm64,macos-arm64'
 
 die() {
   printf 'upgrade: %s\n' "$1" >&2

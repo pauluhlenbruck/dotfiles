@@ -86,9 +86,9 @@ housekeeping and goes through the full steps below with its own issue.
    runs them too (REPO-010).
 2. Run the slow checks that apply:
    - `mise/config.toml` or `mise.lock` changed: `mise install`, then
-     `mise lock -g -p linux-x64,linux-arm64` twice; the second run leaves `mise.lock`
-     unchanged (MISE-007). Raise `min_version` to `mise version` when `mise lock` ran on a
-     newer mise or the change relies on a newer feature. Run
+     `mise lock -g -p linux-x64,linux-arm64,macos-arm64` twice; the second run leaves
+     `mise.lock` unchanged (MISE-007). Raise `min_version` to `mise version` when `mise lock`
+     ran on a newer mise or the change relies on a newer feature. Run
      `~/.config/dev-templates/common/check-pins.sh`. Upgrade with plain `mise up`, never
      `--bump`.
    - `dev-templates/` changed: `check --network --slow templates`, which sets up throwaway

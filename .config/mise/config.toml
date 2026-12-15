@@ -1,5 +1,4 @@
-# Global user-level tools for any Linux or Unix machine (today: Ubuntu server, Ubuntu on WSL,
-# Omarchy).
+# Global user-level tools for every supported system (REPO-039).
 # User scope only: tools whose version changes a result (Rust toolchain, ruff, ty, typescript,
 # oxlint, oxfmt) are pinned in each repository, never here. Tracked in the dotfiles. Safe on
 # Omarchy too: its defaults live in /usr/share/omarchy and updates leave ~/.config alone

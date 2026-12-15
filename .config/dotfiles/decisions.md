@@ -1484,4 +1484,4 @@ Costs: a new Mac needs Homebrew installed by hand before `install`. The CI image
 Homebrew and many tools, so the job can miss a package that `BREW_PACKAGES` lacks. Scripts
 must avoid the GNU-only options of `sed`, `date`, `stat`, `readlink` and `mktemp`; the tests
 DEV-137 adds catch them.
-Affects: REPO-034, REPO-039
+Affects: MISE-007, REPO-034, REPO-039
