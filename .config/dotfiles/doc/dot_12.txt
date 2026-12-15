@@ -5,9 +5,9 @@
 Pull requests                                         *dotfiles-pull-requests*
 
 GitHub Actions checks every pull request: `check`, the template tests when the
-change can break a template, and the install script on clean Ubuntu and Arch
-containers (|REPO-029|, |REPO-045|, |REPO-035|). The job summary names the
-live-only tests it could not run.
+change can break a template, and the install script in a clean container per
+supported system that CI tests (|REPO-029|, |REPO-045|, |REPO-035|). The job
+summary names the live-only tests it could not run.
 
 GitHub merges a pull request only when those jobs passed on a branch up to
 date with `main` (|REPO-030|): after another merge, click "Update branch" and

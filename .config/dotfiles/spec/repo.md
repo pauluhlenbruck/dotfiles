@@ -217,7 +217,10 @@ Prefix: `REPO`
   defines the tag `dotfiles`, the table of contents. `doc/tags` is generated (NVIM-013) and
   never tracked. (→ D-062, D-063)
 - **REPO-039** The supported systems are Debian, Ubuntu, Arch Linux and their derivatives.
-  (→ D-065)
+  No other tracked file lists them but the README's table of supported systems (REPO-036).
+  Elsewhere a file speaks of the supported systems in general, linking this rule or the
+  README's table where a reader needs the list, and names a system only for a fact true of
+  that system, such as its package names, a CI image or a version it ships. (→ D-065)
 - **REPO-040** Team `DEV` has at most one open `dotfiles` issue titled `Housekeeping`,
   labeled `dotfiles` and `live` and with no Prefix label. A housekeeping change changes nothing
   in `.config/dotfiles/spec/` or `.config/dotfiles/decisions.md`, adds no tracked file, and

@@ -774,8 +774,8 @@ Rejected: a separate mise bootstrap script that the install calls (two entry poi
 one setup); deleting blocking files (Omarchy's `.bash_profile` or a mise config may hold
 something worth keeping); prompting before moving (stdin is the piped script).
 Costs: a rerun after the checkout never switches branches or restores files; that stays with
-`dotfiles` itself. Supported systems are Debian, Ubuntu and Arch derivatives only; any other
-stops with a message.
+`dotfiles` itself. It runs only on the supported systems (REPO-039); any other stops with a
+message.
 Affects: REPO-022, REPO-034
 
 ## D-051 · 2026-12-12 · The fresh install runs on every pull request and weekly
@@ -814,7 +814,8 @@ Rejected: widening MISE-001 and the install script's package lists (every machin
 clean containers, would get a container engine it may not use); recording them only in
 `AGENTS.local.md` (untracked, so nothing says which tools are allowed or why).
 Costs: an optional tool is installed and upgraded by hand, and nothing checks that a machine
-has it. Package names are recorded for apt only until a pacman machine uses the tool.
+has it. Package names are recorded only for the package managers of machines that use the
+tool.
 Affects: MISE-001, MISE-004, MISE-015
 
 ## D-054 · 2026-12-13 · The README is for users; the maintenance workflow is in maintaining.md
@@ -867,8 +868,8 @@ tell whether they were allowed, and MISE-015 counts on MISE-001's list being exa
 D-050 already keeps the package list only in the script; a second copy in the spec would have
 to be kept in step per package manager. A check that knows no package manager still holds when
 another system is supported: it only needs a new variable in the same shape.
-Rejected: listing the packages verbatim in MISE-001 (two copies of every list); naming apt and
-pacman in the rule or its check (each new system would change the rule).
+Rejected: listing the packages verbatim in MISE-001 (two copies of every list); naming the
+package managers in the rule or its check (each new system would change the rule).
 Costs: adding a package to a list widens MISE-001 without a spec change; the pull request
 diff of `install` is where it is reviewed. The check relies on the script's loop pattern
 (`for p in ${<MANAGER>_PACKAGES}`, `missing="${missing} ${p}"`, `as_root … ${missing}`); a
@@ -1021,14 +1022,21 @@ Affects: SHELL-005, SHELL-012
 The rules for `worktree` (REPO-028), `install` (REPO-034), `fresh.yml` (REPO-035) and the
 `dotfiles-drift` skill (AGENT-005) state only what must hold: inputs, the state left behind,
 refusals, idempotency and exit codes. The order of steps and how each is done live in the
-script, the workflow or the skill. The supported systems are listed once, in REPO-039; other
-rules refer to it.
+script, the workflow or the skill. The supported systems are listed once, in REPO-039, and
+again only in the README's table, which adds each system's status (install script, CI, daily
+use). Every other file, the install script's messages and the decisions included, speaks of
+the supported systems in general and names a system only for a fact true of it.
 Why: the long rules retold their code step by step, against the spec's own format ("not a
 restatement of a line of code"), so every change to the script meant editing the rule too.
-The supported systems were spread over the install rule, MISE-001 and the README, and adding
-one meant finding them all.
-Rejected: keeping the steps for `worktree`, whose behavior no test covers beyond its usage
-exit codes; prose in the spec does not test it.
+The supported systems were spread over the install rule, MISE-001, the install script, the
+decisions, the help and the README, and adding one meant finding them all (DEV-125). Now it
+changes REPO-039, the install script's package code, CI and the README's table. The README
+keeps its table because a reader deciding whether to install needs the status per system,
+which REPO-039 does not hold.
+Rejected: moving the per-system status into REPO-039 and dropping the README's table (the
+README's reader would have to open the spec to see where the script runs); keeping the steps
+for `worktree`, whose behavior no test covers beyond its usage exit codes; prose in the spec
+does not test it.
 Costs: details such as how `worktree start` recognises an agent herdr timed out on, or
 `install` re-running its checked-out copy (D-060), are now only in the code and the decisions.
 Affects: REPO-028, REPO-034, REPO-035, REPO-039, AGENT-005, MISE-001

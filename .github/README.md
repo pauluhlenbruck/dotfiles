@@ -3,10 +3,10 @@
 [![check](https://github.com/pauluhlenbruck/dotfiles/actions/workflows/check.yml/badge.svg)](https://github.com/pauluhlenbruck/dotfiles/actions/workflows/check.yml)
 [![fresh](https://github.com/pauluhlenbruck/dotfiles/actions/workflows/fresh.yml/badge.svg)](https://github.com/pauluhlenbruck/dotfiles/actions/workflows/fresh.yml)
 
-Portable configs for any Linux or Unix machine (today an Ubuntu server, Ubuntu on WSL and
-Omarchy), for Python, Rust and TypeScript work in Neovim, terminal multiplexers and coding
-agents. A bare git repo tracks them in place, mise installs every tool at a locked version,
-and a `check` script tests the files against numbered rules.
+Portable configs for the supported systems below, for Python, Rust and TypeScript work in
+Neovim, terminal multiplexers and coding agents. A bare git repo tracks them in place, mise
+installs every tool at a locked version, and a `check` script tests the files against
+numbered rules.
 
 ## Supported systems
 
@@ -18,8 +18,8 @@ and a `check` script tests the files against numbered rules.
 | Omarchy | yes, as Arch | no | yes |
 | Other Linux or Unix | no | no | no |
 
-The configs themselves work on any Linux or Unix machine; only the install script is limited
-to Debian, Ubuntu and Arch-based systems.
+Derivatives of a listed system are supported too, as
+[REPO-039](../.config/dotfiles/spec/repo.md) says.
 
 ## Install
 
