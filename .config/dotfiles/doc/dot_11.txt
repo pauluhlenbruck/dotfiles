@@ -1,15 +1,65 @@
-*dot_11.txt*  Routes
+*dot_11.txt*  Changing something by hand
 
                           DOTFILES MAINTENANCE GUIDE
 
-Routes                                                       *dotfiles-routes*
+Changing something by hand                                  *dotfiles-by-hand*
 
-A change reaches `main` one of two ways (|REPO-022|). Directly: it is
-committed to `main` in `$HOME`, one change at a time. Through a pull request:
-it gets its own branch in `~/wt/dev-N` (|REPO-023|). Direct is the default;
-ask Claude to start an issue in a worktree to work on several at once. An
-issue labeled `ci`, whose change might differ between systems, always goes
-through a pull request (|REPO-046|).
+To change something yourself rather than through Claude, answer three
+questions: which issue, which route, which checks.
+
+Which issue ~
+A small change, such as an alias, a typo or a setting, that touches no spec
+rule or decision, adds no file and leaves the install script and `.github/`
+alone goes to the open `Housekeeping` issue (|REPO-040|). Anything else gets
+an issue of its own (|dotfiles-issues|); a change in what the dotfiles should
+do changes its spec rule first.
+
+Which route ~
+A change reaches `main` one of two ways (|REPO-022|). Direct is the default.
+It goes through a pull request when its issue is labeled `ci`, because it
+might differ between systems (|REPO-046|), or when you want to work on it
+alongside other issues. Changes to the hooks, the allowlist, the agents and
+mise are always direct.
+
+Direct: in `$HOME`, with nothing else uncommitted: >sh
+    ~/.config/dotfiles/check
+    dotfiles add <path>...
+    dotfiles diff --cached
+    dotfiles commit
+    dotfiles push
+<
+Name each path: `dotfiles add -A`, `add .` and `commit -a` would sweep in all
+of `$HOME`. The message is `<component>: <what changed> (<RULE-IDs>)`, then a
+blank line and `Part of DEV-N` or `Closes DEV-N` (|REPO-020|). A `Closes`
+commit pushed to `main` sets the issue to Done (|REPO-027|).
+
+Pull request: in the issue's own worktree, with Linear's branch name: >sh
+    ~/.config/dotfiles/worktree start --no-agent DEV-N <branch>
+    cd ~/wt/dev-N && export TMPDIR=/tmp/wt/dev-N
+    .config/dotfiles/check
+    git add <path>...
+    git commit
+    git push -u origin <branch>
+    gh pr create --base main --fill
+<
+The pull request's title and description become the commit on `main`
+(|REPO-024|): the title in the commit format, `Closes DEV-N` in the
+description. Then see |dotfiles-pull-requests|, and |dotfiles-check-branch|
+to try the branch first.
+
+Which checks ~
+`check` covers every change. Some need more before the commit:
+
+- `.config/mise/`: `mise install`, then `mise lock -g -p
+  linux-x64,linux-arm64` twice; the second run changes nothing. Commit
+  `config.toml`, `mise.lock` and `locks/` together (|MISE-007|). To upgrade
+  the tools, see |dotfiles-upgrades|.
+- `.config/nvim/`: `check --network --slow editor` (|NVIM-007|).
+- `.config/dev-templates/`: `check --network --slow templates`.
+- A new file: open its place in the allowlist `~/.config/dotfiles/gitignore`
+  (|REPO-016|). It must fall in a Scope listed in `spec/README.md` and work
+  on every supported system (|REPO-003|).
+- What you do day to day changed: update the user manual, `doc/dot_0N.txt`.
 
 Next: |dot_12.txt|  Contents: |dotfiles|
 

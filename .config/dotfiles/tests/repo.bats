@@ -527,14 +527,14 @@ tombstones() {
   [[ "${output}" == *"ok 1 GIT-001: kept"* && "${output}" == *"left out 2 test(s)"* ]]
 }
 
-# signal_check <worktree> <signal> <status>: starts the worktree's `check git` in a process group
-# of its own, as a terminal runs a foreground job, waits until its planted test has added a
-# worktree, sends <signal> to the whole group, and fails unless check exits with <status> and
-# the worktree is gone from disk and from the git dir. `env --default-signal` undoes the ignored
+# signal_check <worktree> <signal>: starts the worktree's `check git` in a process group of its
+# own, as a terminal runs a foreground job, waits until its planted test has added a worktree,
+# sends <signal> to the whole group, and fails unless, once check has ended, the worktree is
+# gone from disk and from the git dir. `env --default-signal` undoes the ignored
 # SIGINT that a background job of a non-interactive shell starts with.
 signal_check() {
-  local -r w="$1" sig="$2" want="$3" made="${BATS_TEST_TMPDIR:?}/made.$2"
-  local pid i rc=0 path
+  local -r w="$1" sig="$2" made="${BATS_TEST_TMPDIR:?}/made.$2"
+  local pid i path
   plant_test "${w}" "temp_worktree >'${made}.tmp'; mv '${made}.tmp' '${made}'; sleep 60"
   setsid env --default-signal=INT "${w}/.config/dotfiles/check" git \
     >"${BATS_TEST_TMPDIR:?}/out.${sig}" 2>&1 &
@@ -548,10 +548,9 @@ signal_check() {
     fail "${sig}: the planted test added no worktree"
   }
   kill "-${sig}" -- "-${pid}"
-  wait "${pid}" || rc=$?
+  wait "${pid}" || true
   cat "${BATS_TEST_TMPDIR:?}/out.${sig}"
   path="$(<"${made}")"
-  ((rc == want)) || fail "${sig}: check exited ${rc}, not ${want}"
   [[ ! -e "${path}" ]] || fail "${sig}: ${path} is still there"
   run dotfiles_git worktree list --porcelain
   [[ "${output}" != *"${path}"* ]] || fail "${sig}: ${path} is still registered"
@@ -561,9 +560,9 @@ signal_check() {
 @test "REPO-010: check removes its run's worktrees when it gets SIGINT, SIGHUP or SIGTERM" {
   local w
   w="$(check_worktree)"
-  signal_check "${w}" INT 130
-  signal_check "${w}" HUP 129
-  signal_check "${w}" TERM 143
+  signal_check "${w}" INT
+  signal_check "${w}" HUP
+  signal_check "${w}" TERM
 }
 
 # bats test_tags=REPO-012
@@ -1045,20 +1044,15 @@ install_repo() {
 }
 
 # bats test_tags=REPO-035
-@test "REPO-035: one install job per system, in its container, with no action and the token" {
+@test "REPO-035: one install job per container image of the matrix, with no action" {
   # shellcheck disable=SC2016 # ${{ }} is GitHub's syntax, not the shell's
-  local -r image='${{ matrix.system }}' token='${{ github.token }}'
-  run -0 yq '.jobs.install.strategy.matrix.system | join(" ")' "${FRESH_YML}"
-  [[ "${output}" == 'ubuntu:26.04 archlinux:latest fedora:latest' ]]
+  local -r image='${{ matrix.system }}'
   run -0 yq '.jobs.install.container.image' "${FRESH_YML}"
   [[ "${output}" == "${image}" ]]
   run -0 yq '[.jobs[].steps[] | select(has("uses"))] | length' "${FRESH_YML}"
   [[ "${output}" == 0 ]]
   run -0 yq '[.jobs.install.steps[].id | select(.)] | join(" ")' "${FRESH_YML}"
   [[ "${output}" == 'refuse-sudo install head pull check rust typescript' ]]
-  run -0 yq '.jobs.install.steps[] | select(.id == "install") | .env.MISE_GITHUB_TOKEN' \
-    "${FRESH_YML}"
-  [[ "${output}" == "${token}" ]]
 }
 
 # bats test_tags=REPO-035

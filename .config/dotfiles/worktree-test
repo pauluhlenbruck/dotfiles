@@ -11,9 +11,6 @@
 set -euo pipefail
 shopt -s inherit_errexit
 
-readonly TASK_PREFIX='Work on'
-readonly TASK_SUFFIX='with the dotfiles-change skill.'
-
 die() {
   printf 'worktree-test: %s\n' "$1" >&2
   exit 2
@@ -253,22 +250,18 @@ private_tmp() {
   [[ "${mode}" == 700 ]]
 }
 
-# True if herdr has workspace $2 under the parent `dotfiles` on ~/.dotfiles, with its checkout
-# at $1, and in it exactly one agent: Claude Code named $3 in $1/.config with the issue's task
-# and TMPDIR set to the worktree's temp folder.
+# True if herdr has exactly one workspace with its checkout at $1, and in it exactly one agent:
+# Claude Code named $2 in $1/.config, with a task that names the issue and TMPDIR set to the
+# worktree's temp folder.
 issue_open() {
-  local issue="${3^^}" dir
+  local issue="${2^^}" dir
   dir="$(tmp_of "$1")"
-  jq -e --arg r "${home}/.dotfiles" --arg p "$1" --arg l "$2" --arg n "$3" \
-    --arg t "${TASK_PREFIX} ${issue} ${TASK_SUFFIX}" --arg e "TMPDIR=${dir}" '
-    [.workspaces[] | select(.label == "dotfiles" and .worktree.checkout_path == $r
-      and (.worktree.is_linked_worktree | not)) | .workspace_id] as $parents
-    | [.workspaces[] | select(.worktree.checkout_path == $p)] as $ws
-    | ($parents | length) == 1 and ($ws | length) == 1
-    and $ws[0].label == $l and $ws[0].parent == $parents[0]
+  jq -e --arg p "$1" --arg n "$2" --arg i "${issue}" --arg e "TMPDIR=${dir}" '
+    [.workspaces[] | select(.worktree.checkout_path == $p)] as $ws
+    | ($ws | length) == 1
     and ([.agents[] | select(.workspace_id == $ws[0].workspace_id)] as $a
       | ($a | length) == 1 and $a[0].name == $n and $a[0].agent == "claude"
-      and $a[0].cwd == $p + "/.config" and $a[0].task == $t and $a[0].env == $e)' \
+      and $a[0].cwd == $p + "/.config" and ($a[0].task | contains($i)) and $a[0].env == $e)' \
     "${stub}/herdr.json"
 }
 
@@ -363,7 +356,7 @@ main() {
   assert "start: ${b1} is not checked out at ~/wt/dev-1" is_worktree "${one}" "${b1}"
   assert "start: ${b1} is not created from main" same_commit "${b1}" main "${dots}"
   assert 'start: mise does not ignore the worktree config' mise_ignores "${one}"
-  assert 'start: herdr state for DEV-1 is wrong' issue_open "${one}" 'DEV-1 First issue' dev-1
+  assert 'start: herdr state for DEV-1 is wrong' issue_open "${one}" dev-1
   assert 'start: no private temp folder for DEV-1' private_tmp "${one}"
 
   # start again: reuses everything, starts no second agent.
@@ -373,7 +366,7 @@ main() {
   assert 'start again: a second agent was started' agents_started 1
   assert "start again: ${b1} is no longer checked out" is_worktree "${one}" "${b1}"
 
-  # start: an existing branch, no title, the parent workspace reused, a temp folder left
+  # start: an existing branch, no title, a temp folder left
   # open to others made private.
   local tip two_tmp
   tip="$(git_home commit-tree -p main -m two 'main^{tree}')"
@@ -383,9 +376,9 @@ main() {
   expect 0 start DEV-2 "${b2}"
   assert "start: ${b2} is not checked out at ~/wt/dev-2" is_worktree "${two}" "${b2}"
   assert "start: the existing ${b2} was not kept" same_commit "${b2}" "${tip}" "${dots}"
-  assert 'start: herdr state for DEV-2 is wrong' issue_open "${two}" DEV-2 dev-2
+  assert 'start: herdr state for DEV-2 is wrong' issue_open "${two}" dev-2
   assert 'start: DEV-1 changed when DEV-2 started' \
-    issue_open "${one}" 'DEV-1 First issue' dev-1
+    issue_open "${one}" dev-1
   assert 'start: the temp folder for DEV-2 is not private' private_tmp "${two}"
 
   # start refuses a temp folder that is a link, before it creates anything.
@@ -415,7 +408,7 @@ main() {
   assert 'finish refused: the uncommitted file is gone' test -f "${one}/uncommitted"
   assert 'finish refused: the temp folder is gone' private_tmp "${one}"
   assert 'finish refused: herdr state for DEV-1 changed' \
-    issue_open "${one}" 'DEV-1 First issue' dev-1
+    issue_open "${one}" dev-1
 
   # finish --force: no merged pull request, uncommitted changes dropped.
   printf 'OPEN\n' >"${stub}/gh-state"
@@ -430,7 +423,7 @@ main() {
   assert 'finish --force: the temp folder remains' test ! -e "${one_tmp}"
   assert 'finish --force: ~/wt was removed while not empty' test -d "${home}/wt"
   assert 'finish --force: the temp folder of DEV-2 is gone' private_tmp "${two}"
-  assert 'finish --force: DEV-2 changed' issue_open "${two}" DEV-2 dev-2
+  assert 'finish --force: DEV-2 changed' issue_open "${two}" dev-2
 
   # finish: an issue whose worktree is gone already; its branch is found by name, not
   # confused with the branch of DEV-40.
@@ -481,7 +474,7 @@ main() {
   assert 'finish without herdr: git still lists the worktree' unlisted "${five}"
   assert 'finish without herdr: the local branch remains' no_branch "${dots}" "${b5}"
   assert 'finish without herdr: the temp folder remains' test ! -e "${five_tmp}"
-  assert 'finish without herdr: DEV-2 changed' issue_open "${two}" DEV-2 dev-2
+  assert 'finish without herdr: DEV-2 changed' issue_open "${two}" dev-2
 
   # finish: a merged pull request, a clean worktree; ~/wt and the temp root are left empty
   # and removed.

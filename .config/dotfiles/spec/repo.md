@@ -42,19 +42,13 @@ Prefix: `REPO`
   only by the line `Superseded by D-NNN.`, naming an entry that is not a tombstone, or
   `Withdrawn.`. (→ D-022, D-066)
 - **REPO-010** `~/.config/dotfiles/check` runs the bats tests `.config/dotfiles/tests/*.bats`
-  (REPO-042) with bats' own output and exits with bats' exit code; it also exits 1 when bats
-  prints a warning, and prints a FAIL line naming the warnings, such as BW02. It leaves out the
-  tests tagged `network` or `slow` and prints how many it left out; `--network` and `--slow`
-  run those too, and `--exclude <tag>`, given once per tag, leaves out the tests with that tag
-  as well. Given a spec file name (`agents` or `agents.md`), it runs only `tests/agents.bats`,
-  if there is one. It exits 2 on a usage error, an unknown spec name, or when the spec folder
-  or a tool it needs, bats included, is missing. It checks the checkout it lies in, two folders
-  above its own (its root): `$HOME` with the bare repo, or a worktree or clone with that
-  checkout's own git dir. Outside `$HOME` the live tests skip themselves (REPO-043) and do not
-  change the exit code. It runs bats in a temporary folder of its own under `$TMPDIR` and,
-  however it exits, SIGINT, SIGHUP and SIGTERM included, removes every worktree registered
-  under that folder and the folder itself; after one of those signals it exits 130, 129 or
-  143. (→ D-012, D-021, D-072, D-074, D-076)
+  (REPO-042) of the checkout it lies in, `$HOME` or a worktree or clone, and fails when a test
+  fails or bats prints a warning, naming it; a live test that skips outside `$HOME` (REPO-043)
+  does not fail it. It leaves out the tests tagged `network` or `slow`, and those an
+  `--exclude <tag>` names, and says how many; `--network` and `--slow` run them. Given a spec
+  name such as `agents`, it runs only that spec's tests. A usage error or a missing tool exits
+  2. However it ends, signals included, it leaves no temporary folder or worktree.
+  (→ D-012, D-021, D-072, D-074, D-076)
 - **REPO-012** The bare repo's own config sets `core.hooksPath` to `~/.config/dotfiles/hooks`;
   `~/.config/git/config` does not set it, so project repos keep their own hooks.
 - **REPO-013** After every pull, merge or rebase (not amend) the hooks run `mise install` in
@@ -120,23 +114,15 @@ Prefix: `REPO`
   automation: PR drafted, and PR or commit open → In Progress; review request or activity →
   no action; merged → Done. A `Closes DEV-N` commit pushed to `main` sets issue N to Done.
   (→ D-025)
-- **REPO-028** `.config/dotfiles/worktree` works on the bare repo `~/.dotfiles`, wherever it
-  lies, and drives the running herdr session (`--session <name>` picks another). `worktree start
-  DEV-N <branch> [<title>]` leaves `<branch>` (created from `main` if missing) checked out at
-  `~/wt/dev-N`, with mise ignoring the worktree's `.config/mise/config.toml`, open in the herdr
-  workspace `DEV-N <title>` under a parent workspace `dotfiles` on `~/.dotfiles`, and Claude
-  Code running as the herdr agent `dev-N` in the workspace's `.config` with the task `Work on
-  DEV-N with the dotfiles-change skill.` and `TMPDIR` set to its own temp folder
-  `/tmp/wt/dev-N`, owned by the user with mode 700; run again, it reuses all of these and starts
-  no second agent. With no herdr session answering, `start` fails and names `--no-agent`;
-  `worktree start --no-agent DEV-N <branch>` leaves only the branch, mise's ignore and the temp
-  folder, and calls no herdr. `worktree finish DEV-N` finds the branch checked out at
-  `~/wt/dev-N`, or else the only local branch named after the issue, and refuses unless its pull
-  request is merged (`--force` skips that and drops uncommitted changes); it then removes the
-  worktree, its temp folder, mise's ignore of its config, its herdr workspace and agent if a
-  herdr session answers, the local branch, a remote branch still on `origin`, and `~/wt` and
-  `/tmp/wt` if left empty; the parent workspace `dotfiles` stays. Usage errors exit 2.
-  (→ D-026, D-065)
+- **REPO-028** `.config/dotfiles/worktree start DEV-N <branch> [<title>]` leaves `<branch>`
+  (from `main` if new) checked out at `~/wt/dev-N`, mise ignoring that checkout's
+  `config.toml`, a temp folder `/tmp/wt/dev-N` only the user can open, and Claude Code working
+  on the issue as the herdr agent `dev-N`, with that folder as `TMPDIR`, in a herdr workspace
+  of its own; run again, it starts nothing twice. With `--no-agent` it leaves only the branch,
+  the ignore and the temp folder, and needs no herdr. `worktree finish DEV-N` refuses unless
+  the branch's pull request is merged (`--force` skips that and drops uncommitted changes),
+  then removes all that `start` left, and the branch locally and on `origin`. Usage errors exit
+  2. (→ D-026, D-065)
 - **REPO-029** `.github/workflows/check.yml` runs the checkout's `.config/dotfiles/check` on
   GitHub Actions for every pull request to `main` and every push to `main`. mise installs the
   core tools (MISE-017), and no other, from the checkout's `mise.lock` (`--locked`), with mise
@@ -172,50 +158,29 @@ Prefix: `REPO`
   `.config/dev-templates/common/jactionlint.yaml` (TMPL-022), and the online jactionlint step
   of `check.yml` (REPO-029) selects `action-release-cooldown` and `unused-ignore`. (→ D-048)
 - **REPO-034** `.config/dotfiles/install` sets up a machine of every supported system
-  (REPO-039) with one command,
-  `curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh`.
-  It is POSIX sh and asks nothing but `sudo`'s password. On any other system, on any failure
-  and on `INT`, `TERM` or `HUP` it exits non-zero with a message that names the next step and
-  leaves no temporary file. It refuses to run as root through `sudo` (`SUDO_USER` names a user
-  other than `root`) unless `DOTFILES_ALLOW_ROOT=1`. When it succeeds, MISE-001's packages are
-  installed; `~/.dotfiles` is a bare clone of `$DOTFILES_REPO` (default
-  `https://github.com/pauluhlenbruck/dotfiles.git`), configured as REPO-002 and REPO-012 say,
-  with `$DOTFILES_REF` (default `main`) checked out; when `$DOTFILES_REF` is a branch, that
-  branch's upstream is `origin/<branch>`, which is fetched, so `pull` works (a tag or commit
-  gets no upstream); before the checkout, every path it would replace, every folder on the path
-  of a tracked file that is a symlink or not a folder (the link itself, never what it points
-  to), every file that `status` would then list as untracked, and `~/.gitconfig` are listed and
-  moved into a new `~/.dotfiles-backup/<timestamp>/`, so that afterwards `status` lists no
-  untracked file; when one of them cannot be moved, nothing has moved yet; mise is
-  installed from one pinned release (`# pin:`) whose installer matched a pinned sha256 before
-  it ran, and `mise install` and `mise doctor` passed; each machine-local file of REPO-004
-  exists; and when `~/.config/git/config.local` sets no git identity, the commands that set one
-  are printed. When `~/.dotfiles` exists and is not a bare clone of the same repo, it changes
-  nothing. A run on a machine set up earlier gives a branch without an upstream its upstream
-  and changes nothing else; a second run changes no file. With `DOTFILES_DRY_RUN=1` it
-  installs, clones, configures and moves nothing and leaves no temporary file: it lists the
-  packages it would install and the paths it would move, and exits 0, or non-zero with the next
-  step when it cannot list them.
-  (→ D-049, D-050, D-060, D-065, D-081)
-- **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on clean systems
-  on every pull request to `main`, every push to `main`, weekly on `main` (`schedule`) and by
-  hand (`workflow_dispatch`): one job per container image in its matrix (`ubuntu:26.04`,
-  `archlinux:latest`, `fedora:latest`), with no checkout and no action, as a new user with passwordless `sudo`
-  and the job's token in `MISE_GITHUB_TOKEN`. The job pipes the commit's install script from
-  `raw.githubusercontent.com` to `sh`, with `DOTFILES_REPO` and `DOTFILES_REF` naming the
-  repository and the branch under test, and fails unless:
-  `curl … | sudo sh` is refused as REPO-034 says and leaves no `/root/.dotfiles`;
-  `HEAD` of `~/.dotfiles` is then the commit under test;
-  `pull --ff-only` on `~/.dotfiles` exits 0, and `status -sb` names the branch under test
-  tracking `origin/<branch>`;
-  `~/.config/dotfiles/check`, plus `--exclude REPO-023` off `main`, in a
-  login shell, exits 0 and skips no test as `live`;
-  `mise install` in a new Rust project (MISE-010) and in a new TypeScript project that pins a
-  `node` and a `pnpm` older than the global ones gets their toolchains and leaves
-  `~/.config/mise/mise.lock` unchanged (MISE-016).
-  Its summary lists the failures. The workflow passes jactionlint with the `pedantic` profile.
-  Each job of its matrix is a required status check of REPO-030.
-  (→ D-051, D-055, D-056, D-060, D-065)
+  (REPO-039) with the one command the README gives (REPO-036). It is POSIX sh and asks nothing
+  but `sudo`'s password. On any other system, on any failure and on a signal it exits non-zero,
+  names the next step and leaves no temporary file. Run as root through `sudo`, it refuses
+  unless `DOTFILES_ALLOW_ROOT=1`. When it succeeds, MISE-001's packages are installed;
+  `~/.dotfiles` is a bare clone of `$DOTFILES_REPO` configured as REPO-002 and REPO-012 say,
+  with `$DOTFILES_REF` checked out and, when that is a branch, tracking `origin/<branch>`;
+  whatever stood in the checkout's way is moved, all or nothing, into a new
+  `~/.dotfiles-backup/<timestamp>/`, so `status` lists no untracked file; mise comes from a
+  pinned release whose installer matched a pinned sha256, and `mise install` and `mise doctor`
+  passed; REPO-004's machine-local files exist; and with no git identity set, it prints the
+  commands that set one. It changes nothing when `~/.dotfiles` is a clone of another repo; a
+  second run changes no file, beyond giving a branch its missing upstream. With
+  `DOTFILES_DRY_RUN=1` it changes nothing and lists the packages and paths it would install and
+  move. (→ D-049, D-050, D-060, D-065, D-081)
+- **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on pull requests
+  and pushes to `main`, weekly and by hand: one job per container image of its matrix, with no
+  checkout and no action, as a new user with passwordless `sudo`. Each job pipes the commit's
+  install script to `sh`, with `DOTFILES_REPO` and `DOTFILES_REF` naming the branch under test,
+  and fails unless `sudo sh` is refused (REPO-034), `~/.dotfiles` is at that commit and
+  `pull --ff-only` works, `check` passes in a login shell with no live skip (off `main` leaving
+  out REPO-023), and `mise install` in new Rust and TypeScript projects leaves `mise.lock`
+  unchanged (MISE-016). Each job is a required status check of REPO-030; the workflow passes
+  jactionlint's `pedantic` profile. (→ D-051, D-055, D-056, D-060, D-065)
 - **REPO-036** `~/.github/README.md` is the repository's front page, written for the owner, in
   at most 60 lines: what the dotfiles are, that they are the owner's personal setup, which
   others fork instead of installing as it is and which takes no pull requests from other

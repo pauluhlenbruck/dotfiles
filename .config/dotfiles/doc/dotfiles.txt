@@ -39,7 +39,7 @@ of repeating them. Using them is in the |dotfiles-user-manual|, and
 working and drop the rest (see |dotfiles-in-a-fork|).
 
 |dot_10.txt|	Issues
-|dot_11.txt|	Routes
+|dot_11.txt|	Changing something by hand
 |dot_12.txt|	Pull requests
 |dot_13.txt|	Several issues at once
 |dot_14.txt|	Checking a branch
