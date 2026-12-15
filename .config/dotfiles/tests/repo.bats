@@ -387,6 +387,23 @@ tombstones() {
   ((! bad))
 }
 
+# bats test_tags=REPO-042
+@test "REPO-042: every test that calls the GitHub API is tagged network" {
+  # A test's tags are the test_tags lines right above it; its body ends at the first line `}`.
+  # The pattern is written [ ] so that this test does not match itself.
+  # shellcheck disable=SC2016 # the $0 belongs to awk
+  run -0 awk '
+    /^# bats test_tags=/ { t = t "," substr($0, 18); next }
+    /^@test / { n = $0; tags = t ","; t = ""; net = 0; next }
+    { t = "" }
+    n != "" && /(^|[^[:alnum:]_-])gh[ ]+api /  { net = 1 }
+    n != "" && /^}/ {
+      if (net && tags !~ /,network,/) print FILENAME ": " n
+      n = ""
+    }' .config/dotfiles/tests/*.bats
+  [[ -z "${output}" ]] || fail "not tagged network: ${output}"
+}
+
 # bats test_tags=REPO-010
 @test "REPO-010: check runs the named spec's tests and passes when they pass" {
   local w
@@ -735,9 +752,20 @@ signal_check() {
   run_step 3
 }
 
-# bats test_tags=REPO-030
+# require_admin: fails, naming what is missing, unless gh is logged in and admin of the repository
+# (REPO-030): GitHub shows a ruleset's fields only to admins.
+require_admin() {
+  gh auth status >/dev/null 2>&1 || fail "gh is not logged in: run gh auth login"
+  local admin
+  admin="$(gh api "${GITHUB_REPO}" --jq .permissions.admin)" \
+    || fail "gh api ${GITHUB_REPO} failed: no network, or no access to the repository"
+  [[ "${admin}" == true ]] || fail "gh's user is not an admin of ${GITHUB_REPO#repos/}"
+}
+
+# bats test_tags=REPO-030,network
 @test "REPO-030: the ruleset main requires squash merges and the status checks, admins bypass" {
   require_live
+  require_admin
   local id want ruleset
   id="$(gh api "${GITHUB_REPO}/rulesets" --jq '[.[] | select(.target == "branch")]
     | if length == 1 and .[0].name == "main" then .[0].id else empty end')"
@@ -759,9 +787,10 @@ signal_check() {
     <<<"${ruleset}" >/dev/null
 }
 
-# bats test_tags=REPO-030
+# bats test_tags=REPO-030,network
 @test "REPO-030: the repository offers Update branch on pull requests" {
   require_live
+  require_admin
   run -0 gh api "${GITHUB_REPO}" --jq .allow_update_branch
   [[ "${output}" == true ]]
 }
@@ -922,7 +951,7 @@ install_repo() {
 }
 
 # bats test_tags=REPO-035
-@test "REPO-035: the check step leaves out REPO-030 and, off main, REPO-023, and fails on a live skip" {
+@test "REPO-035: the check step leaves out REPO-023 off main and fails on a live skip" {
   local script
   local -r home="${BATS_TEST_TMPDIR:?}/home" bin="${BATS_TEST_TMPDIR:?}/bin" \
     summary="${BATS_TEST_TMPDIR:?}/summary"
@@ -941,9 +970,9 @@ install_repo() {
   }
   stand_in_check "${home}" 0 'ok 1 REPO-001: plain' 'check: all clear'
   run_step main 0
-  [[ "$(<"${home}/args")" == '--exclude REPO-030' ]]
+  [[ "$(<"${home}/args")" == '' ]]
   run_step a-branch 0
-  [[ "$(<"${home}/args")" == '--exclude REPO-030 --exclude REPO-023' ]]
+  [[ "$(<"${home}/args")" == '--exclude REPO-023' ]]
   stand_in_check "${home}" 0 'ok 1 REPO-012: live # skip live' 'check: all clear'
   run_step main 1
   grep -qx -- '- test: REPO-012: live' "${summary}"

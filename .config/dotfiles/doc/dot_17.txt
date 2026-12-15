@@ -13,8 +13,8 @@ the rest run `mise install` after a pull.
 
 Some rules name the owner's repository `pauluhlenbruck/dotfiles`: the install
 script's default clone URL, and REPO-030, whose check reads that
-repository's GitHub ruleset and fails without admin access to it. Point them
-at your fork, or delete the rules you do not want.
+repository's GitHub ruleset under `check --network` and fails without admin
+access to it. Point them at your fork, or delete the rules you do not want.
 
 Contents: |dotfiles|
 

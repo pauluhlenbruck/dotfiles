@@ -146,7 +146,10 @@ Prefix: `REPO`
   `templates` (REPO-045), `install (ubuntu:26.04)`, `install (archlinux:latest)` and
   `install (fedora:latest)` (REPO-035)
   from GitHub Actions, passing on a branch up to date with `main`. Its one bypass actor is the Repository admin
-  role in mode `always`, so `live` commits are pushed to `main` from `$HOME`. The repository offers "Update branch" on pull requests. (→ D-031, D-051, D-075)
+  role in mode `always`, so `live` commits are pushed to `main` from `$HOME`. The repository offers "Update branch" on pull requests.
+  Its tests read GitHub's API and are tagged `network` (REPO-042); without `gh` logged in, or
+  without admin access to the repository, they fail with a message that names what is missing.
+  (→ D-031, D-051, D-075)
 - **REPO-031** Every linter the dotfiles' own checks run (the bats tests and
   `.github/workflows/check.yml`: shellcheck, jactionlint) runs at its strictest as
   TMPL-018 defines it. Each exception is named with its reason in the tool's config file, or,
@@ -191,7 +194,7 @@ Prefix: `REPO`
   `HEAD` of `~/.dotfiles` is then the commit under test;
   `pull --ff-only` on `~/.dotfiles` exits 0, and `status -sb` names the branch under test
   tracking `origin/<branch>`;
-  `~/.config/dotfiles/check --exclude REPO-030`, plus `--exclude REPO-023` off `main`, in a
+  `~/.config/dotfiles/check`, plus `--exclude REPO-023` off `main`, in a
   login shell, exits 0 and skips no test as `live`;
   `mise install` in a new Rust project (MISE-010) and in a new TypeScript project that pins a
   `node` and a `pnpm` older than the global ones gets their toolchains and leaves
