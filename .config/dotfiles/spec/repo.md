@@ -127,12 +127,15 @@ Prefix: `REPO`
   Code running as the herdr agent `dev-N` in the workspace's `.config` with the task `Work on
   DEV-N with the dotfiles-change skill.` and `TMPDIR` set to its own temp folder
   `/tmp/wt/dev-N`, owned by the user with mode 700; run again, it reuses all of these and starts
-  no second agent. `worktree finish DEV-N` finds the branch checked out at `~/wt/dev-N`, or else
-  the only local branch named after the issue, and refuses unless its pull request is merged
-  (`--force` skips that and drops uncommitted changes); it then removes the worktree, its temp
-  folder, mise's ignore of its config, its herdr workspace and agent, the local branch, a remote
-  branch still on `origin`, and `~/wt` and `/tmp/wt` if left empty; the parent workspace
-  `dotfiles` stays. Usage errors exit 2. (→ D-026, D-065)
+  no second agent. With no herdr session answering, `start` fails and names `--no-agent`;
+  `worktree start --no-agent DEV-N <branch>` leaves only the branch, mise's ignore and the temp
+  folder, and calls no herdr. `worktree finish DEV-N` finds the branch checked out at
+  `~/wt/dev-N`, or else the only local branch named after the issue, and refuses unless its pull
+  request is merged (`--force` skips that and drops uncommitted changes); it then removes the
+  worktree, its temp folder, mise's ignore of its config, its herdr workspace and agent if a
+  herdr session answers, the local branch, a remote branch still on `origin`, and `~/wt` and
+  `/tmp/wt` if left empty; the parent workspace `dotfiles` stays. Usage errors exit 2.
+  (→ D-026, D-065)
 - **REPO-029** `.github/workflows/check.yml` runs the checkout's `.config/dotfiles/check` on
   GitHub Actions for every pull request to `main` and every push to `main`. mise installs the
   tools the bats tests need, bats included, from the checkout's `mise.lock` (`--locked`), with

@@ -342,6 +342,7 @@ workspace for it and starts Claude Code there with the issue as its task and `TM
 `dotfiles-worktree` skill reads the issue from Linear, refuses any lane but `worktree`, and runs
 the script. herdr groups the issue workspaces under a parent workspace on `~/.dotfiles`. Claude
 starts in the machine's default permission mode, and nothing limits how many issues run at once.
+`start --no-agent` leaves herdr and Claude Code out, for an issue worked without them.
 GitHub deletes a pull request's branch on merge.
 Why: the git and herdr steps are the same every time, so a script does them and can be checked;
 only reading Linear needs an agent. Folders named after the issue are short, flat and match the
@@ -362,9 +363,11 @@ Rejected: `herdr worktree create` with `GIT_DIR` (herdr ignores it); `~/wt/<gitB
 inside the worktree (temporary files inside a git work tree); setting `CLAUDE_CODE_TMPDIR` too
 (Claude Code's own scratch folders are per session already, and its socket path must stay
 short); a skill with the commands inline (nothing to check); an enforced limit on parallel
-issues (no need yet).
+issues (no need yet); leaving herdr out by itself when no session answers (it would hide a
+stopped herdr from an owner who expects an agent).
 Costs: the first Claude start in a worktree of `~/.dotfiles` asks whether to trust the repo's
-worktrees, and the user answers that once by hand. `start` needs a running herdr session.
+worktrees, and the user answers that once by hand. `start` without `--no-agent` needs a running
+herdr session.
 Affects: REPO-014, REPO-023, REPO-024, REPO-028, AGENT-012
 
 ## D-027 · 2026-12-11 · A request to commit a worktree issue opens its pull request
