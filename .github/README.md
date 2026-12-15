@@ -16,10 +16,13 @@ numbered rules.
 | Debian | yes | no | no |
 | Arch Linux | yes | latest, on every pull request and weekly | no |
 | Omarchy | yes, as Arch | no | yes |
+| Fedora | yes | latest, on every pull request and weekly | no |
+| Fedora Atomic desktops | in a `toolbox` container | no | no |
 | Other Linux or Unix | no | no | no |
 
-Derivatives of a listed system are supported too, as
-[REPO-039](../.config/dotfiles/spec/repo.md) says.
+Derivatives of a listed system are supported too, except those
+[REPO-039](../.config/dotfiles/spec/repo.md) leaves out, such as Red Hat Enterprise Linux
+and its rebuilds.
 
 ## Install
 
