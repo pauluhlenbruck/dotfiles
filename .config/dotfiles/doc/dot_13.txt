@@ -17,6 +17,10 @@ Claude Code there on the issue, with its own temp folder `/tmp/wt/dev-N` as
 time, Claude asks whether to trust the worktrees of `~/.dotfiles`; answer it
 in that workspace. herdr must be running.
 
+With no herdr or no agent at hand, `worktree start --no-agent DEV-N <branch>`
+does only the git part: the branch at `~/wt/dev-N`, mise ignoring its config
+and the temp folder `/tmp/wt/dev-N`. Work there with `TMPDIR` set to it.
+
 After the pull request merges, `worktree finish DEV-N` closes the workspace
 and removes the worktree, its temp folder and its branch; `--force` does it
 without a merged pull request and drops uncommitted changes.

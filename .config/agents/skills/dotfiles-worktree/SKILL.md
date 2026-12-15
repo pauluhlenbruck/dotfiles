@@ -27,7 +27,9 @@ user to connect it. Never skip this step silently.
    with `get_issue`): name it (`DEV-N`, title, status) and say the issue waits for it
    (AGENT-012, D-044).
 3. Run `~/.config/dotfiles/worktree start DEV-N '<gitBranchName>' '<title>'`. It needs a
-   running herdr session; if it says none answers, ask the user to start herdr.
+   running herdr session; if it says none answers, ask the user to start herdr, or whether to
+   set up only the worktree, with no workspace and no agent: run it again as
+   `worktree start --no-agent DEV-N '<gitBranchName>'`.
 4. Report what it printed: the worktree path, the workspace and the agent `dev-N`.
    - `waits for an answer`: Claude Code shows a dialog (the first time, whether to trust the
      worktrees of `~/.dotfiles`). Tell the user to answer it in that workspace. Never answer

@@ -50,12 +50,17 @@ stub_id() {
 }
 
 # A herdr that answers the calls `worktree` makes from a JSON state, and logs every call.
+# While $stub/herdr-down exists, no session answers: every call fails.
 stub_herdr() {
   local state="${stub}/herdr.json"
   if [[ "${1:-}" == --session ]]; then
     shift 2
   fi
   printf '%s\n' "$*" >>"${stub}/herdr.log"
+  if [[ -f "${stub}/herdr-down" ]]; then
+    printf 'herdr stub: no session answers\n' >&2
+    exit 1
+  fi
   if [[ ! -f "${state}" ]]; then
     printf '{"next": 1, "workspaces": [], "panes": [], "agents": []}\n' >"${state}"
   fi
@@ -281,6 +286,22 @@ agents_started() {
   ((n == $1))
 }
 
+# Prints how many calls herdr has had.
+herdr_calls() {
+  if [[ -f "${stub}/herdr.log" ]]; then
+    wc -l <"${stub}/herdr.log"
+  else
+    printf '0\n'
+  fi
+}
+
+# True if herdr has had exactly $1 calls.
+herdr_called() {
+  local n
+  n="$(herdr_calls)"
+  ((n == $1))
+}
+
 # True if the repo at git dir $1 has no branch $2.
 no_branch() {
   ! run git --git-dir="$1" show-ref --verify --quiet "refs/heads/$2"
@@ -420,6 +441,47 @@ main() {
   expect 0 finish DEV-4
   assert 'finish: the branch of DEV-4 remains' no_branch "${dots}" "${b4}"
   assert "finish: ${b40} was removed" same_commit "${b40}" main "${dots}"
+
+  # start without herdr: refused before it creates anything, unless --no-agent; that one makes
+  # the worktree, mise's ignore and the temp folder, and calls no herdr.
+  local five="${home}/wt/dev-5" six="${home}/wt/dev-6" b5=u/dev-5-no-herdr b6=u/dev-6-no-agent
+  local calls five_tmp six_tmp
+  five_tmp="$(tmp_of "${five}")"
+  six_tmp="$(tmp_of "${six}")"
+  touch "${stub}/herdr-down"
+  expect 1 start DEV-5 "${b5}"
+  assert 'start without herdr: ~/wt/dev-5 was created' test ! -e "${five}"
+  assert 'start without herdr: a temp folder was created' test ! -e "${five_tmp}"
+  calls="$(herdr_calls)"
+  expect 0 start --no-agent DEV-5 "${b5}"
+  assert "start --no-agent: ${b5} is not checked out at ~/wt/dev-5" is_worktree "${five}" "${b5}"
+  assert 'start --no-agent: mise does not ignore the worktree config' mise_ignores "${five}"
+  assert 'start --no-agent: no private temp folder for DEV-5' private_tmp "${five}"
+  assert 'start --no-agent: herdr was called' herdr_called "${calls}"
+  rm "${stub}/herdr-down"
+
+  # start --no-agent with herdr running: herdr is still left alone.
+  expect 0 start --no-agent DEV-6 "${b6}" 'Title'
+  assert "start --no-agent: ${b6} is not checked out at ~/wt/dev-6" is_worktree "${six}" "${b6}"
+  assert 'start --no-agent: no private temp folder for DEV-6' private_tmp "${six}"
+  assert 'start --no-agent with herdr: herdr was called' herdr_called "${calls}"
+  expect 0 start --no-agent DEV-6 "${b6}"
+  assert "start --no-agent again: ${b6} is no longer checked out" is_worktree "${six}" "${b6}"
+
+  # finish cleans up a --no-agent worktree with herdr running, and without it.
+  expect 0 finish --force DEV-6
+  assert 'finish --no-agent worktree: ~/wt/dev-6 remains' test ! -e "${six}"
+  assert 'finish --no-agent worktree: git still lists it' unlisted "${six}"
+  assert 'finish --no-agent worktree: the local branch remains' no_branch "${dots}" "${b6}"
+  assert 'finish --no-agent worktree: the temp folder remains' test ! -e "${six_tmp}"
+  touch "${stub}/herdr-down"
+  expect 0 finish --force DEV-5
+  rm "${stub}/herdr-down"
+  assert 'finish without herdr: ~/wt/dev-5 remains' test ! -e "${five}"
+  assert 'finish without herdr: git still lists the worktree' unlisted "${five}"
+  assert 'finish without herdr: the local branch remains' no_branch "${dots}" "${b5}"
+  assert 'finish without herdr: the temp folder remains' test ! -e "${five_tmp}"
+  assert 'finish without herdr: DEV-2 changed' issue_open "${two}" DEV-2 dev-2
 
   # finish: a merged pull request, a clean worktree; ~/wt and the temp root are left empty
   # and removed.
