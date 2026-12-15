@@ -1039,6 +1039,55 @@ install_repo() {
   [[ -z "${output}" ]] || fail "the install left in TMPDIR: ${output}"
 }
 
+# login_shell <os> <shell> [dry]: runs the install script's set_login_shell as if on <os>
+# (Linux or Darwin) for a user tester whose login shell is <shell>, with id, getent, dscl and
+# sudo stubbed: sudo only logs its arguments to ${BATS_TEST_TMPDIR}/sudo.log. With dry, sets
+# DOTFILES_DRY_RUN=1.
+login_shell() {
+  local -r script="${BATS_TEST_TMPDIR:?}/install.sh" stubs="${BATS_TEST_TMPDIR:?}/stubs"
+  sed '$d' .config/dotfiles/install >"${script}"
+  mkdir -p "${stubs}"
+  # shellcheck disable=SC2016 # $1 is the stub's own argument
+  printf '#!/bin/sh\n[ "$1" = -un ] && echo tester || echo 1000\n' >"${stubs}/id"
+  printf '#!/bin/sh\necho "tester:x:1000:1000::/home/tester:%s"\n' "$2" >"${stubs}/getent"
+  printf '#!/bin/sh\necho "UserShell: %s"\n' "$2" >"${stubs}/dscl"
+  # printf, not echo: dash's echo would turn a \n in the arguments into a line break.
+  printf '#!/bin/sh\nprintf "%%s\\n" "$*" >>"%s"\n' "${BATS_TEST_TMPDIR}/sudo.log" >"${stubs}/sudo"
+  chmod +x "${stubs}"/*
+  : >"${BATS_TEST_TMPDIR}/sudo.log"
+  PATH="${stubs}:${PATH}" DOTFILES_DRY_RUN="${3:+1}" \
+    sh -c '. "$1" && os=$2 && set_login_shell' install "${script}" "$1"
+}
+
+# bats test_tags=REPO-034
+@test "REPO-034: install makes bash the login shell, Homebrew's on macOS, and keeps a bash" {
+  local -r log="${BATS_TEST_TMPDIR:?}/sudo.log"
+  # Linux: sh becomes /bin/bash; any bash stays.
+  run -0 login_shell Linux /bin/sh
+  run -0 cat "${log}"
+  [[ "${output}" == 'usermod -s /bin/bash tester' ]] || fail "sudo ran: ${output}"
+  run -0 login_shell Linux /usr/bin/bash
+  [[ -z "${output}" ]] || fail "set_login_shell said: ${output}"
+  [[ ! -s "${log}" ]]
+  # macOS: zsh and Apple's bash 3.2 become Homebrew's bash, added to /etc/shells first (this
+  # Linux host's /etc/shells lacks it); Homebrew's bash stays.
+  run -0 login_shell Darwin /bin/bash
+  run -0 cat "${log}"
+  # shellcheck disable=SC2016 # the literal command line sudo was given
+  [[ "${lines[0]}" == 'sh -c printf "%s\n" "$1" >>/etc/shells sh /opt/homebrew/bin/bash' ]] \
+    || fail "sudo ran: ${output}"
+  [[ "${lines[1]}" == 'chsh -s /opt/homebrew/bin/bash tester' && "${#lines[@]}" == 2 ]] \
+    || fail "sudo ran: ${output}"
+  run -0 login_shell Darwin /opt/homebrew/bin/bash
+  [[ -z "${output}" ]] || fail "set_login_shell said: ${output}"
+  [[ ! -s "${log}" ]]
+  # A dry run only says what it would do.
+  run -0 login_shell Darwin /bin/zsh dry
+  [[ "${output}" == *'would change the login shell of tester from /bin/zsh to /opt/homebrew/bin/bash' ]] \
+    || fail "set_login_shell said: ${output}"
+  [[ ! -s "${log}" ]]
+}
+
 # bats test_tags=REPO-035
 @test "REPO-035: fresh.yml passes jactionlint's pedantic profile and check.yml lints it online" {
   jactionlint --no-online --profile pedantic --strict-exit "${FRESH_YML}"
