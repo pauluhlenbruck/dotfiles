@@ -317,3 +317,33 @@ EOF
   [[ "${output}" == *$'\n_fzf_path_completion\n'* ]]
   [[ "${lines[-1]}" == *'"\C-i"'* ]]
 }
+
+# bats test_tags=SHELL-014
+@test "SHELL-014: Fedora's title hook leaves PROMPT_COMMAND, other entries stay" {
+  local home
+  home="$(fake_home)"
+  # As /etc/bashrc leaves it: its guard set and its title hook first. A login shell has both
+  # from /etc/profile before ~/.bashrc runs.
+  # shellcheck disable=SC2016 # the commands are for the shell under test
+  run --separate-stderr clean "${home}" TERM=xterm-256color bash --norc -ic '
+    BASHRCSOURCED=Y
+    PROMPT_COMMAND=("printf \"\\033]0;%s@%s:%s\\007\" \"\${USER}\" \"\${HOSTNAME%%.*}\"" keep)
+    . ~/.bashrc
+    printf "%s\n" "${PROMPT_COMMAND[@]}"'
+  output_is $'keep;history -a'
+}
+
+# bats test_tags=SHELL-014
+@test "SHELL-014: login and other interactive shells run /etc/bashrc without its title hook" {
+  local home term opts
+  [[ -f /etc/bashrc ]] || skip "no /etc/bashrc"
+  home="$(fake_home)"
+  for term in xterm-256color screen-256color; do
+    for opts in -ic -lic; do
+      # shellcheck disable=SC2016 # the commands are for the shell under test
+      run --separate-stderr clean "${home}" TERM="${term}" bash "${opts}" \
+        'echo "${BASHRCSOURCED-}"; printf "%s\n" "${PROMPT_COMMAND[@]}"'
+      output_is $'Y\nhistory -a'
+    done
+  done
+}

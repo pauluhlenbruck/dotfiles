@@ -1306,3 +1306,20 @@ later now (a promise made before anything shows it can be kept); `rpm-ostree` on
 desktops.
 Costs: a Red Hat Enterprise Linux machine runs the dotfiles only by hand, outside the spec.
 Affects: REPO-039
+
+## D-080 · 2026-12-15 · Interactive shells run Fedora's /etc/bashrc, without its title hook
+Interactive shells not in POSIX mode source `/etc/bashrc` when it exists, before their own
+settings, then remove the terminal-title command it puts first in `PROMPT_COMMAND`, matched by
+its text. In POSIX mode they skip it, as Fedora's `/etc/profile` does: it loads bash-completion,
+which SHELL-011 keeps out of POSIX mode.
+Why: Fedora's bash reads no system bashrc by itself; Fedora's own `~/.bashrc` sources
+`/etc/bashrc`, and the dotfiles' replaces it. Fedora's `/etc/profile` sources it only in login
+shells, so other interactive shells missed the umask and `/etc/profile.d` (`vte.sh`, which
+opens new terminal tabs in the same folder, and the colours). Its guard variable stops a second
+run. Its title hook writes the same xterm title as SHELL-009 a second time and, inside screen and
+tmux, names the window, which D-058 leaves alone. Login shells already have the hook from
+`/etc/profile`, so it is removed after `/etc/bashrc` has run rather than kept out beforehand.
+Rejected: keeping the hook (two writers of one title, and tmux windows named unlike on Debian
+and Arch Linux); clearing all of `PROMPT_COMMAND` (drops `vte.sh`'s hooks).
+Costs: if Fedora changes the hook's text, the hook comes back; SHELL-014's test then fails.
+Affects: SHELL-011, SHELL-014

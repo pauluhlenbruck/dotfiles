@@ -35,7 +35,7 @@ readonly MISE_INSTALLER_SHA256='ea8c7ff9b4c75d23d8818d4ef53486f701d3a1b7cc11b071
 #                                   Fedora's container image does not)
 readonly APT_PACKAGES='git curl ca-certificates build-essential libssl-dev pkg-config'
 readonly PACMAN_PACKAGES='git curl base-devel openssl'
-readonly DNF_PACKAGES='git-core curl ca-certificates gcc gcc-c++ make openssl-devel pkgconf-pkg-config diffutils'
+readonly DNF_PACKAGES='git-core curl ca-certificates gcc gcc-c++ make openssl-devel pkgconf-pkg-config diffutils ncurses'
 
 die() {
   printf 'install: %s\n' "${1}" >&2

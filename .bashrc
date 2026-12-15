@@ -41,6 +41,24 @@ case $- in
   *) return ;;
 esac
 
+# Fedora: its bash reads no system bashrc by itself, and its /etc/profile sources
+# /etc/bashrc only in login shells (umask, /etc/profile.d such as vte.sh). Its
+# guard variable stops a second run. Before the settings below, so they win.
+# Not in POSIX mode, as Fedora's /etc/profile: it would load bash-completion.
+if [[ -f /etc/bashrc ]] && ! shopt -oq posix; then
+  # shellcheck source=/dev/null
+  . /etc/bashrc
+fi
+# Fedora's /etc/bashrc puts a terminal-title command first in PROMPT_COMMAND;
+# the title is the prompt's (SHELL-009), so it goes. Other entries stay (D-080).
+case "${PROMPT_COMMAND[0]-}" in
+  'printf "\033]0;%s@%s:%s\007" '* | 'printf "\033k%s@%s:%s\033'* | \
+    /etc/sysconfig/bash-prompt-xterm | /etc/sysconfig/bash-prompt-screen)
+    PROMPT_COMMAND=("${PROMPT_COMMAND[@]:1}")
+    ;;
+  *) ;;
+esac
+
 # A TERM without a terminfo entry here (e.g. tmux-256color over ssh to an older
 # host) breaks clear, less and vim: fall back to the closest entry every host
 # has.
@@ -68,7 +86,8 @@ fi
 unset shell_init
 
 # Completion. Tab and Shift-Tab behaviour is set in the inputrc (see top).
-if ! shopt -oq posix; then
+# Not twice: Fedora's /etc/bashrc loads it already, through /etc/profile.d.
+if ! shopt -oq posix && [[ -z "${BASH_COMPLETION_VERSINFO-}" ]]; then
   if [[ -f /usr/share/bash-completion/bash_completion ]]; then
     # shellcheck source=/dev/null
     . /usr/share/bash-completion/bash_completion
@@ -94,7 +113,7 @@ fi
 unset shell_init
 
 # Runs after mise's prompt hook, which `mise activate` put into PROMPT_COMMAND.
-PROMPT_COMMAND="${PROMPT_COMMAND:+${PROMPT_COMMAND};}history -a"
+PROMPT_COMMAND[0]="${PROMPT_COMMAND[0]:+${PROMPT_COMMAND[0]};}history -a"
 
 # Aliases, then prompt. Fixed order, not a glob.
 for bash_snippet in aliases prompt; do

@@ -33,3 +33,7 @@ Prefix: `SHELL`
 - **SHELL-013** Interactive shells with `fzf` on `PATH` load its key bindings (Ctrl-R history,
   Ctrl-T files, Alt-C directories) and its `**` completion, after the system's bash-completion
   (SHELL-011). Tab keeps its SHELL-008 binding.
+- **SHELL-014** Interactive shells not in POSIX mode on a system with `/etc/bashrc` (Fedora)
+  run it once, before their own settings, then remove the terminal-title command it puts first
+  in `PROMPT_COMMAND`; the title is SHELL-009's. Every other `PROMPT_COMMAND` entry stays.
+  (→ D-080)
