@@ -5,9 +5,10 @@
 Agent skills                                           *dotfiles-agent-skills*
 
 The skills live in `~/.config/agents/skills/`. A new skill also needs its
-symlink in `~/.config/claude/skills/`; that folder's `.gitignore` opens
-`dotfiles-*` names only. `~/.config/AGENTS.md` is what agents read when they
-change the dotfiles.
+two symlinks, one in `~/.config/claude/skills/` for Claude Code and one in
+`~/.agents/skills/` for other agents (|AGENT-006|); both folders
+open `dotfiles-*` names only. `~/.config/AGENTS.md` is what agents read when
+they change the dotfiles.
 
 Next: |dot_17.txt|  Contents: |dotfiles|
 

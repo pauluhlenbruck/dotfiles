@@ -78,11 +78,17 @@ Affects: MISE-006, TMPL-012
 
 ## D-010 · 2026-12-10 · Skills live with the agent instructions
 Skills sit in `~/.config/agents/skills/`, next to `AGENTS.md`; Claude Code reaches each one
-through a relative symlink in `~/.config/claude/skills/`.
+through a relative symlink in `~/.config/claude/skills/`, other agents through one in
+`~/.agents/skills/`.
 Why: skills use the agent-neutral `SKILL.md` format, so they belong with the portable agent
 material, not in Claude's state dir. Unlike `AGENTS.md`, a skill cannot be imported, so a
 symlink is the only link; one per skill, because `~/.config/claude/skills/` also holds Claude's
-own synced skills, which must not land in the tracked tree.
+own synced skills, and `~/.agents/skills/` skills other tools install, which must not land in
+the tracked tree. `~/.agents/skills/` is the user-level folder the Agent Skills integration
+guide names for sharing skills across agents, so one set of links serves every agent that
+follows it.
+Rejected: links in each named agent's own skills folder (one rule and test per agent, for
+agents nobody here uses).
 Affects: AGENT-003, AGENT-006, REPO-001
 
 ## D-011 · 2026-12-10 · The repo's own material lives in ~/.config/dotfiles
@@ -1405,8 +1411,13 @@ held an unquoted `: `, which a strict YAML parser rejects; only a test catches t
 Rejected: naming Claude Code the only supported agent (it gives up the open formats); a
 tracked `~/.config/CLAUDE.md` that imports `AGENTS.md` (DEV-153 proposed it; the owner
 declined it).
-Costs: the skills still name Claude Code's own tools, so other agents cannot yet use them as
-they stand.
+A skill's steps name tools as their server names them; Claude Code's tool IDs appear only in
+`allowed-tools`, which is space-separated as the specification asks, with command prefixes in
+its `Bash(<command>:*)` form, since an entry cannot hold a space.
+Rejected: dropping `allowed-tools` (the field is experimental, but without it Claude Code asks
+before every run of the check and every Linear read).
+Costs: `allowed-tools` keeps Claude Code's IDs for the Linear tools; another agent does not
+pre-approve them, and asks instead.
 Affects: AGENT-001, AGENT-018
 
 ## D-084 · 2026-12-15 · Config values speak for themselves; no new rules until something breaks
