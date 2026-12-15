@@ -62,7 +62,33 @@ remove_temp_worktrees() {
   dotfiles_git worktree prune
 }
 
+# tmux_socket: prints the path of the test's tmux socket, in a folder of its own under /tmp
+# that the first call makes. A socket path has at most 104 bytes on macOS, and macOS's
+# $TMPDIR alone takes about 50 of them (D-086). remove_tmux_socket removes the folder.
+tmux_socket() {
+  local -r note="${BATS_TEST_TMPDIR:?}/.tmux_socket"
+  local dir
+  if [[ ! -f "${note}" ]]; then
+    dir="$(mktemp -d /tmp/bats-tmux.XXXXXX)" || return 1
+    printf '%s\n' "${dir}" >"${note}"
+  fi
+  printf '%s/s\n' "$(<"${note}")"
+}
+
+# Stops the tmux server on the socket tmux_socket gave, if any, and removes its folder. A test
+# file with its own teardown calls it.
+remove_tmux_socket() {
+  local -r note="${BATS_TEST_TMPDIR:?}/.tmux_socket"
+  local dir
+  [[ -f "${note}" ]] || return 0
+  dir="$(<"${note}")"
+  [[ ! -S "${dir}/s" ]] || tmux -S "${dir}/s" kill-server 2>/dev/null || true
+  rm -rf "${dir}"
+  rm -f "${note}"
+}
+
 teardown() {
+  remove_tmux_socket
   remove_temp_worktrees
 }
 
@@ -85,4 +111,39 @@ core_tools() {
   local sections
   sections="$(mise_tool_sections)" || return 1
   awk -F '\t' '$2 == "core" { print $1 }' <<<"${sections}"
+}
+
+# file_mode <path>: prints the permission bits of <path> in octal, such as 700, with GNU stat
+# (Linux) or BSD stat (macOS) (D-086).
+file_mode() {
+  stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1"
+}
+
+# with_timeout <seconds> <command> [<arg>...]: runs the command and, after <seconds>, sends
+# SIGTERM to its process group, as GNU timeout does; macOS has no `timeout` (D-086). Exits as
+# the command did.
+with_timeout() {
+  local -r seconds="$1"
+  shift
+  local pid watcher rc=0
+  # Job control gives the command a process group of its own.
+  set -m
+  "$@" &
+  pid=$!
+  set +m
+  # The watcher closes bats' fd 3 and kills its sleep when it is killed: bats waits for every
+  # process that holds fd 3, and a sleep left behind would hold the run for <seconds>.
+  (
+    trap 'kill "${sleeper}" 2>/dev/null; exit 0' TERM
+    sleep "${seconds}" &
+    sleeper=$!
+    if wait "${sleeper}"; then
+      kill -TERM -- "-${pid}" 2>/dev/null
+    fi
+  ) </dev/null >/dev/null 2>&1 3>&- &
+  watcher=$!
+  wait "${pid}" || rc=$?
+  kill "${watcher}" 2>/dev/null || true
+  wait "${watcher}" 2>/dev/null || true
+  return "${rc}"
 }

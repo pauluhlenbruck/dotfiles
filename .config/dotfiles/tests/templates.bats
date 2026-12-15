@@ -581,17 +581,18 @@ record_jactionlint() {
 
 # bats test_tags=TMPL-018,network,slow
 @test "TMPL-018: scripts/check fails on unformatted code and leaves it as it is" {
-  local l p f before after name
+  local l p f name
+  local -r before="${BATS_TEST_TMPDIR:?}/before"
   for l in "${LANGUAGES[@]}"; do
     p="$(project "${l}")"
     f="${p}/$(code_file "${l}")"
-    sed -i 's/2 \* n/2*n/' "${f}"
-    before="$(sha256sum <"${f}")"
+    # Not `sed -i`, whose BSD form needs a suffix (D-086).
+    sed 's/2 \* n/2*n/' "${f}" >"${before}"
+    cp "${before}" "${f}"
     run "${p}/scripts/check"
-    after="$(sha256sum <"${f}")"
     ((status != 0)) || fail "${l}: scripts/check passed unformatted code"
     name="$(code_file "${l}")"
-    [[ "${before}" == "${after}" ]] || fail "${l}: scripts/check changed ${name}"
+    cmp -s "${before}" "${f}" || fail "${l}: scripts/check changed ${name}"
   done
 }
 

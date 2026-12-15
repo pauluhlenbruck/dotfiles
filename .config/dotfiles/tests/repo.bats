@@ -83,16 +83,20 @@ has_line() {
 # line, from the name to the end of the command: a name in command
 # position (line start, after ; & | ( ! or a backtick, after run [-N|!], then or do). Comment
 # lines are skipped; a call continued on the next line shows only its first line. The names
-# are written with a [] class so that this function's own source holds none of them.
+# are written with a [] class so that this function's own source holds none of them. Word
+# boundaries are classes too: BSD grep and sed have no \< or \> (D-086). A match takes in the
+# character before run, then or do, and the separator that ends the command; sed drops both.
 linter_calls() {
   local src found rc=0
   # The backticks are characters of the pattern.
   # shellcheck disable=SC2016
-  local -r call='(^|[;&|(!`]|\<run( -[0-9]+| !)?|\<then|\<do)[[:space:]]*(shf[m]t|styl[u]a|jactionlin[t])\>[^;&|)`]*'
+  local -r w='[^[:alnum:]_]' end='[;&|)`]' rest='[^;&|)`]'
+  local -r call="(^|[;&|(!\`]|(^|${w})(run( -[0-9]+| !)?|then|do))[[:space:]]*(shf[m]t|styl[u]a|jactionlin[t])([^[:alnum:]_;&|)\`]${rest}*)?(${end}|\$)"
   src="$(grep -hvE '^[[:space:]]*#' .config/dotfiles/tests/*.bats .config/dotfiles/tests/helpers.bash)"
   found="$(grep -oE "${call}" <<<"${src}")" || rc=$?
   ((rc <= 1)) || return 1
-  [[ -z "${found}" ]] || sed -E 's/^.*\<(shf[m]t|styl[u]a|jactionlin[t])\>/\1/' <<<"${found}"
+  [[ -z "${found}" ]] \
+    || sed -E "s/^(.*${w})?(shf[m]t|styl[u]a|jactionlin[t])(${w}|\$)/\2\3/; s/${end}\$//" <<<"${found}"
 }
 
 # Prints a temporary worktree of HEAD that holds this checkout's `check` and helpers, so that
@@ -530,15 +534,17 @@ tombstones() {
 # signal_check <worktree> <signal>: starts the worktree's `check git` in a process group of its
 # own, as a terminal runs a foreground job, waits until its planted test has added a worktree,
 # sends <signal> to the whole group, and fails unless, once check has ended, the worktree is
-# gone from disk and from the git dir. `env --default-signal` undoes the ignored
-# SIGINT that a background job of a non-interactive shell starts with.
+# gone from disk and from the git dir. Job control (`set -m`) gives the job a process group of
+# its own and keeps the SIGINT that a background job of a non-interactive shell would ignore;
+# macOS has neither setsid nor `env --default-signal` (D-086).
 signal_check() {
   local -r w="$1" sig="$2" made="${BATS_TEST_TMPDIR:?}/made.$2"
   local pid i path
   plant_test "${w}" "temp_worktree >'${made}.tmp'; mv '${made}.tmp' '${made}'; sleep 60"
-  setsid env --default-signal=INT "${w}/.config/dotfiles/check" git \
-    >"${BATS_TEST_TMPDIR:?}/out.${sig}" 2>&1 &
+  set -m
+  "${w}/.config/dotfiles/check" git >"${BATS_TEST_TMPDIR:?}/out.${sig}" 2>&1 &
   pid=$!
+  set +m
   for ((i = 0; i < 300; i++)); do
     [[ ! -s "${made}" ]] || break
     sleep 0.1
@@ -696,6 +702,37 @@ signal_check() {
   [[ "${output}" == 'pull_request push' ]]
   run -0 yq '[.on[].branches[]] | join(" ")' "${CHECK_YML}"
   [[ "${output}" == 'main main' ]]
+}
+
+# bats test_tags=REPO-029
+@test "REPO-029: the job check runs as check on Linux and as check (macos-26) on macOS" {
+  run -0 yq '.jobs.check | [.name, .["runs-on"]] | join(" ")' "${CHECK_YML}"
+  # shellcheck disable=SC2016 # ${{ }} is GitHub's syntax, not the shell's
+  [[ "${output}" == '${{ matrix.name }} ${{ matrix.runner }}' ]]
+  run -0 yq '.jobs.check.strategy.matrix.include[] | .name + "=" + .runner' "${CHECK_YML}"
+  [[ "${output}" == $'check=ubuntu-26.04\ncheck (macos-26)=macos-26' ]]
+  run -0 yq '.jobs.check.strategy["fail-fast"]' "${CHECK_YML}"
+  [[ "${output}" == false ]]
+  # On macOS, Homebrew installs the install's BREW_PACKAGES before mise runs: the step brew
+  # passes those packages to brew install, and only there.
+  local script stubs="${BATS_TEST_TMPDIR:?}/stubs"
+  run -0 yq '.jobs.check.steps[] | select(.id == "brew") | .if' "${CHECK_YML}"
+  [[ "${output}" == *"runner.os == 'macOS'"* ]]
+  run -0 yq '[.jobs.check.steps[].id | select(.)] | join(" ")' "${CHECK_YML}"
+  [[ "${output}" == 'core brew mise run jactionlint-online' ]]
+  script="$(step_script check brew)"
+  mkdir -p "${stubs}"
+  printf '#!/bin/sh\nprintf "%%s\\n" "$*"\n' >"${stubs}/brew"
+  chmod +x "${stubs}/brew"
+  run -0 env PATH="${stubs}:${PATH}" bash --noprofile --norc -eo pipefail -c "${script}"
+  local want
+  sed '$d' .config/dotfiles/install >"${stubs}/install.sh"
+  # shellcheck disable=SC2016 # expanded by sh, not here
+  want="$(sh -c '. "$1" && printf "%s" "${BREW_PACKAGES}"' _ "${stubs}/install.sh")"
+  [[ -n "${want}" && "${output}" == "install ${want}" ]]
+  # The online jactionlint step runs in the Linux job only.
+  run -0 yq '.jobs.check.steps[] | select(.id == "jactionlint-online") | .if' "${CHECK_YML}"
+  [[ "${output}" == *"matrix.runner == 'ubuntu-26.04'"* ]]
 }
 
 # mise_from_config <job>: fails, saying why, unless the job's step core, run on the checkout's
@@ -939,8 +976,9 @@ install_repo() {
   run -0 install_repo "${home}"
   run -0 "${git_home[@]}" rev-parse --abbrev-ref '@{upstream}'
   [[ "${output}" == origin/main ]]
-  run -0 env -C "${home}" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
-    "${git_home[@]}" -c core.hooksPath=/dev/null pull --ff-only
+  # git -C, not env -C, which macOS's env lacks (D-086).
+  run -0 env GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+    git -C "${home}" "${git_home[@]:1}" -c core.hooksPath=/dev/null pull --ff-only
   # A second run changes nothing.
   before="$(repo_state)"
   run -0 install_repo "${home}"
@@ -974,7 +1012,18 @@ install_repo() {
   # Every path below the home folder, with what a link points to: what a dry run must keep.
   home_state() {
     local found
-    found="$(find "${home}" -printf '%P %y %l\n')"
+    # find -printf '%P %y %l' by hand: BSD find has no -printf (D-086).
+    local p paths found=''
+    paths="$(find "${home}")"
+    while IFS= read -r p; do
+      if [[ -L "${p}" ]]; then
+        found+="${p#"${home}"} l $(readlink "${p}")"$'\n'
+      elif [[ -d "${p}" ]]; then
+        found+="${p#"${home}"} d"$'\n'
+      else
+        found+="${p#"${home}"} f"$'\n'
+      fi
+    done <<<"${paths}"
     LC_ALL=C sort <<<"${found}"
   }
   # The dotfiles in small: an allowlist that opens nvim and mise whole, and claude through its
@@ -1030,7 +1079,7 @@ install_repo() {
   [[ "${output}" == child-logs ]] || fail ".claude holds: ${output}"
   [[ -f "${home}/.claude/child-logs/t.jsonl" && -f "${backup}/.claude/projects/p.jsonl" ]]
   [[ -d "${backup}/.claude/.hidden" && -f "${backup}/.claude/settings.json" ]]
-  run -0 stat -c %a "${backup}/.claude/.credentials.json"
+  run -0 file_mode "${backup}/.claude/.credentials.json"
   [[ "${output}" == 600 ]]
   run -0 env HOME="${home}" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
     "${git_home[@]}" status --porcelain --untracked-files=all
@@ -1168,8 +1217,9 @@ login_shell() {
 @test "REPO-036: the README is short, takes no outside pull requests and links the contents, the installation and the steps after installing" {
   local -r readme=.github/README.md doc=.config/dotfiles/doc
   local chapter tag
-  run -0 wc -l "${readme}"
-  ((${output%% *} <= 60))
+  # From stdin: BSD wc pads the count with spaces, and names no file then.
+  run -0 wc -l <"${readme}"
+  ((output <= 60))
   local text
   text="$(<"${readme}")"
   [[ "${text//$'\n'/ }" == *'takes no pull requests from other repositories'* ]]

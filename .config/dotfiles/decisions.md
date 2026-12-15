@@ -1467,7 +1467,9 @@ the user, never as root. Homebrew's bash is the login shell: `install` adds it t
 and runs `sudo chsh -s … "$USER"`, so sudo's password stays the only thing it asks for. The
 dotfiles' scripts and tests work with macOS's BSD tools as well as with GNU's; no GNU tool
 from Homebrew is put first on `PATH` for them. CI tests the install on GitHub's `macos-latest`
-runner as the runner user, with the Homebrew its image ships.
+runner as the runner user, with the Homebrew its image ships, and runs `check` on every pull
+request on `macos-26`, the oldest macOS supported, as well as on Linux. A script that needs
+bash 5 stops with a message naming Homebrew's bash when an older bash runs it.
 Why: macOS 26 is the last release for Intel Macs, and D-001 promises only what CI tests; a
 second lock platform nobody runs would be one more to keep in step. Homebrew is set up once per
 Mac and owns `/opt/homebrew` and the Xcode Command Line Tools; the dotfiles need it, but don't
@@ -1482,9 +1484,10 @@ a pinned sha256, as mise is (D-060); printing the `chsh` commands for the user t
 coreutils and sed from Homebrew first on `PATH`; a new CI user with its own Homebrew.
 Costs: a new Mac needs Homebrew installed by hand before `install`. The CI image already has
 Homebrew and many tools, so the job can miss a package that `BREW_PACKAGES` lacks. Scripts
-must avoid the GNU-only options of `sed`, `date`, `stat`, `readlink` and `mktemp`; the tests
-DEV-137 adds catch them.
-Affects: MISE-007, REPO-034, REPO-039
+must avoid the GNU-only options of `sed`, `date`, `stat`, `readlink`, `find`, `touch`, `env`
+and `mktemp`, and the GNU-only tools `timeout`, `setsid` and `sha256sum`; the macOS `check`
+job catches them. It doubles the runner time of `check`.
+Affects: MISE-007, REPO-029, REPO-034, REPO-039
 
 ## D-087 · 2026-12-15 · On macOS the shell runs Homebrew's bash, ahead of the system's
 `~/.bash_profile` puts `~/.local/bin`, then Homebrew's `bin` and `sbin` first on `PATH` itself,

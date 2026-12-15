@@ -10,6 +10,12 @@
 #            templates, then check-pins.sh
 # Exits 1 when a step fails or tools refuses, 2 on a usage error, the wrong checkout or a
 # missing tool.
+# What follows needs bash 5; macOS's own /bin/bash is 3.2 (D-086).
+if ((BASH_VERSINFO[0] < 5)); then
+  printf '%s: needs bash 5 or newer, not %s: put Homebrew'"'"'s bash first on PATH\n' \
+    "${0##*/}" "${BASH_VERSION}" >&2
+  exit 2
+fi
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -85,10 +91,15 @@ step() {
   "$@"
 }
 
-# A fingerprint of the mise lockfiles, to tell whether a second lock changed them.
+# A fingerprint of the mise lockfiles, to tell whether a second lock changed them: each file's
+# git blob hash and path. git, not sha256sum, which macOS lacks (D-086).
 lock_state() {
-  find .config/mise/mise.lock .config/mise/locks -type f -print0 2>/dev/null \
-    | sort -z | xargs -0 -r sha256sum
+  local f hash
+  find .config/mise/mise.lock .config/mise/locks -type f -print0 2>/dev/null | sort -z \
+    | while IFS= read -r -d '' f; do
+      hash="$(command git hash-object -- "${f}")"
+      printf '%s %s\n' "${hash}" "${f}"
+    done
 }
 
 check_pins() {

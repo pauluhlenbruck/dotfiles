@@ -20,7 +20,7 @@ readonly START_TIMEOUT=60
 
 teardown() {
   # The tmux server of tmux_test, if the test started one.
-  [[ ! -S "${BATS_TEST_TMPDIR:?}/tmux" ]] || tmux -S "${BATS_TEST_TMPDIR:?}/tmux" kill-server
+  remove_tmux_socket
   remove_temp_worktrees
 }
 
@@ -30,9 +30,9 @@ checkout_nvim() {
   local seconds="$1"
   shift
   if [[ "${DOTFILES_ROOT:?}" == "${HOME}" ]]; then
-    timeout "${seconds}" nvim "$@"
+    with_timeout "${seconds}" nvim "$@"
   else
-    timeout "${seconds}" .config/dotfiles/try nvim "$@"
+    with_timeout "${seconds}" .config/dotfiles/try nvim "$@"
   fi
 }
 
@@ -46,15 +46,19 @@ help_at() {
 
 # tmux_test <tmux args>...: runs tmux against the test's own server, without a config.
 tmux_test() {
-  tmux -S "${BATS_TEST_TMPDIR:?}/tmux" -f /dev/null "$@"
+  local socket
+  socket="$(tmux_socket)" || return 1
+  tmux -S "${socket}" -f /dev/null "$@"
 }
 
 # clipboard_nvim <command>: runs <command> in a clean Neovim with only the checkout's
 # remote_clipboard module set up, inside the test's tmux server, without SSH, Wayland or herdr.
 # $CLIPBOARD_CMD, if set, runs before the setup.
 clipboard_nvim() {
-  TMUX="${BATS_TEST_TMPDIR:?}/tmux,1,0" WAYLAND_DISPLAY='' SSH_TTY="${SSH_TTY:-}" \
-    SSH_CONNECTION='' HERDR_PANE_ID='' timeout "${START_TIMEOUT}" nvim --clean --headless \
+  local socket
+  socket="$(tmux_socket)" || return 1
+  TMUX="${socket},1,0" WAYLAND_DISPLAY='' SSH_TTY="${SSH_TTY:-}" \
+    SSH_CONNECTION='' HERDR_PANE_ID='' with_timeout "${START_TIMEOUT}" nvim --clean --headless \
     --cmd 'set rtp^=.config/nvim' --cmd "${CLIPBOARD_CMD:-}" \
     -c 'lua require("remote_clipboard").setup()' -c "$1" +qa 2>&1
 }
@@ -73,6 +77,12 @@ fake_macos() {
   chmod +x "${bin}/pbcopy" "${bin}/pbpaste"
   export PATH="${bin}:${PATH}"
   export CLIPBOARD_CMD='lua local has = vim.fn.has; vim.fn.has = function(f) return f == "mac" and 1 or has(f) end'
+}
+
+# hide_macos: makes clipboard_nvim see no macOS, so that without Wayland it has no local
+# clipboard on a Mac too (D-086).
+hide_macos() {
+  export CLIPBOARD_CMD='lua local has = vim.fn.has; vim.fn.has = function(f) return f ~= "mac" and has(f) or 0 end'
 }
 
 # paste_is <want>: fails, saying what it got, unless the + register reads <want>.
@@ -135,6 +145,7 @@ clipboard_is() {
 
 # bats test_tags=NVIM-010
 @test "NVIM-010: in tmux without SSH and Wayland, + reads tmux's current buffer" {
+  hide_macos
   tmux_test new-session -d
   tmux_test set-buffer one
   paste_is one
@@ -144,6 +155,7 @@ clipboard_is() {
 
 # bats test_tags=NVIM-010
 @test "NVIM-010: copying an empty + keeps tmux's buffers, and + reads empty until a new one" {
+  hide_macos
   tmux_test new-session -d
   tmux_test set-buffer one
   run -0 clipboard_nvim 'call setreg("+", "")'
@@ -214,7 +226,7 @@ clipboard_is() {
 # bats test_tags=NVIM-013,network,slow
 @test "NVIM-013: a start regenerates a tags older than the help files" {
   help_at dotfiles >/dev/null
-  touch -d 2000-01-01 "${TAGS}"
+  touch -t 200001010000 "${TAGS}"
   run -0 checkout_nvim "${INSTALL_TIMEOUT}" --headless +qa
   echo "${output}"
   [[ -z "${output}" ]]
