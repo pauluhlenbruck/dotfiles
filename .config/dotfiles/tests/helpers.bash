@@ -65,3 +65,24 @@ remove_temp_worktrees() {
 teardown() {
   remove_temp_worktrees
 }
+
+# mise_tool_sections: prints each tool of the [tools] table of the root's mise config.toml with a
+# tab and "core" or "extras": extras once a line is exactly "# Extras" (MISE-017, MISE-018).
+mise_tool_sections() {
+  awk '
+    /^\[/ { in_tools = ($0 == "[tools]"); next }
+    !in_tools { next }
+    $0 == "# Extras" { extras = 1; next }
+    /^"?[A-Za-z0-9:_.-]+"? *=/ {
+      key = $1; sub(/=.*/, "", key); gsub(/"/, "", key)
+      print key "\t" (extras ? "extras" : "core")
+    }
+  ' .config/mise/config.toml
+}
+
+# core_tools: prints the core tools (MISE-017), one per line.
+core_tools() {
+  local sections
+  sections="$(mise_tool_sections)" || return 1
+  awk -F '\t' '$2 == "core" { print $1 }' <<<"${sections}"
+}
