@@ -1293,17 +1293,17 @@ Nobara). Red Hat Enterprise Linux and its rebuilds (AlmaLinux, Rocky, CentOS Str
 `fedora` too. Fedora's Atomic desktops (Silverblue, Kinoite, …) are left out; `install` on one
 stops and says to run it in a `toolbox` container, which shares `$HOME`. Fedora on WSL is plain
 Fedora and needs nothing of its own. CI tests Fedora on `fedora:latest`.
-Why: only Fedora is wanted on a machine now, and D-001 promises only what CI tests. Red Hat
-Enterprise Linux 8 ships glibc 2.28 and bash 4.4, older than any supported system, so prebuilt
-mise tools may not run there; its packages need EPEL and CodeReady Builder, which on Red
-Hat Enterprise Linux itself takes a subscription that CI cannot hold. Whether the core tools
-work on it is unknown: a trial install on AlmaLinux 8 in CI, which no merge waits for, is to
-show it before this decision is reopened. Amazon Linux has no EPEL at all. On an Atomic desktop `dnf`
-cannot install on the host, and layering with `rpm-ostree` needs a reboot.
+Why: only Fedora is wanted on a machine, and Red Hat Enterprise Linux is not wanted at all;
+D-001 promises only what CI tests. It would not work either: a trial install on AlmaLinux 8 in
+CI found that the prebuilt `nvim` needs glibc 2.29 to 2.34 (Red Hat Enterprise Linux 8 ships
+2.28) and that `node` needs `libatomic`, which `install` does not add. With every tool at
+`latest` (D-002), an old glibc only falls further behind. Amazon Linux has no EPEL at all. On
+an Atomic desktop `dnf` cannot install on the host, and layering with `rpm-ostree` needs a
+reboot.
 Rejected: Fedora and every system that names it in `ID_LIKE`, as for Debian and Arch Linux
-(takes in Red Hat Enterprise Linux and Amazon Linux untested); Red Hat Enterprise Linux 8 and
-later now (a promise made before anything shows it can be kept); `rpm-ostree` on Atomic
-desktops.
+(takes in Red Hat Enterprise Linux and Amazon Linux untested); Red Hat Enterprise Linux 8 or
+9, or a standing trial job for one (a system nobody wants to run the dotfiles on);
+`rpm-ostree` on Atomic desktops.
 Costs: a Red Hat Enterprise Linux machine runs the dotfiles only by hand, outside the spec.
 Affects: REPO-039
 
