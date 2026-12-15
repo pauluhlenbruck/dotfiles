@@ -1090,11 +1090,13 @@ install_repo() {
 
 # login_shell <os> <shell> [dry]: runs the install script's set_login_shell as if on <os>
 # (Linux or Darwin) for a user tester whose login shell is <shell>, with id, getent, dscl and
-# sudo stubbed: sudo only logs its arguments to ${BATS_TEST_TMPDIR}/sudo.log. With dry, sets
-# DOTFILES_DRY_RUN=1.
+# sudo stubbed: sudo only logs its arguments to ${BATS_TEST_TMPDIR}/sudo.log. The script reads
+# ${BATS_TEST_TMPDIR}/shells in place of /etc/shells, so the host's own does not count; the
+# caller writes it. With dry, sets DOTFILES_DRY_RUN=1.
 login_shell() {
   local -r script="${BATS_TEST_TMPDIR:?}/install.sh" stubs="${BATS_TEST_TMPDIR:?}/stubs"
-  sed '$d' .config/dotfiles/install >"${script}"
+  sed -e '$d' -e "s|/etc/shells|${BATS_TEST_TMPDIR}/shells|g" .config/dotfiles/install \
+    >"${script}"
   mkdir -p "${stubs}"
   # shellcheck disable=SC2016 # $1 is the stub's own argument
   printf '#!/bin/sh\n[ "$1" = -un ] && echo tester || echo 1000\n' >"${stubs}/id"
@@ -1110,7 +1112,8 @@ login_shell() {
 
 # bats test_tags=REPO-034
 @test "REPO-034: install makes bash the login shell, Homebrew's on macOS, and keeps a bash" {
-  local -r log="${BATS_TEST_TMPDIR:?}/sudo.log"
+  local -r log="${BATS_TEST_TMPDIR:?}/sudo.log" shells="${BATS_TEST_TMPDIR:?}/shells"
+  printf '%s\n' /bin/bash /bin/zsh >"${shells}"
   # Linux: sh becomes /bin/bash; any bash stays.
   run -0 login_shell Linux /bin/sh
   run -0 cat "${log}"
@@ -1118,15 +1121,19 @@ login_shell() {
   run -0 login_shell Linux /usr/bin/bash
   [[ -z "${output}" ]] || fail "set_login_shell said: ${output}"
   [[ ! -s "${log}" ]]
-  # macOS: zsh and Apple's bash 3.2 become Homebrew's bash, added to /etc/shells first (this
-  # Linux host's /etc/shells lacks it); Homebrew's bash stays.
+  # macOS: zsh and Apple's bash 3.2 become Homebrew's bash, added to /etc/shells first when it
+  # lacks it; Homebrew's bash stays.
   run -0 login_shell Darwin /bin/bash
   run -0 cat "${log}"
-  # shellcheck disable=SC2016 # the literal command line sudo was given
-  [[ "${lines[0]}" == 'sh -c printf "%s\n" "$1" >>/etc/shells sh /opt/homebrew/bin/bash' ]] \
+  [[ "${lines[0]}" == "sh -c printf \"%s\\n\" \"\$1\" >>${shells} sh /opt/homebrew/bin/bash" ]] \
     || fail "sudo ran: ${output}"
   [[ "${lines[1]}" == 'chsh -s /opt/homebrew/bin/bash tester' && "${#lines[@]}" == 2 ]] \
     || fail "sudo ran: ${output}"
+  # With Homebrew's bash in /etc/shells, as after a first install, only chsh runs.
+  echo /opt/homebrew/bin/bash >>"${shells}"
+  run -0 login_shell Darwin /bin/zsh
+  run -0 cat "${log}"
+  [[ "${output}" == 'chsh -s /opt/homebrew/bin/bash tester' ]] || fail "sudo ran: ${output}"
   run -0 login_shell Darwin /opt/homebrew/bin/bash
   [[ -z "${output}" ]] || fail "set_login_shell said: ${output}"
   [[ ! -s "${log}" ]]
