@@ -133,10 +133,11 @@ Prefix: `REPO`
   profile, findings of every level failing. (→ D-035, D-036, D-037, D-039, D-040, D-041,
   D-088)
 - **REPO-030** `pauluhlenbruck/dotfiles` has one active ruleset, `main`, on the default branch.
-  It requires a pull request merged by squash only and the status checks `ci (ubuntu:latest)`, `ci (debian:latest)`,
-  `ci (archlinux:latest)`, `ci (fedora:latest)` and `ci (macos-latest)` (REPO-035)
-  from GitHub Actions, passing on a branch up to date with `main`. Its one bypass actor is the Repository admin
-  role in mode `always`, so direct commits (REPO-022) are pushed to `main` from `$HOME`. The repository offers "Update branch" on pull requests.
+  It requires a pull request merged by squash only and, as status checks from GitHub Actions,
+  the job of every supported system (REPO-039): every job `ci (<system>)` of `ci.yml`
+  (REPO-035), and no other, passing on a branch up to date with `main`. Its one bypass actor is
+  the Repository admin role in mode `always`, so direct commits (REPO-022) are pushed to `main`
+  from `$HOME`. The repository offers "Update branch" on pull requests.
   Its tests read GitHub's API and are tagged `network` (REPO-042); without `gh` logged in, or
   without admin access to the repository, they fail with a message that names what is missing.
   (→ D-031, D-051)

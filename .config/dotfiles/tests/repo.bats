@@ -11,8 +11,6 @@ readonly CI_YML=.github/workflows/ci.yml
 readonly GITHUB_REPO=repos/pauluhlenbruck/dotfiles
 # The status checks REPO-030's ruleset requires, all from GitHub Actions (integration 15368).
 # REPO-035's test checks that they are the jobs of ci.yml.
-readonly REQUIRED_CHECKS=('ci (archlinux:latest)' 'ci (debian:latest)' 'ci (fedora:latest)'
-  'ci (macos-latest)' 'ci (ubuntu:latest)')
 readonly ACTIONS_INTEGRATION=15368
 
 # fail <message>: prints the message and fails.
@@ -764,13 +762,18 @@ require_admin() {
 @test "REPO-030: the ruleset main requires squash merges and the status checks, admins bypass" {
   require_live
   require_admin
-  local id want ruleset
+  local id want ruleset lines
+  local -a systems
+  # The wanted checks: the job ci (<system>) of every system of ci.yml's matrix (REPO-035).
+  lines="$(yq '.jobs.ci.strategy.matrix.include[].system' "${CI_YML}")"
+  [[ -n "${lines}" ]] || fail "${CI_YML}: the matrix names no system"
+  mapfile -t systems <<<"${lines}"
   id="$(gh api "${GITHUB_REPO}/rulesets" --jq '[.[] | select(.target == "branch")]
     | if length == 1 and .[0].name == "main" then .[0].id else empty end')"
   [[ -n "${id}" ]] || fail "not exactly one branch ruleset, named main"
   want="$(jq -nc --argjson app "${ACTIONS_INTEGRATION}" \
-    '$ARGS.positional | map({context: ., integration_id: $app}) | sort_by(.context)' \
-    --args "${REQUIRED_CHECKS[@]}")"
+    '$ARGS.positional | map({context: "ci (\(.))", integration_id: $app}) | sort_by(.context)' \
+    --args "${systems[@]}")"
   ruleset="$(gh api "${GITHUB_REPO}/rulesets/${id}")"
   jq -e --argjson want "${want}" '
     .enforcement == "active"
@@ -1102,24 +1105,6 @@ login_shell() {
   [[ "${output}" == 0 ]]
   run -0 yq '[.jobs.ci.steps[].id | select(.)] | join(" ")' "${CI_YML}"
   [[ "${output}" == 'setup refuse-sudo install head pull rust typescript check jactionlint-online' ]]
-}
-
-# bats test_tags=REPO-035
-@test "REPO-035: the jobs are the status checks REPO-030 requires" {
-  local s c lines found
-  local -a systems
-  lines="$(yq '.jobs.ci.strategy.matrix.include[].system' "${CI_YML}")"
-  [[ -n "${lines}" ]]
-  mapfile -t systems <<<"${lines}"
-  ((${#systems[@]} == ${#REQUIRED_CHECKS[@]})) \
-    || fail "${#systems[@]} jobs, ${#REQUIRED_CHECKS[@]} required checks"
-  for s in "${systems[@]}"; do
-    found=0
-    for c in "${REQUIRED_CHECKS[@]}"; do
-      [[ "${c}" != "ci (${s})" ]] || found=1
-    done
-    ((found)) || fail "ci (${s}) is not among REPO-030's required checks"
-  done
 }
 
 # bats test_tags=REPO-036
