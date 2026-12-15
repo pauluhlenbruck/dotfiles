@@ -109,3 +109,9 @@ Prefix: `AGENT`
   present, is one string of entries separated by single spaces, each a tool name or
   `Name(pattern)` with no space inside; a command prefix is written `Bash(<command>:*)`.
   (→ D-083)
+- **AGENT-019** The `dotfiles-trim` skill reviews what agents read (`AGENTS.md` files, skills,
+  the spec and `decisions.md`) for text that repeats another of these files, restates a rule or
+  tells an agent nothing it acts on. It reports first, with the bytes each fix saves, and edits
+  only the rows the user approves, through `dotfiles-issue` and `dotfiles-change`, and never the
+  README or the help (AGENT-016). Only the user starts it: its front matter sets
+  `disable-model-invocation` to true. (→ D-089)

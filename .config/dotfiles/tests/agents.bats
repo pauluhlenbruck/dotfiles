@@ -218,3 +218,10 @@ skill_links_are() {
   done
   ((! bad))
 }
+
+# bats test_tags=AGENT-019
+@test "AGENT-019: only the user starts dotfiles-trim" {
+  run -0 yq --front-matter=extract '.disable-model-invocation' \
+    "${SKILLS_DIR}/dotfiles-trim/SKILL.md"
+  [[ "${output}" == true ]]
+}

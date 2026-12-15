@@ -1497,3 +1497,15 @@ longer runs `check` in a plain clone, the worktree case; each worktree session d
 install` brings the extras too, so CI no longer shows that no tracked file needs one
 (MISE-018). Raising `min_version` means a new pin and installer sha256 in `install`.
 Affects: REPO-029, REPO-030, REPO-035, MISE-013
+
+## D-089 · 2026-12-16 · A skill only the user starts says so in a Claude Code field
+A skill that is a review the user asks for by name sets `disable-model-invocation: true` in its
+front matter. Claude Code then offers it as `/<name>` only and keeps its description out of
+every session's context.
+Why: a description costs context in every session, also in every other project, and an agent
+that starts a whole review on its own judgement spends far more.
+Rejected: `metadata` (the Agent Skills field for extras: Claude Code does not act on it); a
+slash command outside the skills (a second place and format for the same kind of file).
+Costs: the field is Claude Code's own. The Agent Skills specification does not say whether an
+unknown field is valid, so another agent may ignore it and offer the skill to its model.
+Affects: AGENT-019
