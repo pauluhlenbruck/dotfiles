@@ -1,6 +1,6 @@
 ---
 name: dotfiles-docs
-description: Consolidate the dotfiles docs (~/.github/README.md and the Neovim help in ~/.config/dotfiles/doc/): report facts said twice, spec rules restated instead of linked, stale commands or paths, owner workflow in the user manual, chapters to merge, move or shorten; then edit only the rows the user approves. Use when asked to consolidate, tidy, dedupe, review or shorten the dotfiles docs, help, manual or README.
+description: "Consolidate the dotfiles docs (~/.github/README.md and the Neovim help in ~/.config/dotfiles/doc/): report facts said twice, spec rules restated instead of linked, stale commands or paths, owner workflow in the user manual, chapters to merge, move or shorten; then edit only the rows the user approves. Use when asked to consolidate, tidy, dedupe, review or shorten the dotfiles docs, help, manual or README."
 allowed-tools: Bash(~/.config/dotfiles/check *)
 ---
 

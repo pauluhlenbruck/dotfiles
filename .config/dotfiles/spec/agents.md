@@ -3,9 +3,12 @@
 Scope: `.config/agents/**`, `.config/claude/**`
 Prefix: `AGENT`
 
-- **AGENT-001** Portable instructions for any coding agent live in
-  `~/.config/agents/AGENTS.md`. `~/.config/claude/CLAUDE.md` only imports it and
-  `~/.config/claude/AGENTS.local.md`, in that order.
+- **AGENT-001** Agent instructions are `AGENTS.md` files (agents.md) and skills are in the
+  Agent Skills format (agentskills.io), so any agent that supports those standards can use
+  them. Claude Code is the agent the setup is tested with; its settings, the skill links of
+  AGENT-006 and the worktree sessions are its own. Portable instructions for every project
+  live in `~/.config/agents/AGENTS.md`. `~/.config/claude/CLAUDE.md` only imports it and
+  `~/.config/claude/AGENTS.local.md`, in that order. (→ D-083)
 - **AGENT-002** Claude Code's user directory is `~/.config/claude` (`CLAUDE_CONFIG_DIR`, see
   SHELL-003). `~/.claude` holds nothing but `child-logs/`, and nothing in it is tracked.
   (→ D-005)
@@ -98,3 +101,7 @@ Prefix: `AGENT`
   `gh pr merge` (AGENT-013). The rules match command text, so they catch a slip, not a
   workaround such as `sh -c` or a full path to git; the prohibitions stay in the instructions.
   (→ D-082)
+- **AGENT-018** Each skill's `SKILL.md` starts with YAML front matter that a strict YAML
+  parser reads, holding a `name` equal to the skill's folder name, of 1 to 64 characters from
+  `a-z`, `0-9` and single hyphens, with no hyphen at either end, and a `description` of 1 to
+  1024 characters, as the Agent Skills specification requires. (→ D-083)

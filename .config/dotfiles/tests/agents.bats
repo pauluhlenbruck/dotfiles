@@ -147,3 +147,38 @@ setting_is() {
   done
   ((! bad))
 }
+
+# bats test_tags=AGENT-018
+@test "AGENT-018: every SKILL.md has valid Agent Skills front matter" {
+  local file dir first name desc bad=0
+  for file in "${SKILLS_DIR}"/*/SKILL.md; do
+    dir="${file%/SKILL.md}"
+    dir="${dir##*/}"
+    first=''
+    read -r first <"${file}" || true
+    [[ "${first}" == '---' ]] || {
+      echo "${file}: does not start with front matter"
+      bad=1
+      continue
+    }
+    if ! name="$(yq --front-matter=extract '.name // ""' "${file}")" \
+      || ! desc="$(yq --front-matter=extract '.description // "" | length' "${file}")"; then
+      echo "${file}: front matter is not valid YAML"
+      bad=1
+      continue
+    fi
+    if [[ "${name}" != "${dir}" ]]; then
+      echo "${file}: name '${name}' is not the folder name '${dir}'"
+      bad=1
+    fi
+    if ((${#name} > 64)) || [[ ! "${name}" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+      echo "${file}: name '${name}' breaks the Agent Skills naming rules"
+      bad=1
+    fi
+    if ((desc < 1 || desc > 1024)); then
+      echo "${file}: description has ${desc} characters, not 1 to 1024"
+      bad=1
+    fi
+  done
+  ((! bad))
+}

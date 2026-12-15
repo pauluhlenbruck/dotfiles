@@ -1,6 +1,6 @@
 ---
 name: dotfiles-issue
-description: Find or propose the Linear issue (team DEV, label dotfiles) for a dotfiles change or for open work found while working: duplicate check, labels from the spec Prefixes and the lane, body, creation only after the user agrees. Use before editing a tracked dotfile (dotfiles-change step 1.0), when a drift report has rows to defer, or when open work turns up mid-task.
+description: "Find or propose the Linear issue (team DEV, label dotfiles) for a dotfiles change or for open work found while working: duplicate check, labels from the spec Prefixes and the lane, body, creation only after the user agrees. Use before editing a tracked dotfile (dotfiles-change step 1.0), when a drift report has rows to defer, or when open work turns up mid-task."
 allowed-tools: mcp__claude_ai_Linear__list_issues, mcp__claude_ai_Linear__list_issue_labels, mcp__claude_ai_Linear__get_issue
 ---
 

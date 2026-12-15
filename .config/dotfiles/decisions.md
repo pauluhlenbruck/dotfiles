@@ -1383,3 +1383,19 @@ when wanted).
 Costs: a harmless command that only mentions a denied text, such as a `grep` for it, is
 denied too.
 Affects: AGENT-017, REPO-047
+
+## D-083 · 2026-12-15 · Open agent standards, tested with Claude Code
+Agent instructions are `AGENTS.md` files and skills are in the Agent Skills format, so any
+agent that supports those standards can read them. Claude Code is the one agent the setup is
+tested with: its settings, the skill links in `~/.config/claude/skills` and the worktree
+sessions serve it alone. Skill front matter is checked against the Agent Skills
+specification, which Claude Code's lenient parser does not enforce.
+Why: the owner wants the instructions and skills to stay usable by other agents, while only
+one agent is used and tested day to day. Claude Code read three skills whose `description`
+held an unquoted `: `, which a strict YAML parser rejects; only a test catches that.
+Rejected: naming Claude Code the only supported agent (it gives up the open formats); a
+tracked `~/.config/CLAUDE.md` that imports `AGENTS.md` (DEV-153 proposed it; the owner
+declined it).
+Costs: the skills still name Claude Code's own tools, so other agents cannot yet use them as
+they stand.
+Affects: AGENT-001, AGENT-018
