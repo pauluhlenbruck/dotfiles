@@ -169,13 +169,16 @@ Prefix: `REPO`
   other than `root`) unless `DOTFILES_ALLOW_ROOT=1`. When it succeeds, MISE-001's packages are
   installed; `~/.dotfiles` is a bare clone of `$DOTFILES_REPO` (default
   `https://github.com/pauluhlenbruck/dotfiles.git`), configured as REPO-002 and REPO-012 say,
-  with `$DOTFILES_REF` (default `main`) checked out, and every file the checkout replaced, and
+  with `$DOTFILES_REF` (default `main`) checked out; when `$DOTFILES_REF` is a branch, that
+  branch's upstream is `origin/<branch>`, which is fetched, so `pull` works (a tag or commit
+  gets no upstream); every file the checkout replaced, and
   `~/.gitconfig`, is listed and moved into a new `~/.dotfiles-backup/<timestamp>/`; mise is
   installed from one pinned release (`# pin:`) whose installer matched a pinned sha256 before
   it ran, and `mise install` and `mise doctor` passed; each machine-local file of REPO-004
   exists; and when `~/.config/git/config.local` sets no git identity, the commands that set one
   are printed. When `~/.dotfiles` exists and is not a bare clone of the same repo, it changes
-  nothing. A second run changes no file.
+  nothing. A run on a machine set up earlier gives a branch without an upstream its upstream
+  and changes nothing else; a second run changes no file.
   (→ D-049, D-050, D-060, D-065)
 - **REPO-035** `.github/workflows/fresh.yml` tests `.config/dotfiles/install` on clean systems
   on every pull request to `main`, every push to `main`, weekly on `main` (`schedule`) and by
@@ -186,6 +189,8 @@ Prefix: `REPO`
   repository and the branch under test, and fails unless:
   `curl … | sudo sh` is refused as REPO-034 says and leaves no `/root/.dotfiles`;
   `HEAD` of `~/.dotfiles` is then the commit under test;
+  `pull --ff-only` on `~/.dotfiles` exits 0, and `status -sb` names the branch under test
+  tracking `origin/<branch>`;
   `~/.config/dotfiles/check --exclude REPO-030`, plus `--exclude REPO-023` off `main`, in a
   login shell, exits 0 and skips no test as `live`;
   `mise install` in a new Rust project (MISE-010) and in a new TypeScript project that pins a

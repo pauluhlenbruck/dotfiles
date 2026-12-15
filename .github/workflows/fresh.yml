@@ -1,8 +1,9 @@
 # Tests .config/dotfiles/install on clean systems (REPO-035, REPO-034): one container job per
 # image in the matrix; add a system with one more entry. Each job does what a user does: it
 # brings only curl and sudo, and as a user with sudo pipes the install script of the commit
-# under test to sh, then sets a git identity as the manual says and runs check in $HOME. Before
-# that, it checks that the script refuses to run through sudo (REPO-034, D-060).
+# under test to sh, checks that the branch pulls, then sets a git identity as the manual says
+# and runs check in $HOME. Before that, it checks that the script refuses to run through sudo
+# (REPO-034, D-060).
 # Last, it sets up Rust as a Rust repository does (MISE-010, D-055), and Node and pnpm as a
 # TypeScript repository does; neither may change the global mise.lock (MISE-016, D-056).
 # The step ids are what REPO-035's tests in .config/dotfiles/tests/repo.bats look for (D-071).
@@ -111,6 +112,23 @@ jobs:
           head=$(sudo -u "${TEST_USER}" -H git --git-dir="/home/${TEST_USER}/.dotfiles" rev-parse HEAD)
           if [[ "${head}" != "${SHA}" ]]; then
             echo "::error::~/.dotfiles has ${head} checked out, not ${SHA}"
+            exit 1
+          fi
+      # REPO-034: the branch under test tracks origin/<branch>, so `dotfiles pull` works as the
+      # manual says. The pull finds nothing new: the install has just fetched.
+      - id: pull
+        name: Check that the branch has its upstream and pulls
+        run: |
+          dotfiles=(sudo -u "${TEST_USER}" -H git -C "/home/${TEST_USER}"
+            --git-dir="/home/${TEST_USER}/.dotfiles" --work-tree="/home/${TEST_USER}")
+          if ! "${dotfiles[@]}" pull --ff-only; then
+            echo "::error::git pull --ff-only on ~/.dotfiles failed after the install"
+            exit 1
+          fi
+          status=$("${dotfiles[@]}" status -sb)
+          status=${status%%$'\n'*}
+          if [[ "${status}" != "## ${DOTFILES_REF}...origin/${DOTFILES_REF}" ]]; then
+            echo "::error::~/.dotfiles shows '${status}', not ${DOTFILES_REF} tracking origin/${DOTFILES_REF}"
             exit 1
           fi
       - id: check
