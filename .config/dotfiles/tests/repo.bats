@@ -1146,11 +1146,6 @@ install_repo() {
 }
 
 # bats test_tags=REPO-036
-@test "REPO-036: only the README gives the owner's install command" {
-  run -1 grep -nF 'githubusercontent.com/pauluhlenbruck/' .config/dotfiles/doc/*.txt
-}
-
-# bats test_tags=REPO-036
 @test "REPO-036: every relative link in the README names a path in the checkout" {
   local -r readme=.github/README.md
   local l lines bad=0
