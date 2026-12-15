@@ -20,7 +20,7 @@ readonly START_TIMEOUT=60
 
 teardown() {
   # The tmux server of tmux_test, if the test started one.
-  [[ ! -S "${BATS_TEST_TMPDIR:?}/tmux" ]] || tmux -S "${BATS_TEST_TMPDIR:?}/tmux" kill-server
+  remove_tmux_socket
   remove_temp_worktrees
 }
 
@@ -46,14 +46,18 @@ help_at() {
 
 # tmux_test <tmux args>...: runs tmux against the test's own server, without a config.
 tmux_test() {
-  tmux -S "${BATS_TEST_TMPDIR:?}/tmux" -f /dev/null "$@"
+  local socket
+  socket="$(tmux_socket)" || return 1
+  tmux -S "${socket}" -f /dev/null "$@"
 }
 
 # clipboard_nvim <command>: runs <command> in a clean Neovim with only the checkout's
 # remote_clipboard module set up, inside the test's tmux server, without SSH, Wayland or herdr.
 # $CLIPBOARD_CMD, if set, runs before the setup.
 clipboard_nvim() {
-  TMUX="${BATS_TEST_TMPDIR:?}/tmux,1,0" WAYLAND_DISPLAY='' SSH_TTY="${SSH_TTY:-}" \
+  local socket
+  socket="$(tmux_socket)" || return 1
+  TMUX="${socket},1,0" WAYLAND_DISPLAY='' SSH_TTY="${SSH_TTY:-}" \
     SSH_CONNECTION='' HERDR_PANE_ID='' with_timeout "${START_TIMEOUT}" nvim --clean --headless \
     --cmd 'set rtp^=.config/nvim' --cmd "${CLIPBOARD_CMD:-}" \
     -c 'lua require("remote_clipboard").setup()' -c "$1" +qa 2>&1

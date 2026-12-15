@@ -159,11 +159,12 @@ path_after_login() {
   local home want
   home="$(fake_home)"
   want="${home}/.config/claude"$'\n'"${home}/.config/readline/inputrc"$'\n'"${home}/.config/mise"
-  run --separate-stderr clean "${home}" bash -lc \
-    'printenv CLAUDE_CONFIG_DIR INPUTRC MISE_GLOBAL_CONFIG_ROOT'
+  # One printenv per name: BSD printenv takes only one (D-086).
+  # shellcheck disable=SC2016 # the commands are for the shell under test
+  local -r print='for v in CLAUDE_CONFIG_DIR INPUTRC MISE_GLOBAL_CONFIG_ROOT; do printenv "${v}"; done'
+  run --separate-stderr clean "${home}" bash -lc "${print}"
   output_is "${want}"
-  run --separate-stderr clean "${home}" bash -ic \
-    'printenv CLAUDE_CONFIG_DIR INPUTRC MISE_GLOBAL_CONFIG_ROOT'
+  run --separate-stderr clean "${home}" bash -ic "${print}"
   output_is "${want}"
 }
 
@@ -375,15 +376,18 @@ EOF
 
 # bats test_tags=SHELL-014
 @test "SHELL-014: login and other interactive shells run /etc/bashrc without its title hook" {
-  local home term opts
+  local home term opts mark
   [[ -f /etc/bashrc ]] || skip "no /etc/bashrc"
   home="$(fake_home)"
+  # The run-once mark /etc/bashrc leaves: Fedora's sets BASHRCSOURCED=Y, macOS's sets none.
+  # shellcheck disable=SC2016 # the commands are for the shell under test
+  mark="$(clean "${home}" bash --norc -ic '. /etc/bashrc; echo "${BASHRCSOURCED-}"' 2>/dev/null)"
   for term in xterm-256color screen-256color; do
     for opts in -ic -lic; do
       # shellcheck disable=SC2016 # the commands are for the shell under test
       run --separate-stderr clean "${home}" TERM="${term}" bash "${opts}" \
         'echo "${BASHRCSOURCED-}"; printf "%s\n" "${PROMPT_COMMAND[@]}"'
-      output_is $'Y\nhistory -a'
+      output_is "${mark}"$'\nhistory -a'
     done
   done
 }

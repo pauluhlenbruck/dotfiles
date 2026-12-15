@@ -45,7 +45,9 @@ declare -gA TMUX_EQUIVALENT=(
 # tmux_bare <tmux command>...: runs the commands (separated by ';' arguments) in a private
 # tmux server that has only tmux's defaults, then stops it.
 tmux_bare() {
-  tmux -S "${BATS_TEST_TMPDIR:?}/tmux.sock" -f /dev/null start-server \; "$@" \; kill-server
+  local socket
+  socket="$(tmux_socket)" || return 1
+  tmux -S "${socket}" -f /dev/null start-server \; "$@" \; kill-server
 }
 
 # tmux_conf <tmux command>...: tmux_bare after sourcing the tracked tmux.conf.

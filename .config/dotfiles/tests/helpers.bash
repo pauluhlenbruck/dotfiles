@@ -62,7 +62,33 @@ remove_temp_worktrees() {
   dotfiles_git worktree prune
 }
 
+# tmux_socket: prints the path of the test's tmux socket, in a folder of its own under /tmp
+# that the first call makes. A socket path has at most 104 bytes on macOS, and macOS's
+# $TMPDIR alone takes about 50 of them (D-086). remove_tmux_socket removes the folder.
+tmux_socket() {
+  local -r note="${BATS_TEST_TMPDIR:?}/.tmux_socket"
+  local dir
+  if [[ ! -f "${note}" ]]; then
+    dir="$(mktemp -d /tmp/bats-tmux.XXXXXX)" || return 1
+    printf '%s\n' "${dir}" >"${note}"
+  fi
+  printf '%s/s\n' "$(<"${note}")"
+}
+
+# Stops the tmux server on the socket tmux_socket gave, if any, and removes its folder. A test
+# file with its own teardown calls it.
+remove_tmux_socket() {
+  local -r note="${BATS_TEST_TMPDIR:?}/.tmux_socket"
+  local dir
+  [[ -f "${note}" ]] || return 0
+  dir="$(<"${note}")"
+  [[ ! -S "${dir}/s" ]] || tmux -S "${dir}/s" kill-server 2>/dev/null || true
+  rm -rf "${dir}"
+  rm -f "${note}"
+}
+
 teardown() {
+  remove_tmux_socket
   remove_temp_worktrees
 }
 
