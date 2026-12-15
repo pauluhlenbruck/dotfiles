@@ -12,7 +12,8 @@ readonly FRESH_YML=.github/workflows/fresh.yml
 readonly GITHUB_REPO=repos/pauluhlenbruck/dotfiles
 # The status checks REPO-030's ruleset requires, all from GitHub Actions (integration 15368).
 # REPO-035's test checks that every install job of fresh.yml is among them.
-readonly REQUIRED_CHECKS=(check templates 'install (archlinux:latest)' 'install (ubuntu:26.04)')
+readonly REQUIRED_CHECKS=(check templates 'install (archlinux:latest)' 'install (fedora:latest)'
+  'install (ubuntu:26.04)')
 readonly ACTIONS_INTEGRATION=15368
 
 # fail <message>: prints the message and fails.
@@ -851,7 +852,7 @@ signal_check() {
   # shellcheck disable=SC2016 # ${{ }} is GitHub's syntax, not the shell's
   local -r image='${{ matrix.system }}' token='${{ github.token }}'
   run -0 yq '.jobs.install.strategy.matrix.system | join(" ")' "${FRESH_YML}"
-  [[ "${output}" == 'ubuntu:26.04 archlinux:latest' ]]
+  [[ "${output}" == 'ubuntu:26.04 archlinux:latest fedora:latest' ]]
   run -0 yq '.jobs.install.container.image' "${FRESH_YML}"
   [[ "${output}" == "${image}" ]]
   run -0 yq '[.jobs[].steps[] | select(has("uses"))] | length' "${FRESH_YML}"
