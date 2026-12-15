@@ -1485,3 +1485,19 @@ Homebrew and many tools, so the job can miss a package that `BREW_PACKAGES` lack
 must avoid the GNU-only options of `sed`, `date`, `stat`, `readlink` and `mktemp`; the tests
 DEV-137 adds catch them.
 Affects: MISE-007, REPO-034, REPO-039
+
+## D-087 · 2026-12-15 · On macOS the shell runs Homebrew's bash, ahead of the system's
+`~/.bash_profile` puts `~/.local/bin`, then Homebrew's `bin` and `sbin` first on `PATH` itself,
+moving them to the front when they are already there, without `brew shellenv`. Homebrew's
+bash-completion is the last place `~/.bashrc` looks for one. The bash dotfiles need bash 5.1 or
+newer; on a Mac the shell tests run Homebrew's bash.
+Why: macOS's `/etc/profile` runs `path_helper`, which puts the system's folders ahead of an
+inherited `PATH`, as in a tmux pane's login shell; `bash` would then be Apple's 3.2. Sorting
+the folders in `~/.bash_profile` puts them back in order after it, costs no extra process and
+is testable on Linux. Homebrew's bash is the login shell (D-086), and `~/.bashrc` already relies
+on bash 5.1's `PROMPT_COMMAND` array.
+Rejected: `brew shellenv` (a process per login shell, and variables nothing here reads); bash
+dotfiles and tests that stay bash 3.2-safe (more code for a bash that is never the login shell).
+Costs: a program that starts macOS's `/bin/bash` 3.2 on `~/.bashrc` gets a broken interactive
+setup.
+Affects: SHELL-001, SHELL-011

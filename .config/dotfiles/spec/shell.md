@@ -3,8 +3,9 @@
 Scope: `.bash_profile`, `.bashrc`, `.config/bash/**`, `.config/readline/**`
 Prefix: `SHELL`
 
-- **SHELL-001** Bash login shells read `~/.bash_profile`, which puts `~/.local/bin` on `PATH`
-  once and then sources `~/.bashrc`.
+- **SHELL-001** Bash login shells read `~/.bash_profile`, which puts `~/.local/bin` first on
+  `PATH`, then Homebrew's `/opt/homebrew/bin` and `/opt/homebrew/sbin` where they exist, each
+  once, ahead of every other folder, and then sources `~/.bashrc`. (→ D-087)
 - **SHELL-002** Every shell that reads `~/.bashrc`, interactive or not, gets the mise shims on
   `PATH`; interactive shells also get full `mise activate bash`. A clean login shell finds the
   mise tools.
@@ -27,7 +28,8 @@ Prefix: `SHELL`
   `user@host: dir`, as Debian's default `~/.bashrc` does. (→ D-058)
 - **SHELL-010** Bash dotfiles follow the Google Shell Style Guide.
 - **SHELL-011** Interactive shells not in POSIX mode load the system's bash-completion
-  (`/usr/share/bash-completion/bash_completion`, else `/etc/bash_completion`) when one exists.
+  (`/usr/share/bash-completion/bash_completion`, else `/etc/bash_completion`, else
+  `/opt/homebrew/share/bash-completion/bash_completion`) when one exists. (→ D-087)
 - **SHELL-012** `dotfiles help` opens the help tag `dotfiles` (REPO-038) in Neovim as the only
   window; `dotfiles help <topic>` opens the tag `<topic>`. (→ D-064)
 - **SHELL-013** Interactive shells with `fzf` on `PATH` load its key bindings (Ctrl-R history,

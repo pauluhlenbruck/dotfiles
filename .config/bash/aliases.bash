@@ -1,7 +1,12 @@
 # shellcheck shell=bash
 # Aliases for interactive bash, sourced by ~/.bashrc.
 
-alias ls='ls --color=auto'
+# macOS's BSD ls colours with -G.
+if [[ "${OSTYPE}" == darwin* ]]; then
+  alias ls='ls -G'
+else
+  alias ls='ls --color=auto'
+fi
 alias grep='grep --color=auto'
 alias ll='ls -alF'
 alias la='ls -A'
@@ -21,12 +26,16 @@ dotfiles() {
 }
 
 # Git completion for `dotfiles`. bash-completion loads git's completion lazily,
-# on the first `git <Tab>`, so load it now to get __git_complete.
-if ! declare -F __git_complete >/dev/null \
-  && [[ -f /usr/share/bash-completion/completions/git ]]; then
-  # shellcheck source=/dev/null
-  . /usr/share/bash-completion/completions/git
-fi
+# on the first `git <Tab>`, so load it now to get __git_complete. On macOS, git
+# and its completion come with the Command Line Tools that Homebrew needs.
+for git_completion in /usr/share/bash-completion/completions/git \
+  /Library/Developer/CommandLineTools/usr/share/git-core/git-completion.bash; do
+  if ! declare -F __git_complete >/dev/null && [[ -f "${git_completion}" ]]; then
+    # shellcheck source=/dev/null
+    . "${git_completion}"
+  fi
+done
+unset git_completion
 if declare -F __git_complete >/dev/null; then
   __git_complete dotfiles __git_main
 fi
