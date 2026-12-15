@@ -12,8 +12,8 @@ numbered rules.
 
 | System | Install script | Tested in CI | In daily use |
 | --- | --- | --- | --- |
-| Ubuntu | yes | 26.04, on every pull request and weekly | server, WSL |
-| Debian | yes | no | no |
+| Ubuntu | yes | latest LTS, on every pull request and weekly | server, WSL |
+| Debian | yes | latest stable, on every pull request and weekly | no |
 | Arch Linux | yes | latest, on every pull request and weekly | no |
 | Omarchy | yes, as Arch | no | yes |
 | Fedora | yes | latest, on every pull request and weekly | no |

@@ -139,8 +139,8 @@ Prefix: `REPO`
   D-041, D-086)
 - **REPO-030** `pauluhlenbruck/dotfiles` has one active ruleset, `main`, on the default branch.
   It requires a pull request merged by squash only and the status checks `check`,
-  `templates` (REPO-045), `install (ubuntu:26.04)`, `install (archlinux:latest)`,
-  `install (fedora:latest)` and `install (macos-latest)` (REPO-035)
+  `templates` (REPO-045), `install (ubuntu:latest)`, `install (debian:latest)`,
+  `install (archlinux:latest)`, `install (fedora:latest)` and `install (macos-latest)` (REPO-035)
   from GitHub Actions, passing on a branch up to date with `main`. Its one bypass actor is the Repository admin
   role in mode `always`, so direct commits (REPO-022) are pushed to `main` from `$HOME`. The repository offers "Update branch" on pull requests.
   Its tests read GitHub's API and are tagged `network` (REPO-042); without `gh` logged in, or

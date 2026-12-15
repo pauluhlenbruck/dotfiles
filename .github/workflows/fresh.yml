@@ -54,11 +54,18 @@ jobs:
         # macOS no image (the job runs on the runner), the runner user and its home. bash is the
         # login shell install sets, as sudo's PATH finds it. Image tags, not digests, and
         # macos-latest, not a fixed macOS: the job tests the systems a user installs on today,
-        # so each run takes the current release (D-086).
+        # so each run takes the current release (D-086). Ubuntu's latest is its newest LTS
+        # (rolling would add the interim releases); Debian's latest is its stable release.
         include:
-          - system: ubuntu:26.04
+          - system: ubuntu:latest
             runner: ubuntu-26.04
-            image: ubuntu:26.04 # jactionlint ignore=unpinned-images
+            image: ubuntu:latest # jactionlint ignore=unpinned-images
+            user: tester
+            home: /home/tester
+            bash: bash
+          - system: debian:latest
+            runner: ubuntu-26.04
+            image: debian:latest # jactionlint ignore=unpinned-images
             user: tester
             home: /home/tester
             bash: bash

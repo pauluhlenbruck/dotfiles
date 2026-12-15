@@ -816,7 +816,7 @@ Rejected: only pull requests that touch certain paths or carry a label (the list
 change is found after the merge).
 Costs: about a minute of runner time per container job per pull request. GitHub turns a
 scheduled workflow off after 60 days without repository activity. The jobs' names carry the
-image (`install (ubuntu:26.04)`), so adding a system changes the list of required checks.
+image (`install (ubuntu:latest)`), so adding a system changes the list of required checks.
 Affects: REPO-035, REPO-030
 
 ## D-052 · 2026-12-13 · Clean-machine changes go through a pull request
