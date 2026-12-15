@@ -36,7 +36,10 @@ else
   } >>Cargo.toml
 fi
 if grep -qx '\[package\]' Cargo.toml && ! grep -qE '^publish *=' Cargo.toml; then
-  sed -i '/^\[package\]$/a publish = false # delete to publish on crates.io' Cargo.toml
+  # awk, not `sed -i … a`: that form is GNU's only (BSD sed on macOS needs other syntax).
+  manifest=$(awk '{ print } $0 == "[package]" {
+    print "publish = false # delete to publish on crates.io" }' Cargo.toml)
+  printf '%s\n' "${manifest}" >Cargo.toml
 fi
 [[ -f Cargo.lock ]] || cargo generate-lockfile
 
