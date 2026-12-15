@@ -1323,3 +1323,28 @@ Rejected: keeping the hook (two writers of one title, and tmux windows named unl
 and Arch Linux); clearing all of `PROMPT_COMMAND` (drops `vte.sh`'s hooks).
 Costs: if Fedora changes the hook's text, the hook comes back; SHELL-014's test then fails.
 Affects: SHELL-011, SHELL-014
+
+## D-081 · 2026-12-15 · The install plans every move first, links and leftovers included
+Before the checkout, `.config/dotfiles/install` plans every move, then moves. A folder on a
+tracked file's path that is a symlink (or a file) moves whole, as the link itself; what it
+points to is not touched. Files the checkout leaves untracked in an opened folder move too: they
+are what `ls-files --others` lists against a temporary index of the ref, with the ref's
+allowlist as `core.excludesFile` and every tracked `.gitignore` marked skip-worktree, so git
+reads it from the ref even where the machine has none yet. With `DOTFILES_DRY_RUN=1`, the
+script prints the plan and changes nothing.
+Why: moving files out of a linked folder emptied another repo's config, and the checkout still
+failed. Moving the link keeps that config whole and lets one run finish. Neovim and mise read
+every file in their folders, so a leftover `after/plugin/*.lua` or `conf.d/*.toml` changes the
+installed config, and `status` breaks REPO-017. Planning against the ref's own ignore files
+finds exactly what `status` would list after the checkout, which keeps `*.local` files and
+`~/.config/claude`'s state out of the plan without a hard-coded list. Since nothing moves
+before the plan is complete, an unmovable path stops the run with nothing moved, and a dry run
+can show the same plan.
+Rejected: refusing on a symlink (the user has to move it by hand anyway, then re-run); only
+listing leftovers (the mixed config stays in use until someone acts); moving whole folders
+that the allowlist opens (a second list of folders, with exceptions for `*.local`, claude and
+herdr); finding leftovers after the checkout (a dry run could not show them).
+Costs: when `~/.config` itself is a link, the whole link moves, and every other program's
+config leaves with it until it is copied back from the backup. A name that git quotes (a
+quote, backslash or control character) stops the run before anything moves.
+Affects: REPO-034

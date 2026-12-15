@@ -2,11 +2,12 @@
 # Set up a machine with the dotfiles in one command (REPO-034, D-050):
 #   curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh
 # Installs the system packages (MISE-001), clones the bare repo ~/.dotfiles, configures and
-# checks it out (moving what it would replace into ~/.dotfiles-backup/<timestamp>/), installs
-# mise and every tool in mise.lock, runs mise doctor (D-049), and creates the machine-local
-# files that are missing, empty (REPO-004).
+# checks it out (moving what is in its way, and the files it would leave untracked, into
+# ~/.dotfiles-backup/<timestamp>/, D-081), installs mise and every tool in mise.lock, runs mise
+# doctor (D-049), and creates the machine-local files that are missing, empty (REPO-004).
 # Overrides, e.g. for CI: DOTFILES_REPO (clone URL), DOTFILES_REF (branch, tag or commit),
-# DOTFILES_ALLOW_ROOT=1 (run as root through sudo). After the checkout, the checked-out copy of
+# DOTFILES_ALLOW_ROOT=1 (run as root through sudo), DOTFILES_DRY_RUN=1 (list the packages and
+# the moves, change nothing). After the checkout, the checked-out copy of
 # this script finishes the job (DOTFILES_INSTALL_STAGE=2), so a ref's own steps run (D-060).
 # POSIX sh on purpose: it runs before anything else is installed, and BSD and macOS ship no
 # bash. Asks nothing but sudo's password: stdin is the piped script. Safe to re-run.
@@ -119,6 +120,10 @@ install_packages() {
       [ "${status}" = 'ii ' ] || missing="${missing} ${p}"
     done
     [ -n "${missing}" ] || return 0
+    if [ "${DOTFILES_DRY_RUN:-}" = 1 ]; then
+      say "would install with apt:${missing}"
+      return 0
+    fi
     say "installing with apt:${missing}"
     as_root apt-get update </dev/null \
       || die "apt-get update failed; fix the error above (network, sources), then re-run"
@@ -131,6 +136,10 @@ install_packages() {
       rpm -q --whatprovides "${p}" >/dev/null 2>&1 || missing="${missing} ${p}"
     done
     [ -n "${missing}" ] || return 0
+    if [ "${DOTFILES_DRY_RUN:-}" = 1 ]; then
+      say "would install with dnf:${missing}"
+      return 0
+    fi
     say "installing with dnf:${missing}"
     # No weak dependencies: only what DNF_PACKAGES lists and what it requires (MISE-001).
     # shellcheck disable=SC2086 # word splitting is the point: one argument per package
@@ -141,6 +150,10 @@ install_packages() {
       pacman -T "${p}" >/dev/null 2>&1 || missing="${missing} ${p}"
     done
     [ -n "${missing}" ] || return 0
+    if [ "${DOTFILES_DRY_RUN:-}" = 1 ]; then
+      say "would install with pacman:${missing}"
+      return 0
+    fi
     say "installing with pacman:${missing}"
     # -Syu: Arch supports no partial upgrades, and a fresh system has no package databases.
     # shellcheck disable=SC2086 # word splitting is the point: one argument per package
@@ -149,36 +162,135 @@ install_packages() {
   fi
 }
 
-# Moves every path the checkout of ${ref} would replace, and ~/.gitconfig, into a new backup
-# folder, and lists them.
-back_up_blocking_files() {
+# Adds ${1}, a path below ${HOME}, to ${plan} (one path per line), unless it is there already.
+plan_add() {
+  case "${plan}
+" in
+    *"
+${1}
+"*) ;;
+    *) plan="${plan}
+${1}" ;;
+  esac
+}
+
+# Exits 0 when ${1}, or a folder on its path, is in ${plan}.
+planned() {
+  for q in ${plan}; do
+    case "${1}" in
+      "${q}" | "${q}"/*) return 0 ;;
+      *) ;;
+    esac
+  done
+  return 1
+}
+
+# Plans, in ${plan}, what to move before the checkout of ${ref} (D-081): every path it would
+# replace; every folder on a tracked file's path that is a symlink or a file, as itself; every
+# file that `status` would list as untracked after it; and ~/.gitconfig. The temporary index
+# and allowlist go into the temporary folder ${tmp}.
+plan_moves() {
   paths=$(git -c core.quotePath=false --git-dir="${git_dir}" ls-tree -r --name-only "${ref}") \
     || die "cannot list the files of ${ref}; move ${git_dir} aside, then re-run"
-  backup="${HOME}/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
-  moved=''
+  plan=''
   # One path per line, taken literally: split on newlines only, no globbing.
   set -f
   saved_ifs="${IFS}"
   IFS='
 '
   for p in ${paths} .gitconfig; do
-    [ -e "${HOME}/${p}" ] || [ -L "${HOME}/${p}" ] || continue
-    if [ -z "${moved}" ]; then
-      mkdir -p "${HOME}/.dotfiles-backup" \
-        || die "cannot create ${HOME}/.dotfiles-backup; check the permissions in ${HOME}, then re-run"
-      mkdir "${backup}" || die "cannot create ${backup}; check its permissions, then re-run"
+    rest="${p}"
+    prefix=''
+    blocked=''
+    while :; do
+      case "${rest}" in
+        */*) ;;
+        *) break ;;
+      esac
+      prefix="${prefix}${rest%%/*}"
+      rest="${rest#*/}"
+      if [ -L "${HOME}/${prefix}" ] || { [ -e "${HOME}/${prefix}" ] && [ ! -d "${HOME}/${prefix}" ]; }; then
+        plan_add "${prefix}"
+        blocked=1
+        break
+      fi
+      prefix="${prefix}/"
+    done
+    [ -z "${blocked}" ] || continue
+    if [ -e "${HOME}/${p}" ] || [ -L "${HOME}/${p}" ]; then
+      plan_add "${p}"
     fi
+  done
+
+  # Leftovers: files the ref's allowlist and .gitignore files open but the ref does not track.
+  # A ref without the allowlist opens nothing to compare with, so nothing is a leftover.
+  if git --git-dir="${git_dir}" cat-file -e "${ref}:.config/dotfiles/gitignore" 2>/dev/null; then
+    git --git-dir="${git_dir}" show "${ref}:.config/dotfiles/gitignore" >"${tmp}/exclude" \
+      || die "cannot read the allowlist of ${ref}; check that ${tmp} is writable, then re-run"
+    GIT_INDEX_FILE="${tmp}/index" git --git-dir="${git_dir}" read-tree "${ref}" \
+      || die "cannot read ${ref} into a temporary index; check that ${tmp} is writable, then re-run"
+    # skip-worktree: git reads these from the index, also where the machine has none yet.
+    for p in ${paths}; do
+      case "${p}" in
+        .gitignore | */.gitignore)
+          GIT_INDEX_FILE="${tmp}/index" git --git-dir="${git_dir}" --work-tree="${HOME}" \
+            update-index --skip-worktree -- "${p}" \
+            || die "cannot mark ${p} in a temporary index; check that ${tmp} is writable, then re-run"
+          ;;
+        *) ;;
+      esac
+    done
+    others=$(GIT_INDEX_FILE="${tmp}/index" git -C "${HOME}" -c core.quotePath=false \
+      -c core.excludesFile="${tmp}/exclude" --git-dir="${git_dir}" --work-tree="${HOME}" \
+      ls-files --others --exclude-standard --full-name) \
+      || die "cannot list the files the checkout would leave untracked; fix the error above, then re-run"
+    for p in ${others}; do
+      planned "${p}" || plan_add "${p}"
+    done
+  fi
+
+  # Every path must exist now, so an odd name stops the run before anything moves.
+  for p in ${plan}; do
+    [ -e "${HOME}/${p}" ] || [ -L "${HOME}/${p}" ] \
+      || die "cannot handle the name ${p} below ${HOME}; rename or move it by hand, then re-run"
+  done
+  IFS="${saved_ifs}"
+  set +f
+}
+
+# Moves every path in ${plan} into a new backup folder and lists them; with DOTFILES_DRY_RUN=1,
+# only lists them.
+move_planned() {
+  [ -n "${plan}" ] || return 0
+  listing=''
+  set -f
+  saved_ifs="${IFS}"
+  IFS='
+'
+  for p in ${plan}; do
+    listing="${listing}
+  ~/${p}"
+  done
+  if [ "${DOTFILES_DRY_RUN:-}" = 1 ]; then
+    IFS="${saved_ifs}"
+    set +f
+    say "would move into ${HOME}/.dotfiles-backup/<timestamp>:${listing}"
+    return 0
+  fi
+  backup="${HOME}/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "${HOME}/.dotfiles-backup" \
+    || die "cannot create ${HOME}/.dotfiles-backup; check the permissions in ${HOME}, then re-run"
+  mkdir "${backup}" || die "cannot create ${backup}; check its permissions, then re-run"
+  for p in ${plan}; do
     case "${p}" in
       */*) mkdir -p "${backup}/${p%/*}" || die "cannot create ${backup}/${p%/*}; check its permissions, then re-run" ;;
       *) ;;
     esac
     mv "${HOME}/${p}" "${backup}/${p}" || die "cannot move ${HOME}/${p} to ${backup}; move it by hand, then re-run"
-    moved="${moved}
-  ~/${p}"
   done
   IFS="${saved_ifs}"
   set +f
-  [ -z "${moved}" ] || say "moved into ${backup}:${moved}"
+  say "moved into ${backup}:${listing}"
 }
 
 # A bare clone records no upstream and no remote-tracking branch, so `pull` would stop with
@@ -199,34 +311,63 @@ set_upstream() {
     || die "git fetch origin failed; check the network and ${repo}, then re-run"
 }
 
-set_up_repo() {
-  repo="${DOTFILES_REPO:-${DEFAULT_REPO}}"
-  ref="${DOTFILES_REF:-main}"
-  git_dir="${HOME}/.dotfiles"
-
-  if [ -e "${git_dir}" ] || [ -L "${git_dir}" ]; then
-    bare=$(git --git-dir="${git_dir}" config --get core.bare 2>/dev/null) || bare=''
-    url=$(git --git-dir="${git_dir}" config --get remote.origin.url 2>/dev/null) || url=''
-    [ "${bare}" = true ] && [ "${url}" = "${repo}" ] \
-      || die "${git_dir} exists but is not a bare clone of ${repo}; move it aside and re-run"
-  else
-    say "cloning ${repo} into ${git_dir}"
-    git clone --bare --quiet "${repo}" "${git_dir}" </dev/null || die "git clone failed; check the network and ${repo}, then re-run"
-  fi
-
-  # The same values on every run: setting them again changes nothing.
+# The same values on every run: setting them again changes nothing.
+configure_repo() {
   # shellcheck disable=SC2088 # the tilde is stored literally; git expands it when reading
   git --git-dir="${git_dir}" config core.excludesFile '~/.config/dotfiles/gitignore'
   git --git-dir="${git_dir}" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
   # shellcheck disable=SC2088 # as above
   git --git-dir="${git_dir}" config core.hooksPath '~/.config/dotfiles/hooks'
   set_upstream
+}
 
-  # An index means an earlier run checked out; from then on the tree is the user's.
-  [ ! -e "${git_dir}/index" ] || return 0
+# With DOTFILES_DRY_RUN=1 it changes nothing: a missing ~/.dotfiles is cloned into a temporary
+# folder, only to plan the moves.
+set_up_repo() {
+  repo="${DOTFILES_REPO:-${DEFAULT_REPO}}"
+  ref="${DOTFILES_REF:-main}"
+  git_dir="${HOME}/.dotfiles"
+  dry="${DOTFILES_DRY_RUN:-}"
+  if [ "${dry}" = 1 ] && ! command -v git >/dev/null 2>&1; then
+    die "git is missing, so the dry run cannot list what would move; install git, then re-run"
+  fi
+
+  if [ -e "${git_dir}" ] || [ -L "${git_dir}" ]; then
+    bare=$(git --git-dir="${git_dir}" config --get core.bare 2>/dev/null) || bare=''
+    url=$(git --git-dir="${git_dir}" config --get remote.origin.url 2>/dev/null) || url=''
+    [ "${bare}" = true ] && [ "${url}" = "${repo}" ] \
+      || die "${git_dir} exists but is not a bare clone of ${repo}; move it aside and re-run"
+    # An index means an earlier run checked out; from then on the tree is the user's.
+    if [ -e "${git_dir}/index" ]; then
+      if [ "${dry}" = 1 ]; then
+        say "${git_dir} is checked out already: would move nothing"
+      else
+        configure_repo
+      fi
+      return 0
+    fi
+  fi
+
+  tmp=$(mktemp -d) || die "mktemp -d failed; check that the temporary directory is writable, then re-run"
+  trap 'rm -rf "${tmp}"' EXIT
+  if [ ! -e "${git_dir}" ] && [ ! -L "${git_dir}" ]; then
+    if [ "${dry}" = 1 ]; then
+      say "would clone ${repo} into ${git_dir}; cloning it into a temporary folder to plan"
+      git_dir="${tmp}/dotfiles.git"
+    else
+      say "cloning ${repo} into ${git_dir}"
+    fi
+    git clone --bare --quiet "${repo}" "${git_dir}" </dev/null || die "git clone failed; check the network and ${repo}, then re-run"
+  fi
+  [ "${dry}" = 1 ] || configure_repo
+
   git --git-dir="${git_dir}" rev-parse --quiet --verify "${ref}^{commit}" >/dev/null \
     || die "${ref} is not a branch, tag or commit of ${repo}; set DOTFILES_REF to one, then re-run"
-  back_up_blocking_files
+  plan_moves
+  move_planned
+  rm -rf "${tmp}"
+  trap - EXIT
+  [ "${dry}" != 1 ] || return 0
   say "checking out ${ref}"
   git --git-dir="${git_dir}" --work-tree="${HOME}" checkout --quiet "${ref}" </dev/null \
     || die "git checkout ${ref} failed; fix the error above, remove ${git_dir}, then re-run"
@@ -299,6 +440,10 @@ main() {
   check_environment
   install_packages
   set_up_repo
+  if [ "${DOTFILES_DRY_RUN:-}" = 1 ]; then
+    say 'dry run: changed nothing. Run again without DOTFILES_DRY_RUN to install'
+    return 0
+  fi
   if [ "${DOTFILES_INSTALL_STAGE:-}" != 2 ]; then
     script="${HOME}/.config/dotfiles/install"
     [ -r "${script}" ] || die "${script} is missing after the checkout; restore it, then re-run"
