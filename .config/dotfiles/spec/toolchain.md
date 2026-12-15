@@ -13,7 +13,6 @@ Prefix: `MISE`
   (apt: `podman`, `uidmap`, `passt`). Each tool's reason is in the linked decision. None is a
   user-level binary in MISE-004's sense, and `.config/dotfiles/install` installs none of them.
   (→ D-053)
-- **MISE-003** mise updates itself.
 - **MISE-004** Every user-level binary (base tools of each language, editor and its language
   servers, CLI utilities, check tools, multiplexers, coding agents) is declared in
   `config.toml` or, untracked, in `config.local.toml`. None is installed with apt, `npm -g`,

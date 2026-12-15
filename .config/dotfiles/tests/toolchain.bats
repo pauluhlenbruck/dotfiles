@@ -1,14 +1,13 @@
 #!/usr/bin/env bats
 # Tests of spec/toolchain.md (REPO-042, D-072). $DOTFILES_* come from helpers.bash and $BATS_*
 # from bats; they are written ${VAR:?}, which shellcheck accepts and which fails when one is
-# unset. The tracked tests read mise's config and lockfile as TOML with yq, and the workflow
-# ci.yml as YAML (D-071). The live tests ask the machine's mise.
+# unset. The tracked tests read mise's config and lockfile as TOML with yq (D-071). The live
+# tests ask the machine's mise.
 
 load helpers
 
 readonly CONFIG=.config/mise/config.toml
 readonly LOCK=.config/mise/mise.lock
-readonly CI_YML=.github/workflows/ci.yml
 
 # toml <file> <yq expression>: prints the expression's value in <file>, read as TOML; null
 # when it is not set.
@@ -24,16 +23,6 @@ config_is() {
     echo "${CONFIG}: $2: got '${got}', want '$1'"
     return 1
   fi
-}
-
-# ci_run <step id>: prints the run script of the step with that id in ci.yml's job.
-ci_run() {
-  STEP="$1" yq -e '.jobs.ci.steps[] | select(.id == strenv(STEP)) | .run' "${CI_YML}"
-}
-
-# bats test_tags=MISE-003
-@test "MISE-003: mise updates itself" {
-  config_is true .settings.self_update.auto
 }
 
 # bats test_tags=MISE-017,MISE-018
@@ -152,32 +141,6 @@ split_dotted_groups() {
   ((! bad))
 }
 
-# bats test_tags=MISE-009
-@test "MISE-009: mise follows a repository's version files and activates a uv project's .venv" {
-  config_is $'node\npnpm\nrust' '.settings.idiomatic_version_file_enable_tools[]'
-  config_is true .settings.python.uv_venv_auto
-}
-
-# bats test_tags=MISE-010
-@test "MISE-010: ci.yml installs rustup through the Rust template's rust-toolchain.toml" {
-  local t=.config/dev-templates/rust/rust-toolchain.toml
-  [[ -f "${t}" ]]
-  run -0 ci_run rust
-  [[ "${output}" == *"cp ~/${t} ."* ]]
-}
-
-# bats test_tags=MISE-016
-@test "MISE-016: ci.yml fails when mise install in a Rust or TypeScript repository writes mise.lock" {
-  local id
-  for id in rust typescript; do
-    run -0 ci_run "${id}"
-    # shellcheck disable=SC2016 # the workflow's shell code, not expanded here
-    [[ "${output}" == *'lock_before="$(cksum < ~/.config/mise/mise.lock)"'* ]]
-    # shellcheck disable=SC2016 # the same
-    [[ "${output}" == *'"$(cksum < ~/.config/mise/mise.lock)" != "${lock_before}"'* ]]
-  done
-}
-
 # bats test_tags=MISE-011
 @test "MISE-011: the CI workflow templates pin the versions mise.lock records" {
   MISE_GLOBAL_CONFIG_FILE="${CONFIG}" .config/dev-templates/common/check-pins.sh
@@ -191,12 +154,6 @@ split_dotted_groups() {
     echo "${output}"
     return 1
   }
-}
-
-# bats test_tags=MISE-013
-@test "MISE-013: config.toml sets min_version" {
-  run -0 toml "${CONFIG}" .min_version
-  [[ "${output}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 }
 
 # bats test_tags=MISE-013

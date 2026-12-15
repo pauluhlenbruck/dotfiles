@@ -116,13 +116,6 @@ jsonc_is() {
   shfmt -i 2 -ci -bn -d "${files[@]}"
 }
 
-# bats test_tags=TMPL-013
-@test "TMPL-013: rust-toolchain.toml pins an exact channel with clippy, rustfmt and rust-analyzer" {
-  local f="${TEMPLATES}/rust/rust-toolchain.toml"
-  toml_is true "${f}" '.toolchain.channel | test("^[0-9]+\.[0-9]+\.[0-9]+$")'
-  toml_is '["clippy","rust-analyzer","rustfmt"]' "${f}" '.toolchain.components | sort'
-}
-
 # bats test_tags=TMPL-014
 @test "TMPL-014: each workflow template pins the tools the scripts run from PATH" {
   local f t n

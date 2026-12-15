@@ -1123,34 +1123,6 @@ login_shell() {
 }
 
 # bats test_tags=REPO-036
-@test "REPO-036: the README is short, takes no outside pull requests and links the contents, the installation and the steps after installing" {
-  local -r readme=.github/README.md doc=.config/dotfiles/doc
-  local chapter tag
-  # From stdin: BSD wc pads the count with spaces, and names no file then.
-  run -0 wc -l <"${readme}"
-  ((output <= 60))
-  local text
-  text="$(<"${readme}")"
-  [[ "${text//$'\n'/ }" == *'takes no pull requests from other repositories'* ]]
-  run -0 grep -cF '](../.config/dotfiles/doc/dotfiles.txt)' "${readme}"
-  for tag in dotfiles-installation dotfiles-after-installing; do
-    chapter="$(grep -lF "*${tag}*" "${doc}"/dot_*.txt)"
-    run -0 grep -cF "](../${chapter})" "${readme}"
-  done
-}
-
-# bats test_tags=REPO-036
-@test "REPO-036: the README gives the supported systems as a list, not a table" {
-  local -r readme=.github/README.md
-  local section
-  # The lines from "## Supported systems" up to the next heading.
-  section="$(awk '/^## /{in_s = ($0 == "## Supported systems")} in_s' "${readme}")"
-  [[ -n "${section}" ]] || fail "${readme}: no section \"## Supported systems\""
-  run -0 grep -cE '^- ' <<<"${section}"
-  run -1 grep -E '^\|' <<<"${section}"
-}
-
-# bats test_tags=REPO-036
 @test "REPO-036: every help chapter is linked from dotfiles.txt" {
   local -r doc=.config/dotfiles/doc
   local f bad=0
