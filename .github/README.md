@@ -10,16 +10,12 @@ numbered rules.
 
 ## Supported systems
 
-| System | Install script | Tested in CI | In daily use |
-| --- | --- | --- | --- |
-| Ubuntu | yes | latest LTS, on every pull request and weekly | server, WSL |
-| Debian | yes | latest stable, on every pull request and weekly | no |
-| Arch Linux | yes | latest, on every pull request and weekly | no |
-| Omarchy | yes, as Arch | no | yes |
-| Fedora | yes | latest, on every pull request and weekly | no |
-| Fedora Atomic desktops | in a `toolbox` container | no | no |
-| macOS 26 or later on Apple silicon | yes, with Homebrew | latest, on every pull request and weekly | no |
-| Other Linux or Unix | no | no | no |
+- Windows *via WSL2*
+- macOS
+- Ubuntu
+- Debian
+- Fedora
+- Arch
 
 Derivatives of a listed system are supported too, except those
 [REPO-039](../.config/dotfiles/spec/repo.md) leaves out, such as Red Hat Enterprise Linux

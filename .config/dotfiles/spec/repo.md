@@ -192,7 +192,7 @@ Prefix: `REPO`
   others fork instead of installing as it is and which takes no pull requests from other
   repositories, the supported systems, the install command, which
   runs without editing, and links to the help, the spec and the decisions. Only the README
-  gives the owner's install command and the table of supported systems. The help has two
+  gives the owner's install command and the list of supported systems. The help has two
   parts, each a set of chapters linked from the table of contents `doc/dotfiles.txt`: the user
   manual, `doc/dot_0N.txt`, how anyone who installed the dotfiles uses, upgrades and adapts
   them, with no word of the owner's workflow (`DEV-`, Linear, routes, worktrees); and the
@@ -216,12 +216,13 @@ Prefix: `REPO`
   derivatives, and macOS 26 and later on Apple silicon with Homebrew installed in
   `/opt/homebrew`. Fedora's derivatives are the systems whose `/etc/os-release` names `fedora` in
   `ID_LIKE`, but not Red Hat Enterprise Linux and its rebuilds (`rhel` in `ID` or `ID_LIKE`)
-  nor Amazon Linux (`ID=amzn`). Fedora on WSL is Fedora; Fedora's Atomic desktops
-  (`/run/ostree-booted`) are not supported, a `toolbox` container on them is. No other
-  tracked file lists the supported systems but the README's table of them (REPO-036).
-  Elsewhere a file speaks of the supported systems in general, linking this rule or the
-  README's table where a reader needs the list, and names a system only for a fact true of
-  that system, such as its package names, a CI image or a version it ships. (→ D-065, D-079, D-086)
+  nor Amazon Linux (`ID=amzn`). A supported Linux system running in WSL2 on Windows is
+  supported as that system; Fedora's Atomic desktops (`/run/ostree-booted`) are not supported,
+  a `toolbox` container on them is. No other tracked file lists the supported systems but the
+  README's list of them (REPO-036). Elsewhere a file speaks of the supported systems in
+  general, linking this rule or the README's list where a reader needs it, and names a system
+  only for a fact true of that system, such as its package names, a CI image or a version it
+  ships. (→ D-065, D-079, D-086)
 - **REPO-040** Team `DEV` has at most one open `dotfiles` issue titled `Housekeeping`,
   labeled `dotfiles` only. A housekeeping change changes nothing
   in `.config/dotfiles/spec/` or `.config/dotfiles/decisions.md`, adds no tracked file, and
