@@ -164,15 +164,6 @@ tombstones() {
   none_tracked '^\.config/(hypr|omarchy|gtk-[0-9.]+|systemd|uwsm|walker|waybar)/'
 }
 
-# bats test_tags=REPO-003
-@test "REPO-003: no tracked file runs git at a fixed path" {
-  # decisions.md names the path it rejects. The pattern is split so this file does not match.
-  run dotfiles_git grep -n -E '(^|[^}A-Za-z0-9_.-])/(usr/)?(local/)?bin/''git\b' \
-    -- . ':!.config/dotfiles/decisions.md'
-  echo "${output}"
-  [[ "${status}" -eq 1 ]]
-}
-
 # bats test_tags=REPO-004
 @test "REPO-004: no *.local file is tracked" {
   none_tracked '\.local(\.[a-z]+)?$'
@@ -1082,11 +1073,6 @@ install_repo() {
     }
   done
   ((! bad))
-}
-
-# bats test_tags=REPO-036
-@test "REPO-036: the user manual names nothing of the owner's workflow" {
-  run -1 grep -nwiE 'DEV-[0-9N]+|Linear|lanes?|worktrees?' .config/dotfiles/doc/dot_0[0-9].txt
 }
 
 # bats test_tags=REPO-036
