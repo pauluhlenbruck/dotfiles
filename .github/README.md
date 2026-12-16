@@ -39,10 +39,13 @@ Then follow [After installing](../.config/dotfiles/doc/dot_02.txt): set this mac
 identity, start a new shell and check the setup.
 
 The script installs the system packages the tools need, clones the repository bare into
-`~/.dotfiles`, checks it out, and installs mise and every tool at its locked version. Running
-it again changes nothing. It moves into `~/.dotfiles-backup/<timestamp>/`, and lists, so you
-can check them for anything worth keeping:
+`~/.dotfiles`, checks it out, and installs mise and every tool at its locked version. Run
+again, also on a machine set up long ago, it fetches and brings the machine to the current
+commit; on one that is there already it changes nothing. If `~/.dotfiles` holds commits you
+have not pushed, it stops: push them first. It moves into `~/.dotfiles-backup/<timestamp>/`,
+and lists, so you can check them for anything worth keeping:
 
+- tracked files you changed and did not commit;
 - files the checkout would replace (on a fresh Ubuntu at least `.bashrc`; on Omarchy also
   `.bash_profile` and `~/.config/mise/config.toml`);
 - `~/.gitconfig`, which git would read before `~/.config/git/config`;

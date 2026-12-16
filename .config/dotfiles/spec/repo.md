@@ -152,15 +152,18 @@ Prefix: `REPO`
   unless `DOTFILES_ALLOW_ROOT=1`. When it succeeds, MISE-001's packages are installed;
   the user's login shell is bash;
   `~/.dotfiles` is a bare clone of `$DOTFILES_REPO` configured as REPO-002 and REPO-012 say,
-  with `$DOTFILES_REF` checked out and, when that is a branch, tracking `origin/<branch>`;
-  whatever stood in the checkout's way, and everything in `~/.claude` but `child-logs/`
+  with the remote's `$DOTFILES_REF` checked out, also where an earlier run checked out an older
+  commit, and, when that is a branch, tracking `origin/<branch>`;
+  whatever stood in the checkout's way, every tracked file with changes, and everything in `~/.claude` but `child-logs/`
   (AGENT-002), is moved, all or nothing, into a new `~/.dotfiles-backup/<timestamp>/`, so
   `status` lists no untracked file; mise comes from a pinned release whose installer matched a
   pinned sha256, and `mise install` and `mise doctor` passed; REPO-004's machine-local files
   exist; and with no git identity set, it prints the commands that set one. It changes nothing
-  when `~/.dotfiles` is a clone of another repo; a second run changes no file, beyond giving a
-  branch its missing upstream. With `DOTFILES_DRY_RUN=1` it changes nothing and lists the
-  packages and paths it would install and move. (→ D-049, D-050, D-060, D-065, D-081, D-086)
+  when `~/.dotfiles` is a clone of another repo, and only fetches when it holds commits its
+  origin lacks; one repo's URL over SSH and over HTTPS, with or without `.git`, is the same
+  repo. A run on a
+  machine already in that state changes no file. With `DOTFILES_DRY_RUN=1` it changes nothing and lists the
+  packages and paths it would install and move. (→ D-049, D-050, D-060, D-065, D-081, D-086, D-091)
 - **REPO-035** `.github/workflows/ci.yml` is the only workflow. It runs on pull requests and
   pushes to `main`, weekly and by hand: one job `ci (<system>)` per system of its matrix, with
   no checkout and no action. A Linux job runs in a container of the system's image, as a new
