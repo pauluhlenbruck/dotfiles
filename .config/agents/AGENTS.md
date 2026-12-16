@@ -2,8 +2,7 @@
 
 ## Principles
 - Enforce quality with deterministic checks (formatters, linters, type checkers, tests,
-  hooks), so agent-produced code and system changes can be trusted and errors do not
-  compound.
+  hooks).
 - Every linter and type checker, for every language, runs at its strictest: every stable rule,
   group and strictness option on, warnings fail. Formatters run in check mode. Every exception
   is explicit, with its reason in a comment.

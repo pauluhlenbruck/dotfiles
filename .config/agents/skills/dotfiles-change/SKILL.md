@@ -8,8 +8,7 @@ allowed-tools: Bash(~/.config/dotfiles/check:*) mcp__claude_ai_Linear__get_issue
 
 The rules are in `~/.config/AGENTS.md`. These are the steps. A change takes one of two routes
 (REPO-022): direct, the default, in `$HOME`; or pull request, in the issue's own worktree
-(`~/wt/dev-N`, started by the `dotfiles-worktree` skill, with `TMPDIR` set to its own
-`/tmp/wt/dev-N`). In a worktree, every path below means that checkout's file, and git is the
+(`~/wt/dev-N`, started by the `dotfiles-worktree` skill). In a worktree, every path below means that checkout's file, and git is the
 checkout's own `git` (AGENT-013).
 
 ## Housekeeping: the short path
@@ -19,7 +18,7 @@ typo, a setting no rule names. It always takes the direct route:
 
 1. Name the open `Housekeeping` issue (`dotfiles-issue` step 1.0); with none open, propose
    it. Its status, relations and labels need no attention.
-2. Read the subdirectory's own `AGENTS.md`, if it has one. Edit in `$HOME`.
+2. Edit in `$HOME`.
 3. Run `~/.config/dotfiles/check` until it exits 0, the slow checks of step 2.2 that apply,
    and update the manual if user-facing usage changed (step 2.3).
 4. When the user asks to commit: stage explicit paths, check `diff --cached`, commit on
@@ -48,15 +47,14 @@ housekeeping and goes through the full steps below with its own issue.
    - Open questions: ask the user every one before editing, and wait for the answers. An open
      question is anything the issue marks as open or says to ask the user about. A note that
      records a decision is followed, not asked about again.
-1. Read the subdirectory's own `AGENTS.md`, if it has one.
-2. Find the rules for the files you will touch: `~/.config/dotfiles/spec/README.md` maps
+1. Find the rules for the files you will touch: `~/.config/dotfiles/spec/README.md` maps
    Scopes to spec files.
-3. A change in intended behavior, a new or changed rule or decision, or a new tracked file:
+2. A change in intended behavior, a new or changed rule or decision, or a new tracked file:
    follow [references/spec.md](references/spec.md) before editing anything else.
 
 ## 2. After editing
 
-1. Run `~/.config/dotfiles/check` (in a worktree: its own `.config/dotfiles/check`). Fix or
+1. Run `~/.config/dotfiles/check`. Fix or
    report every `not ok` and `FAIL` line; `# skip live` in a worktree is fine. `check <spec>`
    (e.g. `agents`) re-checks one Scope; `--network --slow` adds the tests it leaves out.
 2. Run the slow checks that apply: when `mise/config.toml`, `mise.lock`, `dev-templates/` or
@@ -72,13 +70,12 @@ housekeeping and goes through the full steps below with its own issue.
 Commit only when the user asks. Where you commit depends on the route (REPO-022, REPO-023):
 
 - Direct, in `$HOME`: on `main`, with the `dotfiles` function.
-- Pull request, in the issue's worktree (`~/wt/dev-N`): on the issue's branch, with
-  that checkout's own `git` (run from its root; the `dotfiles` function would act on `$HOME`).
+- Pull request, in the issue's worktree (`~/wt/dev-N`): on the issue's branch.
   The user's request to commit also covers steps 4 to 6: rebase, push and the pull request
   (AGENT-013). Never push to `main` from a worktree, and never merge a pull request: the
   user merges.
 
-1. Stage explicit paths: `dotfiles add <path>...` (in a worktree: `git add <path>...`).
+1. Stage explicit paths: `dotfiles add <path>...`.
 2. `status` and `diff --cached`: only the intended files are staged.
 3. Commit message: `<component>: <what changed> (<RULE-IDs>)`, e.g.
    `bash: lazy-load completion (SHELL-011)`, naming every rule implemented or changed.
@@ -105,5 +102,3 @@ steps 4 to 7 (rebase, check, push, the pull request, and what follows its merge)
 
    Leave out parts that don't apply; for a small issue three lines are enough. A
    `Part of DEV-N` commit gets no outcome comment until the issue's work is finished.
-2. Leave the status alone: the closing commit on `main` or the merged pull request sets Done
-   (REPO-027), otherwise the user does.

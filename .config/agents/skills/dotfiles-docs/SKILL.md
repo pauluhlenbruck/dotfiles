@@ -34,9 +34,7 @@ and edits only the rows the user approves**, and only `~/.github/README.md` and
    | Structure | A chapter too thin to stand alone, or one holding two topics | merge or split, naming the chapters |
    | Wording | Longer than it needs to be, or unclear | the shorter text, same meaning |
 
-   Verify every Stale finding before reporting it; never report one from memory. Where the
-   doc and the code agree and the spec does not, or the spec and the doc agree and the code
-   does not, it is Drift (`~/.config/AGENTS.md`: report, never fix either side).
+   Verify every Stale finding before reporting it; never report one from memory.
 
 ## 2. Report
 

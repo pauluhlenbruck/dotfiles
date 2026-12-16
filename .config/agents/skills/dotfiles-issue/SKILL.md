@@ -11,7 +11,7 @@ The rules are in `~/.config/AGENTS.md`. These are the steps.
 ## 0. Connection
 
 Linear is reached through the agent's Linear MCP connection (`https://mcp.linear.app/mcp`).
-Without one, stop and ask the user to connect it. Never skip this step silently.
+Without one, stop and ask the user to connect it.
 
 ## 1. Look for an existing issue
 
@@ -61,19 +61,8 @@ Show the user the proposal before creating anything:
   its reason if step 2.4 proposes it.
 - **Blocked by** / **Blocks:** the issues from step 1.4, each with the reason (the result it
   needs, or the shared rule or part of a file). Say `none` when there are none.
-- **Body:** for people. Short sentences, one term per concept: what is wrong or missing and
-  what done looks like. Agent detail (files, rule IDs, plan, open questions) goes in a
-  collapsible section at the end:
-
-  ```
-  >>> Agent notes
-
-  - ...
-
-  >>>
-  ```
-
-  Never put open work into a tracked file instead (REPO-019).
+- **Body:** for people: what is wrong or missing and what done looks like. Agent detail (files,
+  rule IDs, plan, open questions) goes in the collapsible `Agent notes` section at the end.
 
 End the message with the question on its own, e.g. "Create this issue in Linear team DEV?"
 

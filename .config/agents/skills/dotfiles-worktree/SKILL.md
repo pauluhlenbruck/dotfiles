@@ -6,14 +6,10 @@ allowed-tools: mcp__claude_ai_Linear__get_issue Bash(~/.config/dotfiles/worktree
 
 # Starting and finishing an issue's worktree
 
-The rules are REPO-022, REPO-023 and REPO-028 in `~/.config/dotfiles/spec/repo.md` and AGENT-012 in
-`spec/agents.md`. `~/.config/dotfiles/worktree` does the git, mise and herdr steps; this
-skill reads the issue and calls it.
-
 ## 0. Connection
 
 Linear is reached through the agent's Linear MCP connection. Without one, stop and ask the
-user to connect it. Never skip this step silently.
+user to connect it.
 
 ## 1. Start
 
@@ -44,7 +40,7 @@ the issue's own session, which `finish` closes (AGENT-013):
 1. Deploy: `dotfiles pull --ff-only` in `$HOME` (the hooks run `mise install`). If it refuses
    because `$HOME`'s `main` has unpushed commits, report that; do not merge or rebase `main`
    yourself.
-2. Run `~/.config/dotfiles/check` in `$HOME`. Fix or report every `not ok` and `FAIL` line.
+2. Run `~/.config/dotfiles/check` in `$HOME`; fix or report what fails.
 3. Check in Linear that the issue is Done (the merged pull request sets it, REPO-027);
    report it if not, and leave the status alone (AGENT-010).
 4. Clean up: `~/.config/dotfiles/worktree finish DEV-N`. It refuses unless GitHub reports

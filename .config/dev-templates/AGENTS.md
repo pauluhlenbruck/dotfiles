@@ -10,9 +10,7 @@ Anything whose version changes a result is pinned in the project, never in mise:
 `rust-toolchain.toml`, Node via `.node-version` and `packageManager`, and ruff, ty, typescript,
 oxlint and oxfmt via the lockfile.
 Projects never need mise: cargo-nextest and cargo-deny are pinned in CI, collaborators install
-them any way. A project pins any other tool outside a language ecosystem (just, terraform,
-protoc, ...) itself, in this order of preference: as a language dev dependency, in its committed
-CI config, or by stating the version in its README.
+them any way.
 
 There is no global Rust toolchain: `cargo` exists only inside a project whose
 `rust-toolchain.toml` mise has installed (through rustup, which reads the file with or without
@@ -28,12 +26,8 @@ project meets, is the `dotfiles-new-project` skill (TMPL-021).
   language-agnostic and never edited per project, except `shellcheckrc`, which holds the
   project's own exceptions too.
 - The templates are an optional starter for a new project and a reference for a strict setup
-  (TMPL-023). Never run `setup-project.sh` to update an existing project: after setup the
-  project owns its copies, and a template change reaches it only when ported by hand. Setup
-  scripts never overwrite a file the project has, so a second run changes nothing.
-- Hooks are project-level only. Never add them to `~/.config/claude/settings.json`.
-- No CLAUDE.md instructions for formatting/linting; hooks enforce it.
-- Every repo gets an AGENTS.md (commands, conventions, what not to touch) and `scripts/check`.
+  (TMPL-023). Setup scripts never overwrite a file the project has, so a second run changes
+  nothing.
 - Lint and format config is project scope only: no user-level configs (TMPL-005; ruff, ty and
   rustfmt would read them), and no tool runs with its built-in defaults (TMPL-006). The
   project's own configs, its lockfiles and its CI workflow are all that CI and collaborators
@@ -82,7 +76,7 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 - `rust/deny.toml`: cargo-deny policy: advisories (unmaintained, yanked), permissive licence allow list, wildcard and source bans. Unknown keys are errors, so keep it to keys the installed version knows.
 - `rust/rust-toolchain.toml`: exact channel + clippy, rustfmt, rust-analyzer (editors start it through rustup's proxy, i.e. the project toolchain's copy). MSRV goes in `Cargo.toml` `rust-version`.
 - `rust/nextest.toml`: copied as `.config/nextest.toml`. `ci` profile (no fail-fast, JUnit), selected in CI by `NEXTEST_PROFILE=ci`.
-- `<language>/github/workflows/<language>.yml`: copied as `.github/workflows/<language>.yml`. The `check` job is the same in every template (TMPL-016): jactionlint's online rules, then `scripts/check` (TMPL-019, TMPL-022), each toolchain set up only when its marker file exists, so any one workflow passes in a mixed repo (which may delete the duplicates, but keeps `rust.yml` in a Rust repo: its `msrv` and `advisories` jobs exist only there). Every run step uses `shell: bash`, every job has a `name:` equal to its ID and a `timeout-minutes`, runners are fixed images (D-039). Check with `jactionlint --no-online --profile pedantic --strict-exit <file>`.
+- `<language>/github/workflows/<language>.yml`: copied as `.github/workflows/<language>.yml`. The `check` job is the same in every template (TMPL-016): jactionlint's online rules, then `scripts/check` (TMPL-019, TMPL-022), each toolchain set up only when its marker file exists, so any one workflow passes in a mixed repo. Every run step uses `shell: bash`, every job has a `name:` equal to its ID and a `timeout-minutes`, runners are fixed images (D-039). Check with `jactionlint --no-online --profile pedantic --strict-exit <file>`.
 - `common/check-pins.sh`: fails if a tool version in a workflow template (install-action `tool@version`, setup-uv's and jdx/jactionlint's `version`) differs from `~/.config/mise/mise.lock`, or an action is pinned to different commits across templates. Run after every `mise up`, and after updating actions with `jactionlint update --apply` (7-day cooldown); keep the `check` job identical in all templates when changing it.
 - `typescript/setup-project.sh`: run after `pnpm init`; `pnpm add -D typescript@7 oxlint oxlint-tsgolint oxfmt vitest`, copies the three configs, sorts `package.json` with oxfmt (pnpm writes keys in an order `oxfmt --check` rejects).
 - `typescript/scripts/deps`: `pnpm install --frozen-lockfile`: a stale or missing `pnpm-lock.yaml` fails loudly, like `uv sync --locked`. `lint` requires `tsconfig.json` and `.oxlintrc.json`.
@@ -96,7 +90,7 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 - Per edit (`PostToolUse`, `Edit|Write`): `python-format-lint.sh`, `rust-format.sh`, `typescript-format-lint.sh`. Fast, single file.
 - Per turn (`Stop`): `python-typecheck.sh` (ruff + ty), `rust-clippy.sh`, `typescript-typecheck.sh` (tsc + oxlint). Whole project. clippy is Stop-only: no per-file mode, slow, and mid-edit code often doesn't compile.
 - `rust-format.sh` takes the edition from `cargo metadata` (resolves `edition.workspace = true`). `rust-clippy.sh` runs `--workspace --all-targets --keep-going` with `CARGO_BUILD_WARNINGS=deny`, without `--locked` (an agent adding a dependency updates `Cargo.lock`).
-- Exit codes, the one-time Stop block and the skip rule are TMPL-006 and TMPL-007: a quiet skip only when the language's marker file is absent; any other missing config, binary or `jq` fails loudly.
+- Exit codes, the one-time Stop block and the skip rule are TMPL-006 and TMPL-007.
 
 ## Rust checks and CI
 - `scripts/rust/fmt`: `cargo fmt --all`. `scripts/rust/lint`: clippy (as the Stop hook, plus `--locked`), `cargo doc` with warnings denied (broken doc links), `cargo deny check` (a missing `deny.toml` fails). `scripts/rust/test`: `cargo nextest run` (no tests = failure, exit 4), then `cargo test --doc` when a library target exists (nextest can't run doctests).
@@ -118,5 +112,5 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 ## Gotchas
 - oxlint lints `node_modules` when there is no `.gitignore`; the template's `ignorePatterns` prevents that.
 - oxfmt exits 2 for an explicit path its `ignorePatterns` exclude; the edit hook passes `--no-error-on-unmatched-pattern`.
-- `clippy::string_to_string` was removed upstream, `module_name_repetitions` moved to `restriction`. Verify lint names and groups against the installed clippy: `clippy-driver rustc -W help` lists every group's members; an unknown name in `[lints]` only warns (caught by deny-warnings runs).
+- Verify lint names and groups against the installed clippy: `clippy-driver rustc -W help` lists every group's members; an unknown name in `[lints]` only warns (caught by deny-warnings runs).
 - Deny warnings with `CARGO_BUILD_WARNINGS=deny` + `--keep-going`, not `-- -D warnings`: the latter stops at the first failing crate of a workspace and hides the rest.
