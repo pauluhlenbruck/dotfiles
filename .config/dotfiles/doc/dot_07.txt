@@ -1,87 +1,28 @@
-*dot_07.txt*  How it fits together
+*dot_07.txt*  Issues
 
-                              DOTFILES MANUAL
+                          DOTFILES MAINTENANCE GUIDE
 
-How it fits together                                 *dotfiles-fits-together*
+Issues                                                       *dotfiles-issues*
 
-The two diagrams below show the model of |dotfiles-approach| at a glance.
-Where they and the spec disagree, the spec holds.
+Every change, and all work still to do, is an issue of the dotfiles' GitHub
+repository, which only collaborators can create (|REPO-019|). Every commit
+names its issue (|REPO-020|); the `commit-msg` hook rejects one that does
+not. Small changes go to the standing `Housekeeping` issue, straight to
+`main` (|REPO-040|): close it when you like and open the next. GitHub closes
+the other issues when their closing commit or pull request lands on `main`;
+an agent never does (|AGENT-010|), and one that finishes an issue leaves an
+outcome comment on it (|AGENT-011|). An issue with no commit, such as a
+change of settings on GitHub, and one you drop are yours to close.
 
-------------------------------------------------------------------------------
-Layers and scopes                                           *dotfiles-layers*
-
-Each layer has one scope, one owner and one place where it is version
-controlled; the cells off the diagonal stay empty. >
-
-                   System             User               Repository
-                   not tracked        ~/.dotfiles        its own repo
-                 ┌──────────────────┬──────────────────┬──────────────────┐
-   OS            │ installed by     │                  │                  │
-   package       │ hand; true of    │         –        │         –        │
-   manager       │ one machine only │                  │                  │
-                 ├──────────────────┼──────────────────┼──────────────────┤
-   Toolchain     │                  │ every other      │                  │
-   mise          │         –        │ tool; the same   │         –        │
-                 │                  │ on every machine │                  │
-                 ├──────────────────┼──────────────────┼──────────────────┤
-   Language      │                  │                  │ all that changes │
-   language      │         –        │         –        │ a result; works  │
-   managers      │                  │                  │ without mise     │
-                 └──────────────────┴──────────────────┴──────────────────┘
+From `$HOME`, `gh` finds the repository with `GIT_DIR` set: >sh
+    GIT_DIR=~/.dotfiles gh issue list
 <
-Where is a tool pinned? Would CI or a teammate get a different result with
-another version? Yes: in the repository. No: in mise. Scope is where a
-version is chosen, not where its files live: toolchains sit in user-level
-caches, and a pin in the repository picks which one runs.
+`DOTFILES_NO_ISSUE=1 dotfiles commit` commits a quick manual fix without an
+issue line (|REPO-020|); the secret scan still runs. Claude Code's settings
+deny the variable to agents (|AGENT-017|).
 
-------------------------------------------------------------------------------
-Who owns what                                            *dotfiles-ownership*
+The skills that handle issues in Claude Code: |dotfiles-agent-skills|.
 
-Each owner installs and upgrades what its arrows point to. Solid arrows are
-always there; the dashed one is optional. >
-
-  ┌─ System · not tracked, true of one machine only ─────────────────────────┐
-  │  package manager ──▶ build prerequisites      machine-local files        │
-  │     │                                           │                        │
-  └─────┼───────────────────────────────────────────┼────────────────────────┘
-        │ installs mise once                        │ load on top of
-        ▼                                           ▼
-  ┌─ User · ~/.dotfiles, the same on every machine ──────────────────────────┐
-  │  mise, updates itself                         tracked configs            │
-  │     │                                                                    │
-  │     ├──▶ every other tool, one version for all projects                  │
-  │     └──▶ language managers                    project templates          │
-  │          │                                      ╎                        │
-  └──────────┼──────────────────────────────────────╎────────────────────────┘
-             │ install what the pins ask for        ╎ optional setup script:
-             │                                      ╎ copies, never overwrites
-             ▼                                      ▼
-  ┌─ Repository · its own repo, works without the user scope ────────────────┐
-  │  toolchain pins, lockfiles                    configs, scripts, CI       │
-  └──────────────────────────────────────────────────────────────────────────┘
-<
-The language managers are uv, pnpm and rustup. The setup script is
-`~/.config/dev-templates/<language>/setup-project.sh`. A project created by
-hand, an existing one, or one you only contribute to works the same without
-it. The script starts a new project; it does not update one. Later template
-changes reach a project only when you port them by hand. An agent asked for
-a new project follows the `dotfiles-new-project` skill.
-
-------------------------------------------------------------------------------
-Known limitations                                  *dotfiles-limitations*
-
-- Tools outside a language ecosystem have one version per machine;
-  per-repository versions are not available locally.
-- ruff and ty are not installed outside repositories; the editor runs them
-  through `uvx` from cache.
-- `cargo` is unavailable outside a Rust repository, so a new project starts
-  through `mise exec` (see |dotfiles-python-rust|). Rust CLIs come from mise
-  as prebuilt binaries rather than `cargo install`.
-- `claude doctor` reports Claude Code as a non-native install.
-- On macOS, a program that starts the system's `/bin/bash` (bash 3.2) as an
-  interactive shell gets a broken setup: the dotfiles need bash 5.1 or
-  later, which on a Mac only Homebrew provides.
-
-Contents: |dotfiles|
+Next: |dot_08.txt|  Contents: |dotfiles|
 
  vim:tw=78:ts=8:noet:ft=help:norl:

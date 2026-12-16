@@ -30,7 +30,7 @@ and edits only the rows the user approves**, and only `~/.github/README.md` and
    | Restated | Repeats a spec rule's conditions | plain steps and a link `\|RULE-ID\|` |
    | Stale | Command, flag, path, tag or behavior that is wrong | the right text, verified against tracked files and the tool's `--help` |
    | Drift | The doc matches the code but the spec says otherwise, or the reverse | none here: report it (`dotfiles-drift`) |
-   | Misplaced | Owner workflow in `dot_0N`, or content in the wrong chapter | move it, naming the target chapter |
+   | Misplaced | Owner workflow in the user manual, or content in the wrong chapter | move it, naming the target chapter |
    | Structure | A chapter too thin to stand alone, or one holding two topics | merge or split, naming the chapters |
    | Wording | Longer than it needs to be, or unclear | the shorter text, same meaning |
 
@@ -61,7 +61,7 @@ answers.
      it, and the `Next:` links on both sides;
    - when a tag moves or goes, update every `|tag|` that names it (`grep -rn '|tag|'
      ~/.config/dotfiles/doc ~/.github/README.md`);
-   - diagrams stay in `dot_07.txt` only (REPO-015);
+   - diagrams stay in the chapter tagged `dotfiles-fits-together` only (REPO-015);
    - the README stays within REPO-036's limits and is the only home of the install
      command and the supported systems.
 4. Run `~/.config/dotfiles/check` until it exits 0, and show the user `dotfiles diff`.

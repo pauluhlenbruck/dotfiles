@@ -60,11 +60,11 @@ housekeeping and goes through the full steps below with its own issue.
    (e.g. `agents`) re-checks one Scope; `--network --slow` adds the tests it leaves out.
 2. Run the slow checks that apply: when `mise/config.toml`, `mise.lock`, `dev-templates/` or
    `nvim/` changed, follow [references/slow-checks.md](references/slow-checks.md).
-3. User-facing usage changed: update the user manual, the help chapters
-   `~/.config/dotfiles/doc/dot_0N.txt`. The summary, the supported systems or the install
+3. User-facing usage changed: update the user manual, the chapters
+   `~/.config/dotfiles/doc/dotfiles.txt` lists under it. The summary, the supported systems or the install
    command changed: update `~/.github/README.md`, their only home. A step the owner takes by
    hand changed (merging, deploying, worktrees, upgrades): update the maintenance guide,
-   `doc/dot_1N.txt`. A changed rule needs no doc change where the docs only link it.
+   listed there too. A changed rule needs no doc change where the docs only link it.
 
 ## 3. Committing
 

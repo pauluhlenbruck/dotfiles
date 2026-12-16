@@ -1,0 +1,66 @@
+*dot_08.txt*  Changing something by hand
+
+                          DOTFILES MAINTENANCE GUIDE
+
+Changing something by hand                                  *dotfiles-by-hand*
+
+To change something yourself rather than through Claude, answer three
+questions: which issue, which route, which checks.
+
+Which issue ~
+A small change, such as an alias, a typo or a setting, goes to the open
+`Housekeeping` issue; |REPO-040| says what counts as small. Anything else
+gets an issue of its own (|dotfiles-issues|); a change in what the dotfiles
+should do changes its spec rule first.
+
+Which route ~
+A change reaches `main` one of two ways (|REPO-022|). Direct is the default.
+It goes through a pull request when its issue is labeled `ci`, because it
+might differ between systems (|REPO-046|), or when you want to work on it
+alongside other issues. Changes to the hooks, the allowlist, the agents and
+mise are always direct.
+
+Direct: in `$HOME`, with nothing else uncommitted: >sh
+    ~/.config/dotfiles/check
+    dotfiles add <path>...
+    dotfiles diff --cached
+    dotfiles commit
+    dotfiles push
+<
+Name each path (|dotfiles-day-to-day|). The message is
+`<component>: <what changed> (<RULE-IDs>)`, then a blank line and
+`Part of #N` or `Closes #N` (|REPO-020|). A `Closes` commit pushed to `main`
+closes the issue (|AGENT-010|).
+
+Pull request: in the issue's own worktree, with the issue's number N: >sh
+    ~/.config/dotfiles/worktree start --no-agent N
+    cd ~/wt/issue-N && export TMPDIR=/tmp/wt/issue-N
+    .config/dotfiles/check
+    git add <path>...
+    git commit
+    .config/dotfiles/worktree submit N '<title>' <body-file>
+<
+`submit` rebases the branch on `origin/main`, runs `check`, pushes and opens
+the pull request (|REPO-028|); run it again, with no title, after a later
+commit. The pull request's title and description become the commit on `main`
+(|REPO-024|): the title in the commit format, `Closes #N` in the body
+file. Then see |dotfiles-merging|, and |dotfiles-check-branch| to try the
+branch first.
+
+Which checks ~
+`check` covers every change. Some need more before the commit:
+
+- `.config/mise/`: `mise install`, then `mise lock -g -p
+  linux-x64,linux-arm64,macos-arm64` twice; the second run changes nothing.
+  Commit `config.toml`, `mise.lock` and `locks/` together (|MISE-007|). To
+  upgrade the tools, see |dotfiles-upgrades|.
+- `.config/nvim/`: `check --network --slow editor` (|NVIM-007|).
+- `.config/dev-templates/`: `check --network --slow templates`.
+- A new file: see |dotfiles-whats-tracked| and |dotfiles-changing-rules|; it
+  must work on every supported system (|REPO-003|).
+- What you do day to day changed: update the user manual
+  (|dotfiles-user-manual|).
+
+Next: |dot_09.txt|  Contents: |dotfiles|
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

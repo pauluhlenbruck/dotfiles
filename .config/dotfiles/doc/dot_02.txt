@@ -1,0 +1,51 @@
+*dot_02.txt*  After installing
+
+                              DOTFILES MANUAL
+
+After installing                                *dotfiles-after-installing*
+
+Put this machine's identity and credential helpers in the untracked
+`~/.config/git/config.local`, and start a new shell: >sh
+
+	git config --file ~/.config/git/config.local user.name "..."
+	git config --file ~/.config/git/config.local user.email "..."
+	exec bash -l
+<
+On macOS, open a new terminal window instead of `exec bash -l`: in the old
+zsh, `bash` may be the system's bash 3.2, which the dotfiles don't support.
+
+Check: >sh
+
+	mise doctor                # no problems reported
+	mise ls                    # every tool installed, none missing
+	nvim                       # first start installs plugins and
+	                           # tree-sitter parsers; :checkhealth
+	~/.config/dotfiles/check   # the files match their rules
+<
+------------------------------------------------------------------------------
+Claude Code                                       *dotfiles-claude-code*
+
+Claude Code comes from mise and keeps its config and state in
+`~/.config/claude`. Start it only from a shell that has read the new
+`.bashrc` (`echo "$CLAUDE_CONFIG_DIR"` prints `~/.config/claude`). Remove a
+native install (`~/.local/bin/claude`, `~/.local/share/claude`) so it does not
+shadow mise's.
+
+On a machine that already used Claude Code, the install moved its old
+`~/.claude` into `~/.dotfiles-backup/<timestamp>/`, login included
+(|REPO-034|): log in again, and take from the backup what is worth keeping.
+The same goes for any other agent that was logged in before: it may ask for
+a new login.
+
+------------------------------------------------------------------------------
+Python and Rust                                   *dotfiles-python-rust*
+
+No Python or Rust toolchain is installed globally: uv installs each project's
+pinned Python on first use, and in a repo with `rust-toolchain.toml`,
+`mise install` installs rustup (the first time) and that toolchain. A new
+Rust project starts with `mise exec rust@stable -- cargo new <name>`; then run
+`dev-templates/rust/setup-project.sh`.
+
+Next: |dot_03.txt|  Contents: |dotfiles|
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

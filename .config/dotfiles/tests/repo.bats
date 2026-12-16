@@ -1108,7 +1108,7 @@ login_shell() {
 @test "REPO-036: every help chapter is linked from dotfiles.txt" {
   local -r doc=.config/dotfiles/doc
   local f bad=0
-  [[ -f "${doc}/dot_01.txt" && -f "${doc}/dot_10.txt" ]]
+  [[ -f "${doc}/dot_01.txt" ]]
   for f in "${doc}"/dot_*.txt; do
     grep -qF "|${f##*/}|" "${doc}/dotfiles.txt" || {
       echo "${f}: not linked from dotfiles.txt"
@@ -1116,6 +1116,22 @@ login_shell() {
     }
   done
   ((! bad))
+}
+
+# bats test_tags=REPO-036
+@test "REPO-036: the chapters are numbered from 01 without gaps, in the contents' order" {
+  local -r doc=.config/dotfiles/doc
+  local f want
+  local -i n=0
+  for f in "${doc}"/dot_*.txt; do
+    n+=1
+    printf -v want 'dot_%02d.txt' "${n}"
+    [[ "${f##*/}" == "${want}" ]] || fail "${f}: expected ${want}"
+  done
+  ((n > 0))
+  run -0 grep -oE '^\|dot_[0-9]+\.txt\|' "${doc}/dotfiles.txt"
+  run sort -c <<<"${output}"
+  ((status == 0)) || fail "dotfiles.txt lists the chapters out of order: ${output}"
 }
 
 # bats test_tags=REPO-036

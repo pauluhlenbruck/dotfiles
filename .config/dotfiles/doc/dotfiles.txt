@@ -21,11 +21,11 @@ front page; how the owner maintains them is in the |dotfiles-maintaining|
 guide.
 
 |dot_01.txt|	The approach
-|dot_03.txt|	After installing
-|dot_04.txt|	Day to day
-|dot_05.txt|	Upgrading
-|dot_06.txt|	Adapting them
-|dot_07.txt|	How it fits together
+|dot_02.txt|	After installing
+|dot_03.txt|	Day to day
+|dot_04.txt|	Upgrading
+|dot_05.txt|	Adapting them
+|dot_06.txt|	How it fits together
 
 ==============================================================================
 Maintenance guide                                       *dotfiles-maintaining*
@@ -37,12 +37,12 @@ are in `~/.config/dotfiles/spec/README.md`, the reasons in
 `~/.config/dotfiles/decisions.md`. In a fork, keep what fits your own way of
 working and drop the rest (see |dotfiles-in-a-fork|).
 
-|dot_10.txt|	Issues
-|dot_11.txt|	Changing something by hand
-|dot_12.txt|	Pull requests and worktrees
-|dot_13.txt|	Checking a branch
-|dot_14.txt|	Upgrades
-|dot_15.txt|	Agent skills
-|dot_16.txt|	In a fork
+|dot_07.txt|	Issues
+|dot_08.txt|	Changing something by hand
+|dot_09.txt|	Pull requests and worktrees
+|dot_10.txt|	Checking a branch
+|dot_11.txt|	Upgrades
+|dot_12.txt|	Agent skills
+|dot_13.txt|	In a fork
 
  vim:tw=78:ts=8:noet:ft=help:norl:

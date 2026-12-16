@@ -982,9 +982,12 @@ for a 'textwidth' of 78 so it fits a typical 80 x 24 terminal, and the help file
 Rejected: vimdoc generated from Markdown (panvimdoc and the like: one more tool and build
 step, generated text either tracked beside its source or missing on a fresh checkout, and
 tags and links only as good as the converter); Markdown with help tags only (`:help` cannot
-open Markdown, and the links would need a plugin).
+open Markdown, and the links would need a plugin); a range of chapter numbers per part,
+`dot_0N` and `dot_1N` as in Neovim's own manual (it leaves gaps: between the parts, and
+wherever a chapter goes).
 Costs: GitHub shows the help files as plain text; vimdoc is a narrower format to write than
-Markdown.
+Markdown. A chapter added to or taken from the user manual renumbers the maintenance guide,
+so links name tags, not chapter files, wherever they can.
 Affects: REPO-006, REPO-007, REPO-036, REPO-038, NVIM-013
 
 ## D-063 · 2026-12-13 · Help tags point into the Markdown spec and decisions

@@ -1,39 +1,39 @@
-*dot_04.txt*  Day to day
+*dot_04.txt*  Upgrading
 
                               DOTFILES MANUAL
 
-Day to day                                            *dotfiles-day-to-day*
+Upgrading                                              *dotfiles-upgrading*
 
-- `dotfiles` is git for the dotfiles: `dotfiles status`, `dotfiles diff`,
-  `dotfiles log`.
-- Add files by explicit path only: `dotfiles add <file>`. Never
-  `dotfiles add .`, `add -A` or `commit -a`, which would sweep in all of
-  `$HOME`. Check a file is portable before adding it.
-- `dotfiles status` lists untracked files in opened folders: add or delete
-  them (see |dotfiles-whats-tracked|).
-- After a change, run `~/.config/dotfiles/check`;
-  `~/.config/dotfiles/check git` runs only the checks of one spec file. Then
-  `dotfiles commit` and `dotfiles push`.
-- On another machine, `dotfiles pull` brings the change, and the hooks run
-  `mise install`.
-- Help: see |dotfiles|. Git's own help is `git help`.
-- Git in every repository: the first `git push` of a branch sets its
-  upstream, and `git fetch` drops branches deleted on the remote. Conflict
-  markers show the merge base, and git replays a conflict resolution you
-  made before; `git rerere forget {path}` drops a wrong one.
-- fzf in bash: Ctrl-R searches the history, Ctrl-T inserts files, Alt-C
-  changes into a directory below the current one. `**` then Tab picks paths
-  for any command, e.g. `nvim **<Tab>`; plain Tab still cycles completions.
-- herdr for running several agents, tmux for manual work or a single Claude
-  Code tab; both take tmux's default keys (prefix `C-b`). Start tmux over ssh
-  from a plain terminal: inside a herdr pane, `C-b` never reaches it. herdr's
-  own actions that would take a tmux key move: settings `S`, goto `j`, resize
-  mode `C-r`, close workspace `K`, previous pane `O`.
-- New uv project: `mise trust` it once so mise activates its `.venv`.
-- Repository environment variables go in a `.env` the repository's own
-  tooling loads, e.g. `uv run --env-file .env`.
-- Scratch Python scripts: inline script metadata (PEP 723) with `uv run` makes
-  each one its own small project.
+What					How ~
+Base system packages (git, curl, a C	The system package manager
+toolchain; the full list per package
+manager is in `.config/dotfiles/install`)
+Optional system tools (|MISE-015|),	The system package manager, on
+e.g. Podman				machines that use them
+mise					Updates itself, or `mise self-update`
+Every other user-level tool		`mise up`, then commit `mise.lock`
+rustup					Updates itself during toolchain
+					installs, or `rustup self update`
+A project's Python or Rust toolchain	Edit its pin (`.python-version`,
+					`rust-toolchain.toml`)
+A project's dependencies and dev tools	Its package manager, e.g.
+					`uv lock --upgrade`
+
+`mise up` picks only releases at least 7 days old.
+`~/.config/dotfiles/upgrade tools` runs it with the steps that follow
+(lockfile platforms, CI pins); see |dotfiles-upgrades|.
+
+- Hold a tool back (e.g. when a neovim release would need config changes
+  first): give it an exact version in `~/.config/mise/config.toml`, ending the
+  line with `# pin: <reason>`.
+- Need a younger release (e.g. a security fix): pin that exact version the
+  same way, with the reason, and put the tool back to `"latest"` once the
+  release is 7 days old.
+- Add a tool you like or want to try: put it below `# Extras` in
+  `~/.config/mise/config.toml` to have it on every machine, or in the
+  untracked `~/.config/mise/config.local.toml` for this machine only. An
+  extra needs no reason, and nothing tracked may rely on one. The tools above
+  `# Extras` are the core the dotfiles need (|MISE-017|).
 
 Next: |dot_05.txt|  Contents: |dotfiles|
 

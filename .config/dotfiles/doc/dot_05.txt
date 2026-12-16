@@ -1,39 +1,54 @@
-*dot_05.txt*  Upgrading
+*dot_05.txt*  Adapting them
 
                               DOTFILES MANUAL
 
-Upgrading                                              *dotfiles-upgrading*
+Adapting them                                           *dotfiles-adapting*
 
-What					How ~
-Base system packages (git, curl, a C	The system package manager
-toolchain; the full list per package
-manager is in `.config/dotfiles/install`)
-Optional system tools (|MISE-015|),	The system package manager, on
-e.g. Podman				machines that use them
-mise					Updates itself, or `mise self-update`
-Every other user-level tool		`mise up`, then commit `mise.lock`
-rustup					Updates itself during toolchain
-					installs, or `rustup self update`
-A project's Python or Rust toolchain	Edit its pin (`.python-version`,
-					`rust-toolchain.toml`)
-A project's dependencies and dev tools	Its package manager, e.g.
-					`uv lock --upgrade`
+------------------------------------------------------------------------------
+What's tracked                                     *dotfiles-whats-tracked*
 
-`mise up` picks only releases at least 7 days old.
-`~/.config/dotfiles/upgrade tools` runs it with the steps that follow
-(lockfile platforms, CI pins); see |dotfiles-upgrades|.
+What may be tracked is listed in the allowlist
+`~/.config/dotfiles/gitignore`, which the repo uses as its ignore file. It
+ignores all of `$HOME`, then opens folders and single files, each block under
+a comment saying what it holds: read it for an overview of what is tracked.
+Inside an opened folder, `dotfiles status` shows every file that is not yet
+tracked, so a file you forgot to add shows up. Files named `*.local` or
+`*.local.*` are ignored everywhere.
 
-- Hold a tool back (e.g. when a neovim release would need config changes
-  first): give it an exact version in `~/.config/mise/config.toml`, ending the
-  line with `# pin: <reason>`.
-- Need a younger release (e.g. a security fix): pin that exact version the
-  same way, with the reason, and put the tool back to `"latest"` once the
-  release is 7 days old.
-- Add a tool you like or want to try: put it below `# Extras` in
-  `~/.config/mise/config.toml` to have it on every machine, or in the
-  untracked `~/.config/mise/config.local.toml` for this machine only. An
-  extra needs no reason, and nothing tracked may rely on one. The tools above
-  `# Extras` are the core the dotfiles need (|MISE-017|).
+- Track a file in an opened folder: `dotfiles add <file>`.
+- Track a file in a new place: first open it in the allowlist. Open the whole
+  folder if only the dotfiles write to it; otherwise open just the file, so
+  files other programs put there stay out of `status`.
+- Hide a stray file on one machine: add it to the untracked
+  `~/.dotfiles/info/exclude`.
+
+`dotfiles ls-files` lists every tracked file.
+
+------------------------------------------------------------------------------
+Per-machine differences                         *dotfiles-per-machine*
+
+Put what is true of one machine only in `*.local` files, which the allowlist
+ignores: `~/.bashrc.local`, `~/.config/git/config.local` (identity,
+credential helpers), `~/.config/claude/AGENTS.local.md` (agent instructions
+about this machine) and `~/.config/mise/config.local.toml` (this machine's
+extra tools). The install script creates each one empty when it is missing
+and leaves existing ones alone; on a machine set up before it did, re-run it.
+For a difference the tracked files should carry, use the tool's own
+conditionals, such as git `includeIf` or a `uname` check in `.bashrc`.
+
+------------------------------------------------------------------------------
+Secrets                                                 *dotfiles-secrets*
+
+None are tracked yet. Once one is (encrypted, add `sops` and `age` to mise
+then), copy the age key to a new machine by hand or from a password manager.
+
+------------------------------------------------------------------------------
+Changing the rules                                *dotfiles-changing-rules*
+
+Every tracked file falls under a spec file in `~/.config/dotfiles/spec/` (its
+index is `spec/README.md`), and `check` tests its rules. To change what a file
+does, change its rule first, then the file, then run `check`. A new file needs
+a spec file whose Scope covers it.
 
 Next: |dot_06.txt|  Contents: |dotfiles|
 

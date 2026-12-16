@@ -1,27 +1,31 @@
-*dot_10.txt*  Issues
+*dot_10.txt*  Checking a branch
 
                           DOTFILES MAINTENANCE GUIDE
 
-Issues                                                       *dotfiles-issues*
+Checking a branch                                  *dotfiles-check-branch*
 
-Every change, and all work still to do, is an issue of the dotfiles' GitHub
-repository, which only collaborators can create (|REPO-019|). Every commit
-names its issue (|REPO-020|); the `commit-msg` hook rejects one that does
-not. Small changes go to the standing `Housekeeping` issue, straight to
-`main` (|REPO-040|): close it when you like and open the next. GitHub closes
-the other issues when their closing commit or pull request lands on `main`;
-an agent never does (|AGENT-010|), and one that finishes an issue leaves an
-outcome comment on it (|AGENT-011|). An issue with no commit, such as a
-change of settings on GitHub, and one you drop are yours to close.
+In a worktree or a clone, run that checkout's own `.config/dotfiles/check`:
+it checks the checkout's files and skips, as `live`, the tests only `$HOME`
+can answer. A skip still exits 0. `check` leaves out the tests tagged
+`network` or `slow` and says how many; `check --network --slow` runs them
+too; which changes need them: |dotfiles-by-hand|. How the tests are written:
+|REPO-042|, |REPO-043|.
 
-From `$HOME`, `gh` finds the repository with `GIT_DIR` set: >sh
-    GIT_DIR=~/.dotfiles gh issue list
-<
-`DOTFILES_NO_ISSUE=1 dotfiles commit` commits a quick manual fix without an
-issue line (|REPO-020|); the secret scan still runs. Claude Code's settings
-deny the variable to agents (|AGENT-017|).
+To try a branch before it is merged, run `.config/dotfiles/try nvim` (or
+`tmux`, `herdr`, `bash`) in its worktree, with any arguments for the tool
+after it.
 
-The skills that handle issues in Claude Code: |dotfiles-agent-skills|.
+- nvim reads the checkout's config and keeps its own plugins in the checkout
+  (the first start downloads them).
+- tmux and herdr start their own server `try-<folder>`; stop it with
+  `try tmux kill-server`, or `herdr session stop try-<folder>` and
+  `herdr session delete try-<folder>`.
+- bash is a login shell whose `HOME` is the checkout, so the `dotfiles`
+  function, `~/.ssh`, the git identity and `~/.bashrc.local` are missing
+  there.
+
+All of them use the live mise. Claude Code can't be tried this way: agent
+changes take effect only in `$HOME`, which is why they are always direct.
 
 Next: |dot_11.txt|  Contents: |dotfiles|
 

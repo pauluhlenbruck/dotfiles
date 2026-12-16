@@ -60,7 +60,8 @@ Prefix: `REPO`
 - **REPO-014** The hooks are POSIX sh; `check` is bash. All scripts under
   `~/.config/dotfiles/`, the bats tests and their helpers included, follow the Google Shell
   Style Guide.
-- **REPO-015** The diagrams are plain text in the user manual's chapter `doc/dot_07.txt`,
+- **REPO-015** The diagrams are plain text in the user manual's chapter with the tag
+  `dotfiles-fits-together`,
   drawn by hand, and there are no diagrams anywhere else. They show the model: layers, scopes,
   owners and how they connect. Besides mise they name no tool, file or command, so they change
   only when the model does. (→ D-014)
@@ -178,10 +179,12 @@ Prefix: `REPO`
   from a fork, and links to the help, the spec and the decisions. Only the README
   gives these: the help, which nobody can open before installing, starts after the install. The help has two
   parts, each a set of chapters linked from the table of contents `doc/dotfiles.txt`: the user
-  manual, `doc/dot_0N.txt`, how anyone who installed the dotfiles uses, upgrades and adapts
+  manual, how anyone who installed the dotfiles uses, upgrades and adapts
   them, with no word of the owner's workflow (issues, routes, worktrees); and the
-  maintenance guide, `doc/dot_1N.txt`, the steps the owner takes by hand, linking the spec rules
-  and agent skills that govern them. The README links `doc/dotfiles.txt` and the
+  maintenance guide, the steps the owner takes by hand, linking the spec rules
+  and agent skills that govern them. The chapters are the files `doc/dot_NN.txt`, numbered
+  from 01 without gaps in the order of the table of contents, the user manual's first; the
+  table of contents alone says which part a chapter belongs to. The README links `doc/dotfiles.txt` and the
   chapter with the tag `dotfiles-after-installing`; every relative link in the README, `.txt` targets
   included, names a path in the checkout.
   (→ D-061, D-062)

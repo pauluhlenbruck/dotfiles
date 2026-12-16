@@ -1,50 +1,39 @@
-*dot_03.txt*  After installing
+*dot_03.txt*  Day to day
 
                               DOTFILES MANUAL
 
-After installing                                *dotfiles-after-installing*
+Day to day                                            *dotfiles-day-to-day*
 
-Put this machine's identity and credential helpers in the untracked
-`~/.config/git/config.local`, and start a new shell: >sh
-
-	git config --file ~/.config/git/config.local user.name "..."
-	git config --file ~/.config/git/config.local user.email "..."
-	exec bash -l
-<
-On macOS, open a new terminal window instead of `exec bash -l`: in the old
-zsh, `bash` may be the system's bash 3.2, which the dotfiles don't support.
-
-Check: >sh
-
-	mise doctor                # no problems reported
-	mise ls                    # every tool installed, none missing
-	nvim                       # first start installs plugins and
-	                           # tree-sitter parsers; :checkhealth
-	~/.config/dotfiles/check   # the files match their rules
-<
-------------------------------------------------------------------------------
-Claude Code                                       *dotfiles-claude-code*
-
-Claude Code comes from mise and keeps its config and state in
-`~/.config/claude`. Start it only from a shell that has read the new
-`.bashrc` (`echo "$CLAUDE_CONFIG_DIR"` prints `~/.config/claude`). Remove a
-native install (`~/.local/bin/claude`, `~/.local/share/claude`) so it does not
-shadow mise's.
-
-On a machine that already used Claude Code, the install moved its old
-`~/.claude` into `~/.dotfiles-backup/<timestamp>/`, login included
-(|REPO-034|): log in again, and take from the backup what is worth keeping.
-The same goes for any other agent that was logged in before: it may ask for
-a new login.
-
-------------------------------------------------------------------------------
-Python and Rust                                   *dotfiles-python-rust*
-
-No Python or Rust toolchain is installed globally: uv installs each project's
-pinned Python on first use, and in a repo with `rust-toolchain.toml`,
-`mise install` installs rustup (the first time) and that toolchain. A new
-Rust project starts with `mise exec rust@stable -- cargo new <name>`; then run
-`dev-templates/rust/setup-project.sh`.
+- `dotfiles` is git for the dotfiles: `dotfiles status`, `dotfiles diff`,
+  `dotfiles log`.
+- Add files by explicit path only: `dotfiles add <file>`. Never
+  `dotfiles add .`, `add -A` or `commit -a`, which would sweep in all of
+  `$HOME`. Check a file is portable before adding it.
+- `dotfiles status` lists untracked files in opened folders: add or delete
+  them (see |dotfiles-whats-tracked|).
+- After a change, run `~/.config/dotfiles/check`;
+  `~/.config/dotfiles/check git` runs only the checks of one spec file. Then
+  `dotfiles commit` and `dotfiles push`.
+- On another machine, `dotfiles pull` brings the change, and the hooks run
+  `mise install`.
+- Help: see |dotfiles|. Git's own help is `git help`.
+- Git in every repository: the first `git push` of a branch sets its
+  upstream, and `git fetch` drops branches deleted on the remote. Conflict
+  markers show the merge base, and git replays a conflict resolution you
+  made before; `git rerere forget {path}` drops a wrong one.
+- fzf in bash: Ctrl-R searches the history, Ctrl-T inserts files, Alt-C
+  changes into a directory below the current one. `**` then Tab picks paths
+  for any command, e.g. `nvim **<Tab>`; plain Tab still cycles completions.
+- herdr for running several agents, tmux for manual work or a single Claude
+  Code tab; both take tmux's default keys (prefix `C-b`). Start tmux over ssh
+  from a plain terminal: inside a herdr pane, `C-b` never reaches it. herdr's
+  own actions that would take a tmux key move: settings `S`, goto `j`, resize
+  mode `C-r`, close workspace `K`, previous pane `O`.
+- New uv project: `mise trust` it once so mise activates its `.venv`.
+- Repository environment variables go in a `.env` the repository's own
+  tooling loads, e.g. `uv run --env-file .env`.
+- Scratch Python scripts: inline script metadata (PEP 723) with `uv run` makes
+  each one its own small project.
 
 Next: |dot_04.txt|  Contents: |dotfiles|
 

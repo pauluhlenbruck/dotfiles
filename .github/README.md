@@ -35,7 +35,7 @@ machine, as your own user:
 curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh
 ```
 
-Then follow [After installing](../.config/dotfiles/doc/dot_03.txt): set this machine's git
+Then follow [After installing](../.config/dotfiles/doc/dot_02.txt): set this machine's git
 identity, start a new shell and check the setup.
 
 The script installs the system packages the tools need, clones the repository bare into
@@ -70,7 +70,7 @@ Installed as they are, the dotfiles change a machine like this:
 - `~/.dotfiles` follows the owner's `main`: `dotfiles pull` brings whatever is there, the
   hooks and the tool list included. Some changes to them reach `main` without a review.
 - Claude Code runs in permission mode `auto` with model `opus` in every project, and its
-  folder is `~/.config/claude` (see [After installing](../.config/dotfiles/doc/dot_03.txt)).
+  folder is `~/.config/claude` (see [After installing](../.config/dotfiles/doc/dot_02.txt)).
 - `~/.gitconfig` moves into the backup.
 - The login shell becomes bash. On macOS, which starts zsh, it is Homebrew's bash: the script
   installs it, adds it to `/etc/shells` and runs `chsh`.
@@ -89,7 +89,7 @@ curl -fsSL "$u/main/.config/dotfiles/install" |
   DOTFILES_REPO=https://github.com/<you>/dotfiles.git sh
 ```
 
-[In a fork](../.config/dotfiles/doc/dot_16.txt) says what to change there: the issue hook and
+[In a fork](../.config/dotfiles/doc/dot_13.txt) says what to change there: the issue hook and
 the install script's clone URL.
 
 ## Documentation
