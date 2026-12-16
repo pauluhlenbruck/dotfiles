@@ -13,7 +13,7 @@ Every tracked file falls in exactly one Scope.
 
 | File | Prefix | Scope |
 | --- | --- | --- |
-| [repo.md](repo.md) | `REPO` | `.github/**`, `.config/AGENTS.md`, `.config/dotfiles/**` |
+| [repo.md](repo.md) | `REPO` | `LICENSE`, `.github/**`, `.config/AGENTS.md`, `.config/dotfiles/**` |
 | [shell.md](shell.md) | `SHELL` | `.bash_profile`, `.bashrc`, `.config/bash/**`, `.config/readline/**` |
 | [git.md](git.md) | `GIT` | `.config/git/**` |
 | [toolchain.md](toolchain.md) | `MISE` | `.config/mise/**` |

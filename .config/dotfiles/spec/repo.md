@@ -1,6 +1,6 @@
 # Spec: Repo
 
-Scope: `.github/**`, `.config/AGENTS.md`, `.config/dotfiles/**`
+Scope: `LICENSE`, `.github/**`, `.config/AGENTS.md`, `.config/dotfiles/**`
 Prefix: `REPO`
 
 - **REPO-001** The repository is bare, at `~/.dotfiles`; its worktree is `$HOME`. Every file is

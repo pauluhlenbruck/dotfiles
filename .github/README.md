@@ -52,5 +52,5 @@ identity, start a new shell and check the setup.
 
 ## Licence
 
-[MIT No Attribution](LICENSE) (MIT-0): use, copy and change anything here, the project
+[MIT No Attribution](../LICENSE) (MIT-0): use, copy and change anything here, the project
 templates included, without keeping a copyright notice.

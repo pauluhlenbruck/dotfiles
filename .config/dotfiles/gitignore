@@ -58,6 +58,8 @@
 # Repository docs and tooling: the agent workflow, the README, and ~/.config/dotfiles with
 # the spec, decisions log, help, check script, bare-repo hooks and this allowlist.
 # Neovim generates doc/tags from the help files there, so that file stays ignored.
+# The licence sits in $HOME, the repository root, the only place GitHub detects it.
+!/LICENSE
 !/.config/AGENTS.md
 !/.github/
 !/.config/dotfiles/
