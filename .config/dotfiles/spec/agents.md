@@ -22,8 +22,7 @@ Prefix: `AGENT`
 - **AGENT-005** The `dotfiles-drift` skill runs `~/.config/dotfiles/check`, then reports each
   rule as OK, Missing, Violated or Vague with evidence, and lists behavior no rule describes as
   Uncovered, per Scope. With a Linear connection it also reports the `dotfiles` issues that
-  break the rules for issues, and with `gh` logged in as an admin of the repository it judges the
-  rule for GitHub's settings (REPO-030). It reports and never edits: for every row that is not OK it
+  break the rules for issues. It reports and never edits: for every row that is not OK it
   offers a `DEV` issue through the `dotfiles-issue` skill, or a blocking link between two
   issues, and files each only after the user agrees. (→ D-012, D-020, D-023, D-045, D-065, D-071)
 - **AGENT-006** Skills live in `~/.config/agents/skills/<name>/`. For each one,

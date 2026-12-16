@@ -12,10 +12,8 @@ skills. Keep the other hooks: `pre-commit` keeps secrets out of commits,
 `pre-push` keeps a worktree from pushing to `main`, and the rest run
 `mise install` after a pull.
 
-Some rules name the owner's repository `pauluhlenbruck/dotfiles`: the install
-script's default clone URL, and REPO-030, the rule for that repository's
-GitHub ruleset, which the drift review reads with `gh`. Point them at your
-fork, or delete the rules you do not want.
+The install script's default clone URL names the owner's repository
+`pauluhlenbruck/dotfiles`. Point it at your fork.
 
 Contents: |dotfiles|
 

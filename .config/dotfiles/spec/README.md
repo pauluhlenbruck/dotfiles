@@ -46,6 +46,5 @@ Every tracked file falls in exactly one Scope.
   reads a value from a config file, or tests that a path, link or reference resolves. It never
   searches prose or script source for wording. A rule that only the `dotfiles-drift` review
   can judge, such as what an agent's skill says, has no test.
-- Every test can run in CI (REPO-029). A rule about something CI cannot reach, such as a
-  setting on GitHub that only an admin's login can read, has no test; the `dotfiles-drift`
-  review judges it. (→ D-071)
+- Every test can run in CI (REPO-029). A rule about something CI cannot reach has no test;
+  the `dotfiles-drift` review judges it. (→ D-071)

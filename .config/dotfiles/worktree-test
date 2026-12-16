@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Tests the state `worktree start` and `worktree finish` leave behind (REPO-028).
+# Tests the state `worktree start`, `worktree finish` and `worktree submit` leave behind
+# (REPO-028).
 # Runs the `worktree` next to this script against a throwaway $HOME and temp root (in place of
 # /tmp/wt): a bare repo ~/.dotfiles
-# cloned from a local `origin`, a `main` with a .config/mise/config.toml, and stubs of herdr
-# and gh first on PATH. The stubs are this script, called through symlinks named herdr and
+# cloned from a local `origin`, a `main` with a .config/mise/config.toml and a stand-in for
+# .config/dotfiles/check, and stubs of herdr and gh first on PATH. The stubs are this script, called through symlinks named herdr and
 # gh; they keep their state in $WT_TEST_STUB. Nothing outside the temporary folder changes.
 # Prints one FAIL line per assertion that does not hold; exits 0 when all hold, 1 otherwise,
 # 2 when a tool it needs is missing.
@@ -152,15 +153,31 @@ stub_herdr() {
   esac
 }
 
-# A gh whose `pr view` prints the state in $stub/gh-state, or fails if that file is missing.
+# A gh that logs every call. `pr view` prints the state in $stub/gh-state, followed by a URL
+# when the URL is asked for too, or fails if that file is missing. `pr create` sets the state
+# to OPEN and prints the URL; `pr edit` only succeeds.
 stub_gh() {
-  [[ "${1:-} ${2:-}" == 'pr view' ]] || exit 1
-  if [[ -f "${stub}/gh-state" ]]; then
-    cat "${stub}/gh-state"
-  else
-    printf 'no pull requests found\n' >&2
-    exit 1
-  fi
+  local -r url='https://github.invalid/o/r/pull/1'
+  printf '%s\n' "$*" >>"${stub}/gh.log"
+  case "${1:-} ${2:-}" in
+    'pr view')
+      if [[ ! -f "${stub}/gh-state" ]]; then
+        printf 'no pull requests found\n' >&2
+        exit 1
+      fi
+      if [[ " $* " == *' state,url '* ]]; then
+        printf '%s %s\n' "$(<"${stub}/gh-state")" "${url}"
+      else
+        cat "${stub}/gh-state"
+      fi
+      ;;
+    'pr create')
+      printf 'OPEN\n' >"${stub}/gh-state"
+      printf '%s\n' "${url}"
+      ;;
+    'pr edit') ;;
+    *) exit 1 ;;
+  esac
 }
 
 # --- Test ------------------------------------------------------------------------------------
@@ -306,6 +323,54 @@ herdr_called() {
   ((n == $1))
 }
 
+# True if gh was called exactly $2 times with arguments that start with $1.
+gh_called() {
+  local n=0
+  if [[ -f "${stub}/gh.log" ]]; then
+    n="$(grep -c "^$1" "${stub}/gh.log" || true)"
+  fi
+  ((n == $2))
+}
+
+# True if the stand-in for `check` ran exactly $1 times.
+checked() {
+  local n=0
+  if [[ -f "${stub}/check.log" ]]; then
+    n="$(wc -l <"${stub}/check.log")"
+  fi
+  ((n == $1))
+}
+
+# True if branch $1 on origin is the commit that worktree $2 has checked out.
+pushed() {
+  local a b
+  a="$(run git --git-dir="${origin}" rev-parse --verify --quiet "refs/heads/$1")" || return 1
+  b="$(run git -C "$2" rev-parse HEAD)"
+  [[ "${a}" == "${b}" ]]
+}
+
+# True if the commit worktree $1 has checked out holds all of origin's main.
+on_main() {
+  local tip
+  tip="$(run git --git-dir="${origin}" rev-parse refs/heads/main)"
+  run git -C "$1" merge-base --is-ancestor "${tip}" HEAD
+}
+
+# Commits file $1 with content $2 to origin's main, through the seed clone.
+commit_to_main() {
+  printf '%s\n' "$2" >"${seed}/$1"
+  run git -C "${seed}" add "$1"
+  run git -C "${seed}" commit -q -m "main: $1"
+  run git -C "${seed}" push -q "${origin}" main
+}
+
+# Commits file $2 with content $3 in worktree $1.
+commit_in() {
+  printf '%s\n' "$3" >"$1/$2"
+  run git -C "$1" add "$2"
+  run git -C "$1" commit -q -m "branch: $2"
+}
+
 # True if the repo at git dir $1 has no branch $2.
 no_branch() {
   ! run git --git-dir="$1" show-ref --verify --quiet "refs/heads/$2"
@@ -350,16 +415,24 @@ main() {
   ln -s "${git_bin}" "${stub}/bin/git"
   ln -s "${bash_bin}" "${stub}/bin/bash"
 
-  # origin with one commit on main, and ~/.dotfiles cloned from it.
-  local origin="${tmp}/origin.git" seed="${tmp}/seed"
+  # origin with one commit on main, and ~/.dotfiles cloned from it, fetching as a clone that
+  # is not bare does. The commit's `check` logs its run and fails while $stub/check-fails
+  # exists.
+  origin="${tmp}/origin.git"
+  seed="${tmp}/seed"
   run git init -q --bare -b main "${origin}"
   run git init -q -b main "${seed}"
-  mkdir -p "${seed}/.config/mise"
+  mkdir -p "${seed}/.config/mise" "${seed}/.config/dotfiles"
   printf '[env]\nWT_TEST = "1"\n' >"${seed}/.config/mise/config.toml"
-  run git -C "${seed}" add .config/mise/config.toml
+  # shellcheck disable=SC2016 # the stand-in expands $WT_TEST_STUB when it runs
+  printf '#!/bin/sh\necho ran >>"$WT_TEST_STUB/check.log"\n[ ! -e "$WT_TEST_STUB/check-fails" ]\n' \
+    >"${seed}/.config/dotfiles/check"
+  chmod +x "${seed}/.config/dotfiles/check"
+  run git -C "${seed}" add .config
   run git -C "${seed}" commit -q -m seed
   run git -C "${seed}" push -q "${origin}" main
   run git clone -q --bare "${origin}" "${home}/.dotfiles"
+  git_home config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
 
   # Branches named as Linear names them; the folders are named after the issue.
   local dots="${home}/.dotfiles" one="${home}/wt/dev-1" two="${home}/wt/dev-2"
@@ -489,6 +562,74 @@ main() {
   assert 'finish without herdr: the local branch remains' no_branch "${dots}" "${b5}"
   assert 'finish without herdr: the temp folder remains' test ! -e "${five_tmp}"
   assert 'finish without herdr: DEV-2 changed' issue_open "${two}" dev-2
+
+  # submit refuses, pushing nothing: a body without the issue line, no title while no pull
+  # request is open, uncommitted changes, a failing check.
+  local seven="${home}/wt/dev-7" b7=u/dev-7-submit body="${tmp}/body" title='repo: x (REPO-028)'
+  rm -f "${stub}/gh-state" "${stub}/gh.log"
+  expect 0 start --no-agent DEV-7 "${b7}"
+  commit_in "${seven}" from-branch one
+  commit_to_main from-main one
+  printf 'What changed.\n\nCloses DEV-70\n' >"${body}"
+  expect 2 submit DEV-7 "${title}" "${body}"
+  expect 2 submit DEV-7 "${title}"
+  expect 2 submit DEV-7
+  printf 'What changed.\n\nCloses DEV-7\n' >"${body}"
+  expect 1 submit DEV-8
+  printf 'x\n' >"${seven}/uncommitted"
+  expect 1 submit DEV-7 "${title}" "${body}"
+  assert 'submit refused: check ran with uncommitted changes' checked 0
+  rm "${seven}/uncommitted"
+  touch "${stub}/check-fails"
+  expect 1 submit DEV-7 "${title}" "${body}"
+  rm "${stub}/check-fails"
+  assert 'submit refused: check did not run' checked 1
+  assert "submit refused: ${b7} was pushed" no_branch "${origin}" "${b7}"
+  assert 'submit refused: a pull request was opened' gh_called 'pr create' 0
+
+  # submit: rebased on origin's main, checked, pushed, the pull request opened and its URL
+  # printed last.
+  expect 0 submit DEV-7 "${title}" "${body}"
+  assert 'submit: the branch does not hold origin/main' on_main "${seven}"
+  assert 'submit: the branch lost its commit' test -f "${seven}/from-branch"
+  assert 'submit: check did not run' checked 2
+  assert "submit: ${b7} is not pushed" pushed "${b7}" "${seven}"
+  assert 'submit: no pull request was opened with the title and body' \
+    grep -qxF "pr create --repo ${origin%.git} --base main --head ${b7} --title ${title} --body-file ${body}" \
+    "${stub}/gh.log"
+  local last
+  last="$(tail -n 1 "${tmp}/out")"
+  assert 'submit: the last line is not the URL' test "${last}" = https://github.invalid/o/r/pull/1
+
+  # submit again after another commit and a new main: pushed over the rebased branch, the open
+  # pull request kept; with a title and body it is updated.
+  commit_in "${seven}" from-branch two
+  commit_to_main from-main two
+  expect 0 submit DEV-7
+  assert 'submit again: the branch does not hold origin/main' on_main "${seven}"
+  assert "submit again: ${b7} is not pushed" pushed "${b7}" "${seven}"
+  assert 'submit again: a second pull request was opened' gh_called 'pr create' 1
+  assert 'submit again: the pull request was edited' gh_called 'pr edit' 0
+  expect 0 submit DEV-7 "${title}" "${body}"
+  assert 'submit with a title: the pull request was not updated' gh_called 'pr edit' 1
+  assert 'submit with a title: a second pull request was opened' gh_called 'pr create' 1
+
+  # submit: a rebase that conflicts stops it, and origin keeps the branch as it was.
+  local before
+  before="$(run git --git-dir="${origin}" rev-parse "refs/heads/${b7}")"
+  commit_to_main from-branch theirs
+  commit_in "${seven}" from-branch ours
+  expect 1 submit DEV-7
+  assert 'submit conflict: the branch was pushed' same_commit "${b7}" "${before}" "${origin}"
+  run git -C "${seven}" rebase --abort
+
+  # submit refuses a merged pull request; finish then cleans up.
+  printf 'MERGED\n' >"${stub}/gh-state"
+  expect 1 submit DEV-7 "${title}" "${body}"
+  assert 'submit merged: the branch was pushed' same_commit "${b7}" "${before}" "${origin}"
+  expect 0 finish --force DEV-7
+  assert 'finish after submit: ~/wt/dev-7 remains' test ! -e "${seven}"
+  assert 'finish after submit: the branch remains on origin' no_branch "${origin}" "${b7}"
 
   # finish: a merged pull request, a clean worktree; ~/wt and the temp root are left empty
   # and removed.

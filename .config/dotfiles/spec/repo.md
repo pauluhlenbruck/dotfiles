@@ -122,8 +122,10 @@ Prefix: `REPO`
   of its own; run again, it starts nothing twice. With `--no-agent` it leaves only the branch,
   the ignore and the temp folder, and needs no herdr. `worktree finish DEV-N` refuses unless
   the branch's pull request is merged (`--force` skips that and drops uncommitted changes),
-  then removes all that `start` left, and the branch locally and on `origin`. Usage errors exit
-  2. (→ D-026, D-065)
+  then removes all that `start` left, and the branch locally and on `origin`.
+  `worktree submit DEV-N [<title> <body-file>]` pushes the branch of `~/wt/dev-N` and opens or
+  updates its pull request only after rebasing it on `origin/main` and passing that checkout's
+  `check`. Usage errors exit 2. (→ D-026, D-065)
 - **REPO-029** Each job of `.github/workflows/ci.yml` (REPO-035) runs the installed
   `~/.config/dotfiles/check --network --slow` in the new user's `$HOME`, in a login shell: every
   test but, off `main`, REPO-023's. The job
@@ -133,13 +135,6 @@ Prefix: `REPO`
   or a skipped lookup fails the job. The workflow passes jactionlint with the `pedantic`
   profile, findings of every level failing. (→ D-035, D-036, D-037, D-039, D-040, D-041,
   D-088)
-- **REPO-030** `pauluhlenbruck/dotfiles` has one active ruleset, `main`, on the default branch.
-  It requires a pull request merged by squash only and, as status checks from GitHub Actions,
-  the job of every supported system (REPO-039): every job `ci (<system>)` of `ci.yml`
-  (REPO-035), and no other, passing on a branch up to date with `main`. Its one bypass actor is
-  the Repository admin role in mode `always`, so direct commits (REPO-022) are pushed to `main`
-  from `$HOME`. The repository offers "Update branch" on pull requests.
-  (→ D-031, D-051, D-071)
 - **REPO-031** Every linter the dotfiles' own checks run (the bats tests and
   `.github/workflows/ci.yml`: shellcheck, jactionlint) runs at its strictest as
   TMPL-018 defines it. Each exception is named with its reason in the tool's config file, or,
@@ -178,8 +173,7 @@ Prefix: `REPO`
   install script to `sh`, with `DOTFILES_REPO` and `DOTFILES_REF` naming the branch under test,
   and fails unless `sudo sh` is refused (REPO-034), `~/.dotfiles` is at that commit and
   `pull --ff-only` works, `mise install` in new Rust and TypeScript projects leaves `mise.lock`
-  unchanged (MISE-016), and every test passes (REPO-029). Each job is a required status check
-  of REPO-030. (→ D-051, D-055, D-056, D-060, D-065, D-086, D-088)
+  unchanged (MISE-016), and every test passes (REPO-029). (→ D-051, D-055, D-056, D-060, D-065, D-086, D-088)
 - **REPO-036** `~/.github/README.md` is the repository's front page, written for the owner, in
   at most 60 lines: what the dotfiles are, that they are the owner's personal setup, which
   others fork instead of installing as it is and which takes no pull requests from other
