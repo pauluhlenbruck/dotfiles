@@ -332,7 +332,7 @@ plan_moves() {
         .gitignore | */.gitignore)
           GIT_INDEX_FILE="${tmp}/index" git --git-dir="${git_dir}" --work-tree="${HOME}" \
             update-index --skip-worktree -- "${p}" \
-            || die "cannot mark ${p} in a temporary index; check that ${tmp} is writable, then re-run"
+            || die "cannot mark ${p} in a temporary index; fix the error above, then re-run"
           ;;
         *) ;;
       esac
@@ -432,8 +432,10 @@ configure_repo() {
 }
 
 # With DOTFILES_DRY_RUN=1 it changes nothing: a missing ~/.dotfiles is cloned into a temporary
-# folder, only to plan the moves.
+# folder, only to plan the moves. It works in ${HOME}, so no git call resolves a path against
+# the folder the script was started in.
 set_up_repo() {
+  cd "${HOME}" || die "cannot cd to ${HOME}; check that it exists, then re-run"
   repo="${DOTFILES_REPO:-${DEFAULT_REPO}}"
   ref="${DOTFILES_REF:-main}"
   git_dir="${HOME}/.dotfiles"
