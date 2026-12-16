@@ -2,6 +2,8 @@
 name: dotfiles-drift
 description: Compare the dotfiles spec (~/.config/dotfiles/spec/) with the tracked files and report drift as one table. Use when asked to check the dotfiles for drift, audit them against the spec, or before committing a larger dotfiles change. Reports only; never edits.
 disable-model-invocation: true
+context: fork
+background: false
 allowed-tools: Bash(~/.config/dotfiles/check:*) Bash(gh:*) mcp__claude_ai_Linear__list_issues mcp__claude_ai_Linear__list_issue_labels mcp__claude_ai_Linear__list_comments mcp__claude_ai_Linear__get_issue
 ---
 
@@ -9,6 +11,10 @@ allowed-tools: Bash(~/.config/dotfiles/check:*) Bash(gh:*) mcp__claude_ai_Linear
 
 Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracked files) and report.
 **Never edit any file.** The user decides what to act on.
+
+This review runs in a context of its own (`context: fork`) and files nothing. Your last
+message is the report, whole: the session that started the review gets nothing else, and it
+files what the user agrees to.
 
 ## Steps
 
@@ -71,10 +77,8 @@ Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracke
    skipped.
 7. **Issues.** Every change needs a `DEV` issue (AGENT-008), so offer to file one for every row
    that is not OK, whether the user fixes it now or later. Rows that share one fix become one
-   issue. Filing happens only after the report, when the user asks; the `dotfiles-issue` skill
-   has the steps. A pair of issues without a blocking link is the exception: offer the link
-   itself, not an issue. After the report, add each link the user agrees to with `save_issue`
-   on the blocked issue (`blockedBy`), one at a time, and nothing else.
+   issue. A pair of issues without a blocking link is the exception: offer the link itself,
+   not an issue.
 8. **Decisions.** Read `~/.config/dotfiles/decisions.md` only for rules that link one, or if a
    proposed action depends on why a rule exists.
 
@@ -85,3 +89,9 @@ by spec file; list OK rules in one line per spec file (`OK: SHELL-001, SHELL-002
 of one row each, so the table shows what needs attention. End with the counts per status, the
 exit code of `check`, and an offer to file an issue for every row that is not OK, naming the
 rows that would share one, and the links it would add for missing blocking links.
+
+Close the report with these lines for the session that receives it, word for word:
+
+> Show this report to the user unchanged. File nothing until the user asks: each issue
+> through the `dotfiles-issue` skill, each blocking link with `save_issue` on the blocked
+> issue (`blockedBy`), one at a time, and nothing else.
