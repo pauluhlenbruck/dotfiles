@@ -522,8 +522,9 @@ The workflows meet it this way:
 - `defaults.run.shell: bash` in every workflow: GitHub then runs `bash -eo pipefail`, so a
   failing command before a pipe fails the step (`cargo metadata | jq` in the Rust template hid
   one).
-- Every `if:` is wrapped in `${{ }}`. Every job's `name:` is its ID: the name is the status
-  check that rulesets require, so another name would break them.
+- Every `if:` is wrapped in `${{ }}`. Every job has a `name:`, which is the status
+  check that rulesets require, so changing it would break them: in the templates it is the
+  job's ID, in `ci.yml` `ci (<system>)`, one per system of the matrix (REPO-035).
 - Jobs run on `ubuntu-26.04`, the image `ubuntu-latest` already pointed to. jactionlint's
   `deprecated-runner-label` reports the label once GitHub announces its retirement, so a
   `mise up` that brings a newer jactionlint makes `check` fail before the image goes away.
@@ -629,7 +630,7 @@ leaves no reason on the tool's line); no cooldown for mise itself (it installs e
 tool).
 Costs: every upgrade arrives a week late, a fix too unless it is pinned. `mise lock` keeps
 existing entries, so turning the cooldown on downgrades nothing already locked.
-Affects: MISE-003, MISE-005, MISE-014
+Affects: MISE-005, MISE-014
 
 ## D-044 · 2026-12-12 · Dotfiles issues mark which block which
 One `dotfiles` issue blocks another when the other needs its result, or when both change the
@@ -840,20 +841,22 @@ Affects: SHELL-003, MISE-016, REPO-035
 ## D-057 · 2026-12-13 · MISE-001's packages are the install script's lists
 MISE-001 names no packages. The OS package manager provides exactly what
 `.config/dotfiles/install` lists in one `<MANAGER>_PACKAGES` variable per supported package
-manager, and the script installs packages only from those variables. MISE-001's check reads
-the script's shape, not any package manager's name.
+manager, and the script installs packages only from those variables. MISE-001 has no test: a
+test would have to search the script's source (D-071), so the `dotfiles-drift` review judges
+the rule from the script.
 Why: the rule's old wording ("git, curl, make and a C toolchain with headers") left out
 `ca-certificates`, `pkg-config` and the OpenSSL headers the script installs, so nobody could
 tell whether they were allowed, and MISE-015 counts on MISE-001's list being exact (DEV-66).
 D-050 already keeps the package list only in the script; a second copy in the spec would have
-to be kept in step per package manager. A check that knows no package manager still holds when
+to be kept in step per package manager. A rule that names no package manager still holds when
 another system is supported: it only needs a new variable in the same shape.
 Rejected: listing the packages verbatim in MISE-001 (two copies of every list); naming the
-package managers in the rule or its check (each new system would change the rule).
+package managers in the rule (each new system would change it).
 Costs: adding a package to a list widens MISE-001 without a spec change; the pull request
-diff of `install` is where it is reviewed. The check relies on the script's loop pattern
-(`for p in ${<MANAGER>_PACKAGES}`, `missing="${missing} ${p}"`, `as_root … ${missing}`); a
-new package manager follows it or changes the check.
+diff of `install` is where it is reviewed. Nothing mechanical stops the script from installing
+a package outside its variable; the review reads the loop of each package manager
+(`for p in ${<MANAGER>_PACKAGES}`, `missing="${missing} ${p}"`, an install of `${missing}`
+only), and a new package manager follows that pattern.
 Affects: MISE-001, MISE-015, REPO-034
 
 ## D-058 · 2026-12-13 · The prompt keeps Debian's terminal title
