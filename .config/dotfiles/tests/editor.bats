@@ -59,11 +59,12 @@ tmux_test() {
 
 # clipboard_nvim <command>: runs <command> in a clean Neovim with only the checkout's
 # remote_clipboard module set up, inside the test's tmux server, without SSH, Wayland or herdr.
-# $CLIPBOARD_CMD, if set, runs before the setup.
+# $CLIPBOARD_CMD, if set, runs before the setup. $CLIPBOARD_SSH_TTY, if set, is its $SSH_TTY: the
+# caller's own is never passed on, so the tests pass in an SSH session too.
 clipboard_nvim() {
   local socket
   socket="$(tmux_socket)" || return 1
-  TMUX="${socket},1,0" WAYLAND_DISPLAY='' SSH_TTY="${SSH_TTY:-}" \
+  TMUX="${socket},1,0" WAYLAND_DISPLAY='' SSH_TTY="${CLIPBOARD_SSH_TTY:-}" \
     SSH_CONNECTION='' HERDR_PANE_ID='' with_timeout "${START_TIMEOUT}" nvim --clean --headless \
     --cmd 'set rtp^=.config/nvim' --cmd "${CLIPBOARD_CMD:-}" \
     -c 'lua require("remote_clipboard").setup()' -c "$1" +qa 2>&1
@@ -193,7 +194,7 @@ clipboard_is() {
 # bats test_tags=NVIM-005,NVIM-010
 @test "NVIM-010: on macOS over SSH in tmux, + leaves the macOS clipboard and reads tmux's buffer" {
   fake_macos
-  export SSH_TTY=/dev/pts/0
+  export CLIPBOARD_SSH_TTY=/dev/pts/0
   printf mac >"${MACOS_CLIPBOARD}"
   tmux_test new-session -d
   run -0 clipboard_nvim 'call setreg("+", "one")'
