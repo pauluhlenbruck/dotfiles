@@ -1,41 +1,30 @@
-*dot_15.txt*  Upgrades
+*dot_15.txt*  Agent skills
 
                           DOTFILES MAINTENANCE GUIDE
 
-Upgrades                                                   *dotfiles-upgrades*
+Agent skills                                           *dotfiles-agent-skills*
 
-The script `.config/dotfiles/upgrade` runs the steps that need no judgment,
-stops at the first that fails, and ends with the changed files and what is
-left to review. It never commits.
+The skills live in `~/.config/agents/skills/`. A new skill also needs its
+two symlinks, one in `~/.config/claude/skills/` for Claude Code and one in
+`~/.agents/skills/` for other agents (|AGENT-006|); both folders
+open `dotfiles-*` names only. `~/.config/AGENTS.md` is what agents read when
+they change the dotfiles.
 
-- Tools: in `$HOME`, with `.config/mise/` committed, run >sh
-    ~/.config/dotfiles/upgrade tools
-<
-  It runs `mise up` and `mise install`, locks twice for every platform and
-  checks the CI pins with `check-pins.sh`. Then
-  - if `check-pins.sh` failed, update the CI workflow templates (on the pull
-    request route, |REPO-022|) and run it again;
-  - raise `min_version` in `config.toml` to `mise version` when the summary
-    asks and mise itself changed, and pin the same version and the sha256 of
-    its `install.sh` in `.config/dotfiles/install` (|MISE-013|);
-  - commit what changed under `.config/mise/` together (|dotfiles-by-hand|).
-- GitHub Actions: in a worktree, run >sh
-    .config/dotfiles/upgrade actions
-<
-  It updates the pins in `ci.yml` and the workflow templates with
-  `jactionlint update`, which picks only releases at least 7 days old and pins
-  them by commit SHA, then runs `check-pins.sh`. Read the release notes of
-  every action that moved. A security fix that cannot wait: pin it by hand,
-  end its `uses:` line with `# jactionlint ignore=action-release-cooldown`
-  and give the reason in a comment line above (|REPO-033|); CI reports the
-  comment once the release is 7 days old, so remove it then.
-- nvim plugins (|NVIM-011|): under an issue of their own, in its worktree,
-  run `.config/dotfiles/try nvim`, then `:packupdate`, review the changes and
-  confirm with `:write` (`:quit` discards them). Commit
-  `nvim-pack-lock.json`, plus only the config under `.config/nvim/` the new
-  versions need. After the merge and the pull in `$HOME`, run
-  `:packupdate ++lockfile` in nvim and confirm with `:write` to move the live
-  plugins too.
+In Claude Code, `dotfiles-issue` finds or proposes the issue for a change,
+`dotfiles-change` walks through a change up to the commit,
+`dotfiles-worktree` starts and finishes an issue's worktree
+(|dotfiles-worktrees|), and `dotfiles-new-project` sets up a new project
+from the templates.
+
+Three skills are reviews that only you start, by typing their name in
+Claude Code (|AGENT-019|, |AGENT-020|): `/dotfiles-drift` compares the files
+with the spec, `/dotfiles-docs` consolidates the README and this help, and
+`/dotfiles-trim` shortens what agents read. Each reports first; the last two
+then edit only the rows you approve.
+
+A Claude Code session started in `~/.config`, or in a worktree's `.config`,
+runs `check` by itself when a turn that changed a file ends, so the end of
+such a turn takes as long as `check` does (|AGENT-022|).
 
 Next: |dot_16.txt|  Contents: |dotfiles|
 

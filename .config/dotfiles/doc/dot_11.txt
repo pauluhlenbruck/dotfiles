@@ -44,8 +44,8 @@ Pull request: in the issue's own worktree, with Linear's branch name: >sh
 the pull request (|REPO-028|); run it again, with no title, after a later
 commit. The pull request's title and description become the commit on `main`
 (|REPO-024|): the title in the commit format, `Closes DEV-N` in the body
-file. Then see |dotfiles-pull-requests|, and |dotfiles-check-branch|
-to try the branch first.
+file. Then see |dotfiles-merging|, and |dotfiles-check-branch| to try the
+branch first.
 
 Which checks ~
 `check` covers every change. Some need more before the commit:

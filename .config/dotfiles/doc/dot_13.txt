@@ -1,29 +1,31 @@
-*dot_13.txt*  Several issues at once
+*dot_13.txt*  Checking a branch
 
                           DOTFILES MAINTENANCE GUIDE
 
-Several issues at once                                    *dotfiles-worktrees*
+Checking a branch                                  *dotfiles-check-branch*
 
-In Claude Code, ask to start an issue in a worktree (the `dotfiles-worktree`
-skill), or run `~/.config/dotfiles/worktree start DEV-N <branch> [<title>]`
-with Linear's branch name. The skill refuses an issue while one that blocks
-it in Linear is still open (|AGENT-012|), and `dotfiles-issue` proposes those
-links when it proposes an issue; the script does not look at them.
+In a worktree or a clone, run that checkout's own `.config/dotfiles/check`:
+it checks the checkout's files and skips, as `live`, the tests only `$HOME`
+can answer. A skip still exits 0. `check` leaves out the tests tagged
+`network` or `slow` and says how many; `check --network --slow` runs them
+too; which changes need them: |dotfiles-by-hand|. How the tests are written:
+|REPO-042|, |REPO-043|.
 
-`start` checks the branch out at `~/wt/dev-N`, opens a herdr workspace
-`DEV-N <title>` (under a workspace `dotfiles` on `~/.dotfiles`) and starts
-Claude Code there on the issue, with its own temp folder `/tmp/wt/dev-N` as
-`TMPDIR`, so sessions do not touch each other's temporary files. The first
-time, Claude asks whether to trust the worktrees of `~/.dotfiles`; answer it
-in that workspace. herdr must be running.
+To try a branch before it is merged, run `.config/dotfiles/try nvim` (or
+`tmux`, `herdr`, `bash`) in its worktree, with any arguments for the tool
+after it.
 
-With no herdr or no agent at hand, `worktree start --no-agent DEV-N <branch>`
-does only the git part: the branch at `~/wt/dev-N`, mise ignoring its config
-and the temp folder `/tmp/wt/dev-N`. Work there with `TMPDIR` set to it.
+- nvim reads the checkout's config and keeps its own plugins in the checkout
+  (the first start downloads them).
+- tmux and herdr start their own server `try-<folder>`; stop it with
+  `try tmux kill-server`, or `herdr session stop try-<folder>` and
+  `herdr session delete try-<folder>`.
+- bash is a login shell whose `HOME` is the checkout, so the `dotfiles`
+  function, `~/.ssh`, the git identity and `~/.bashrc.local` are missing
+  there.
 
-After the pull request merges, `worktree finish DEV-N` closes the workspace
-and removes the worktree, its temp folder and its branch; `--force` does it
-without a merged pull request and drops uncommitted changes.
+All of them use the live mise. Claude Code can't be tried this way: agent
+changes take effect only in `$HOME`, which is why they are always direct.
 
 Next: |dot_14.txt|  Contents: |dotfiles|
 
