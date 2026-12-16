@@ -187,7 +187,9 @@ tombstones() {
 
 # bats test_tags=REPO-006
 @test "REPO-006: tracked Markdown is documentation or agent input" {
-  none_tracked -v '^\.github/README\.md$|^\.config/dotfiles/|(^|/)(AGENTS|CLAUDE|SKILL)\.md$' \
+  local skill_dirs='^\.config/agents/skills/[^/]+/(scripts|references|assets)/'
+  none_tracked -v \
+    "^\.github/README\.md$|^\.config/dotfiles/|(^|/)(AGENTS|CLAUDE|SKILL)\.md$|${skill_dirs}" \
     '*.md'
 }
 

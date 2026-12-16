@@ -26,7 +26,8 @@ Prefix: `REPO`
 - **REPO-006** Repository documentation is `~/.github/README.md`, the Markdown under
   `~/.config/dotfiles/` and the Neovim help files `~/.config/dotfiles/doc/*.txt` (REPO-038).
   Other tracked Markdown is agent input: `AGENTS.md` files, `CLAUDE.md` files that only import
-  them, and skill `SKILL.md` files. (→ D-011, D-062)
+  them, and, in a skill's folder, `SKILL.md` and the files of the directories the Agent Skills
+  specification defines (`scripts/`, `references/`, `assets/`). (→ D-011, D-062)
 - **REPO-007** Rules live in `~/.config/dotfiles/spec/`, reasons in
   `~/.config/dotfiles/decisions.md`, open work in Linear (REPO-019), and what people read in
   `~/.github/README.md` and the Neovim help `~/.config/dotfiles/doc/` (REPO-036, REPO-038), the
