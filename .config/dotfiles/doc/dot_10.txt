@@ -4,16 +4,21 @@
 
 Issues                                                       *dotfiles-issues*
 
-Every change, and all work still to do, is an issue in the Linear team `DEV`,
-labeled `dotfiles` (|REPO-019|). Every commit names its issue (|REPO-020|);
-the `commit-msg` hook rejects one that does not. Small changes go to the
-standing `Housekeeping` issue, straight to `main` (|REPO-040|): close it when
-you like and open the next. Linear closes the other issues when their closing
-commit or pull request lands; an agent never does (|AGENT-010|), and one that
-finishes an issue leaves an outcome comment on it (|AGENT-011|).
+Every change, and all work still to do, is an issue of the dotfiles' GitHub
+repository, which only collaborators can create (|REPO-019|). Every commit
+names its issue (|REPO-020|); the `commit-msg` hook rejects one that does
+not. Small changes go to the standing `Housekeeping` issue, straight to
+`main` (|REPO-040|): close it when you like and open the next. GitHub closes
+the other issues when their closing commit or pull request lands on `main`;
+an agent never does (|AGENT-010|), and one that finishes an issue leaves an
+outcome comment on it (|AGENT-011|). An issue with no commit, such as a
+change of settings on GitHub, and one you drop are yours to close.
 
-`DOTFILES_NO_ISSUE=1 dotfiles commit` commits a quick manual fix without a
-`DEV-N` line (|REPO-020|); the secret scan still runs. Claude Code's settings
+From `$HOME`, `gh` finds the repository with `GIT_DIR` set: >sh
+    GIT_DIR=~/.dotfiles gh issue list
+<
+`DOTFILES_NO_ISSUE=1 dotfiles commit` commits a quick manual fix without an
+issue line (|REPO-020|); the secret scan still runs. Claude Code's settings
 deny the variable to agents (|AGENT-017|).
 
 The skills that handle issues in Claude Code: |dotfiles-agent-skills|.

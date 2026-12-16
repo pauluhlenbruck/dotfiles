@@ -675,12 +675,14 @@ signal_check() {
   printf 'x\n' >"${msg}"
   DOTFILES_NO_ISSUE='' run -1 "${hook}" "${msg}"
   echo "${output}"
-  [[ "${output}" == *'"Closes DEV-N"'* && "${output}" == *'"Part of DEV-N"'* ]]
+  [[ "${output}" == *'"Closes #N"'* && "${output}" == *'"Part of #N"'* ]]
   DOTFILES_NO_ISSUE=1 run -0 "${hook}" "${msg}"
-  printf 'x\n\nPart of DEV-1\n' >"${msg}"
+  printf 'x\n\nPart of #1\n' >"${msg}"
+  run -0 "${hook}" "${msg}"
+  printf 'x\n\nCloses #1\n' >"${msg}"
   run -0 "${hook}" "${msg}"
   printf 'x\n\nCloses DEV-1\n' >"${msg}"
-  run -0 "${hook}" "${msg}"
+  run -1 "${hook}" "${msg}"
 }
 
 # bats test_tags=REPO-023
@@ -717,10 +719,12 @@ signal_check() {
   run -2 "${w}" start
   run -2 "${w}" finish
   run -2 "${w}" start --no-agent
-  run -2 "${w}" start --no-agent DEV-1
+  run -2 "${w}" start --no-agent issue-1
+  run -2 "${w}" start 1 'a title' extra
+  run -2 "${w}" finish '#1'
   run -2 "${w}" submit
-  run -2 "${w}" submit dev-1
-  run -2 "${w}" submit DEV-1 'a title'
+  run -2 "${w}" submit issue-1
+  run -2 "${w}" submit 1 'a title'
 }
 
 # bats test_tags=REPO-028
@@ -1228,11 +1232,11 @@ login_shell() {
   local -r wt="${BATS_TEST_TMPDIR:?}/wt" z=0000000000000000000000000000000000000000
   git init -q -b main "${repo}"
   git -C "${repo}" -c user.name=t -c user.email=t@t commit -q --allow-empty -m x
-  git -C "${repo}" worktree add -q -b dev-1 "${wt}"
+  git -C "${repo}" worktree add -q -b issue-1 "${wt}"
   cd "${wt}"
-  run -1 "${hook}" origin url <<<"refs/heads/dev-1 ${z} refs/heads/main ${z}"
+  run -1 "${hook}" origin url <<<"refs/heads/issue-1 ${z} refs/heads/main ${z}"
   [[ "${output}" == *'pull request'* ]]
-  run -0 "${hook}" origin url <<<"refs/heads/dev-1 ${z} refs/heads/dev-1 ${z}"
+  run -0 "${hook}" origin url <<<"refs/heads/issue-1 ${z} refs/heads/issue-1 ${z}"
   cd "${repo}"
   run -0 "${hook}" origin url <<<"refs/heads/main ${z} refs/heads/main ${z}"
 }

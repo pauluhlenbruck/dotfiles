@@ -29,21 +29,21 @@ Direct: in `$HOME`, with nothing else uncommitted: >sh
 <
 Name each path (|dotfiles-day-to-day|). The message is
 `<component>: <what changed> (<RULE-IDs>)`, then a blank line and
-`Part of DEV-N` or `Closes DEV-N` (|REPO-020|). A `Closes` commit pushed to
-`main` sets the issue to Done (|AGENT-010|).
+`Part of #N` or `Closes #N` (|REPO-020|). A `Closes` commit pushed to `main`
+closes the issue (|AGENT-010|).
 
-Pull request: in the issue's own worktree, with Linear's branch name: >sh
-    ~/.config/dotfiles/worktree start --no-agent DEV-N <branch>
-    cd ~/wt/dev-N && export TMPDIR=/tmp/wt/dev-N
+Pull request: in the issue's own worktree, with the issue's number N: >sh
+    ~/.config/dotfiles/worktree start --no-agent N
+    cd ~/wt/issue-N && export TMPDIR=/tmp/wt/issue-N
     .config/dotfiles/check
     git add <path>...
     git commit
-    .config/dotfiles/worktree submit DEV-N '<title>' <body-file>
+    .config/dotfiles/worktree submit N '<title>' <body-file>
 <
 `submit` rebases the branch on `origin/main`, runs `check`, pushes and opens
 the pull request (|REPO-028|); run it again, with no title, after a later
 commit. The pull request's title and description become the commit on `main`
-(|REPO-024|): the title in the commit format, `Closes DEV-N` in the body
+(|REPO-024|): the title in the commit format, `Closes #N` in the body
 file. Then see |dotfiles-merging|, and |dotfiles-check-branch| to try the
 branch first.
 

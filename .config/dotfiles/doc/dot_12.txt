@@ -12,21 +12,21 @@ hand, up to the pull request, are in |dotfiles-by-hand|.
 Starting a worktree                                       *dotfiles-worktrees*
 
 In Claude Code, ask to start an issue in a worktree (the `dotfiles-worktree`
-skill), or run `~/.config/dotfiles/worktree start DEV-N <branch> [<title>]`
-with Linear's branch name. The skill refuses an issue while one that blocks
-it in Linear is still open (|AGENT-012|), and `dotfiles-issue` proposes those
+skill), or run `~/.config/dotfiles/worktree start N [<title>]` with the
+issue's number. The skill refuses an issue while one that blocks it on
+GitHub is still open (|AGENT-012|), and `dotfiles-issue` proposes those
 links when it proposes an issue; the script does not look at them.
 
-`start` checks the branch out at `~/wt/dev-N`, opens a herdr workspace
-`DEV-N <title>` (under a workspace `dotfiles` on `~/.dotfiles`) and starts
-Claude Code there on the issue, with its own temp folder `/tmp/wt/dev-N` as
-`TMPDIR`, so sessions do not touch each other's temporary files. The first
-time, Claude asks whether to trust the worktrees of `~/.dotfiles`; answer it
-in that workspace. herdr must be running.
+`start` checks the branch `issue-N` out at `~/wt/issue-N`, opens a herdr
+workspace `#N <title>` (under a workspace `dotfiles` on `~/.dotfiles`) and
+starts Claude Code there on the issue, with its own temp folder
+`/tmp/wt/issue-N` as `TMPDIR`, so sessions do not touch each other's
+temporary files. The first time, Claude asks whether to trust the worktrees
+of `~/.dotfiles`; answer it in that workspace. herdr must be running.
 
-With no herdr or no agent at hand, `worktree start --no-agent DEV-N <branch>`
-does only the git part: the branch at `~/wt/dev-N`, mise ignoring its config
-and the temp folder `/tmp/wt/dev-N`.
+With no herdr or no agent at hand, `worktree start --no-agent N` does only
+the git part: the branch at `~/wt/issue-N`, mise ignoring its config and the
+temp folder `/tmp/wt/issue-N`.
 
 ------------------------------------------------------------------------------
 CI and the merge                                            *dotfiles-merging*
@@ -41,7 +41,7 @@ if one fails, ask the issue's session to fix it. You review and merge it
 (squash). Then deploy from `$HOME`: >sh
     dotfiles pull --ff-only
     ~/.config/dotfiles/check
-    ~/.config/dotfiles/worktree finish DEV-N
+    ~/.config/dotfiles/worktree finish N
 <
 Or ask Claude to finish the issue. `finish` closes the workspace and removes
 the worktree, its temp folder and its branch; `--force` does it without a

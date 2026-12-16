@@ -207,8 +207,8 @@ The steps for finding or proposing an issue live in one skill, `dotfiles-issue`.
 while working use the skill. The Claude allowlist and AGENT-003 open skill symlinks by the
 pattern `skills/dotfiles-*` instead of naming each one.
 Why: the steps were written out in both `~/.config/AGENTS.md` and `dotfiles-change`, and are
-needed from three places. A skill gives them one source, a checklist an agent follows, and
-pre-allowed read-only issue calls. Naming every symlink made each new skill touch the
+needed from three places. A skill gives them one source and a checklist an agent
+follows. Naming every symlink made each new skill touch the
 allowlist, AGENT-003 and its check; the pattern keeps the allowlist strict (only
 `dotfiles-*`) without that.
 Rejected: having `dotfiles-change` point to `~/.config/AGENTS.md` (removes the copy, but drift
@@ -1360,9 +1360,10 @@ A skill's steps name tools as their server names them; Claude Code's tool IDs ap
 `allowed-tools`, which is space-separated as the specification asks, with command prefixes in
 its `Bash(<command>:*)` form, since an entry cannot hold a space.
 Rejected: dropping `allowed-tools` (the field is experimental, but without it Claude Code asks
-before every run of the check and every issue read).
+before every run of the check).
 Costs: `allowed-tools` is written in Claude Code's form; another agent does not pre-approve
-its entries, and asks instead.
+its entries, and asks instead. An entry cannot hold `gh issue view`, so the skills pre-approve
+no issue read.
 Affects: AGENT-001, AGENT-018
 
 ## D-084 · 2026-12-15 · Config values speak for themselves; no new rules until something breaks

@@ -143,7 +143,7 @@ skill_links_are() {
   local rule bad=0
   local -a want=('Bash(* --no-verify*)' 'Bash(* add -A*)' 'Bash(* add --all*)'
     'Bash(* add .)' 'Bash(* add . *)' 'Bash(* commit -a*)' 'Bash(* commit --all*)'
-    'Bash(gh *pr merge*)' 'Bash(*DOTFILES_NO_ISSUE*)')
+    'Bash(gh *pr merge*)' 'Bash(gh *issue close*)' 'Bash(*DOTFILES_NO_ISSUE*)')
   for rule in "${want[@]}"; do
     jq -e --arg r "${rule}" '.permissions.deny | index($r) != null' "${SETTINGS}" >/dev/null || {
       echo "${SETTINGS}: permissions.deny lacks ${rule}"

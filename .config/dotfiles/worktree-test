@@ -282,7 +282,7 @@ private_tmp() {
 # Claude Code named $2 in $1/.config, with a task that names the issue and TMPDIR set to the
 # worktree's temp folder.
 issue_open() {
-  local issue="${2^^}" dir
+  local issue="#${2#issue-}" dir
   dir="$(tmp_of "$1")"
   jq -e --arg p "$1" --arg n "$2" --arg i "${issue}" --arg e "TMPDIR=${dir}" '
     [.workspaces[] | select(.worktree.checkout_path == $p)] as $ws
@@ -434,21 +434,21 @@ main() {
   run git clone -q --bare "${origin}" "${home}/.dotfiles"
   git_home config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
 
-  # Branches named as Linear names them; the folders are named after the issue.
-  local dots="${home}/.dotfiles" one="${home}/wt/dev-1" two="${home}/wt/dev-2"
-  local b1=u/dev-1-first-issue b2=u/dev-2-second
+  # The branch and the folder are named after the issue.
+  local dots="${home}/.dotfiles" one="${home}/wt/issue-1" two="${home}/wt/issue-2"
+  local b1=issue-1 b2=issue-2
 
   # start: a new branch from main.
-  expect 0 start DEV-1 "${b1}" 'First issue'
-  assert "start: ${b1} is not checked out at ~/wt/dev-1" is_worktree "${one}" "${b1}"
+  expect 0 start 1 'First issue'
+  assert "start: ${b1} is not checked out at ~/wt/issue-1" is_worktree "${one}" "${b1}"
   assert "start: ${b1} is not created from main" same_commit "${b1}" main "${dots}"
   assert 'start: mise does not ignore the worktree config' mise_ignores "${one}"
-  assert 'start: herdr state for DEV-1 is wrong' issue_open "${one}" dev-1
-  assert 'start: no private temp folder for DEV-1' private_tmp "${one}"
+  assert 'start: herdr state for issue 1 is wrong' issue_open "${one}" issue-1
+  assert 'start: no private temp folder for issue 1' private_tmp "${one}"
 
   # start again: reuses everything, starts no second agent.
   cp "${stub}/herdr.json" "${tmp}/after-start.json"
-  expect 0 start DEV-1 "${b1}" 'First issue'
+  expect 0 start 1 'First issue'
   assert 'start again: herdr state changed' cmp -s "${stub}/herdr.json" "${tmp}/after-start.json"
   assert 'start again: a second agent was started' agents_started 1
   assert "start again: ${b1} is no longer checked out" is_worktree "${one}" "${b1}"
@@ -460,21 +460,21 @@ main() {
   git_home branch "${b2}" "${tip}"
   two_tmp="$(tmp_of "${two}")"
   mkdir -m 755 "${two_tmp}"
-  expect 0 start DEV-2 "${b2}"
-  assert "start: ${b2} is not checked out at ~/wt/dev-2" is_worktree "${two}" "${b2}"
+  expect 0 start 2
+  assert "start: ${b2} is not checked out at ~/wt/issue-2" is_worktree "${two}" "${b2}"
   assert "start: the existing ${b2} was not kept" same_commit "${b2}" "${tip}" "${dots}"
-  assert 'start: herdr state for DEV-2 is wrong' issue_open "${two}" dev-2
-  assert 'start: DEV-1 changed when DEV-2 started' \
-    issue_open "${one}" dev-1
-  assert 'start: the temp folder for DEV-2 is not private' private_tmp "${two}"
+  assert 'start: herdr state for issue 2 is wrong' issue_open "${two}" issue-2
+  assert 'start: issue 1 changed when issue 2 started' \
+    issue_open "${one}" issue-1
+  assert 'start: the temp folder for issue 2 is not private' private_tmp "${two}"
 
   # start refuses a temp folder that is a link, before it creates anything.
-  local three="${home}/wt/dev-3" link mode
+  local three="${home}/wt/issue-3" link mode
   link="$(tmp_of "${three}")"
   mkdir -m 755 "${tmp}/elsewhere"
   ln -s "${tmp}/elsewhere" "${link}"
-  expect 1 start DEV-3 u/dev-3-third
-  assert 'start refused: ~/wt/dev-3 was created' test ! -e "${three}"
+  expect 1 start 3
+  assert 'start refused: ~/wt/issue-3 was created' test ! -e "${three}"
   assert 'start refused: herdr was asked to start a third agent' agents_started 2
   mode="$(file_mode "${tmp}/elsewhere")"
   assert 'start refused: the link target changed mode' test "${mode}" = 755
@@ -484,104 +484,104 @@ main() {
   git_home push -q origin "${b1}"
   printf 'x\n' >"$(tmp_of "${one}")/left-by-the-session"
   expect 2 finish "${b1}"
-  expect 1 finish DEV-9
-  expect 1 finish DEV-1
+  expect 1 finish 9
+  expect 1 finish 1
   printf 'OPEN\n' >"${stub}/gh-state"
-  expect 1 finish DEV-1
+  expect 1 finish 1
   printf 'x\n' >"${one}/uncommitted"
   printf 'MERGED\n' >"${stub}/gh-state"
-  expect 1 finish DEV-1
+  expect 1 finish 1
   assert "finish refused: ${b1} was removed" is_worktree "${one}" "${b1}"
   assert 'finish refused: the uncommitted file is gone' test -f "${one}/uncommitted"
   assert 'finish refused: the temp folder is gone' private_tmp "${one}"
-  assert 'finish refused: herdr state for DEV-1 changed' \
-    issue_open "${one}" dev-1
+  assert 'finish refused: herdr state for issue 1 changed' \
+    issue_open "${one}" issue-1
 
   # finish --force: no merged pull request, uncommitted changes dropped.
   printf 'OPEN\n' >"${stub}/gh-state"
-  expect 0 finish --force DEV-1
+  expect 0 finish --force 1
   local one_tmp
   one_tmp="$(tmp_of "${one}")"
-  assert 'finish --force: ~/wt/dev-1 remains' test ! -e "${one}"
+  assert 'finish --force: ~/wt/issue-1 remains' test ! -e "${one}"
   assert 'finish --force: git still lists the worktree' unlisted "${one}"
-  assert 'finish --force: herdr still has DEV-1' issue_closed "${one}" dev-1
+  assert 'finish --force: herdr still has issue 1' issue_closed "${one}" issue-1
   assert 'finish --force: the local branch remains' no_branch "${dots}" "${b1}"
   assert 'finish --force: the branch remains on origin' no_branch "${origin}" "${b1}"
   assert 'finish --force: the temp folder remains' test ! -e "${one_tmp}"
   assert 'finish --force: ~/wt was removed while not empty' test -d "${home}/wt"
-  assert 'finish --force: the temp folder of DEV-2 is gone' private_tmp "${two}"
-  assert 'finish --force: DEV-2 changed' issue_open "${two}" dev-2
+  assert 'finish --force: the temp folder of issue 2 is gone' private_tmp "${two}"
+  assert 'finish --force: issue 2 changed' issue_open "${two}" issue-2
 
-  # finish: an issue whose worktree is gone already; its branch is found by name, not
-  # confused with the branch of DEV-40.
-  local b4=u/dev-4-gone b40=u/dev-40-other
+  # finish: an issue whose worktree is gone already; its branch is still removed, and the
+  # branch of issue 40 is kept.
+  local b4=issue-4 b40=issue-40
   git_home branch "${b4}" main
   git_home branch "${b40}" main
   printf 'MERGED\n' >"${stub}/gh-state"
-  expect 0 finish DEV-4
-  assert 'finish: the branch of DEV-4 remains' no_branch "${dots}" "${b4}"
+  expect 0 finish 4
+  assert 'finish: the branch of issue 4 remains' no_branch "${dots}" "${b4}"
   assert "finish: ${b40} was removed" same_commit "${b40}" main "${dots}"
 
   # start without herdr: refused before it creates anything, unless --no-agent; that one makes
   # the worktree, mise's ignore and the temp folder, and calls no herdr.
-  local five="${home}/wt/dev-5" six="${home}/wt/dev-6" b5=u/dev-5-no-herdr b6=u/dev-6-no-agent
+  local five="${home}/wt/issue-5" six="${home}/wt/issue-6" b5=issue-5 b6=issue-6
   local calls five_tmp six_tmp
   five_tmp="$(tmp_of "${five}")"
   six_tmp="$(tmp_of "${six}")"
   touch "${stub}/herdr-down"
-  expect 1 start DEV-5 "${b5}"
-  assert 'start without herdr: ~/wt/dev-5 was created' test ! -e "${five}"
+  expect 1 start 5
+  assert 'start without herdr: ~/wt/issue-5 was created' test ! -e "${five}"
   assert 'start without herdr: a temp folder was created' test ! -e "${five_tmp}"
   calls="$(herdr_calls)"
-  expect 0 start --no-agent DEV-5 "${b5}"
-  assert "start --no-agent: ${b5} is not checked out at ~/wt/dev-5" is_worktree "${five}" "${b5}"
+  expect 0 start --no-agent 5
+  assert "start --no-agent: ${b5} is not checked out at ~/wt/issue-5" is_worktree "${five}" "${b5}"
   assert 'start --no-agent: mise does not ignore the worktree config' mise_ignores "${five}"
-  assert 'start --no-agent: no private temp folder for DEV-5' private_tmp "${five}"
+  assert 'start --no-agent: no private temp folder for issue 5' private_tmp "${five}"
   assert 'start --no-agent: herdr was called' herdr_called "${calls}"
   rm "${stub}/herdr-down"
 
   # start --no-agent with herdr running: herdr is still left alone.
-  expect 0 start --no-agent DEV-6 "${b6}" 'Title'
-  assert "start --no-agent: ${b6} is not checked out at ~/wt/dev-6" is_worktree "${six}" "${b6}"
-  assert 'start --no-agent: no private temp folder for DEV-6' private_tmp "${six}"
+  expect 0 start --no-agent 6 'Title'
+  assert "start --no-agent: ${b6} is not checked out at ~/wt/issue-6" is_worktree "${six}" "${b6}"
+  assert 'start --no-agent: no private temp folder for issue 6' private_tmp "${six}"
   assert 'start --no-agent with herdr: herdr was called' herdr_called "${calls}"
-  expect 0 start --no-agent DEV-6 "${b6}"
+  expect 0 start --no-agent 6
   assert "start --no-agent again: ${b6} is no longer checked out" is_worktree "${six}" "${b6}"
 
   # finish cleans up a --no-agent worktree with herdr running, and without it.
-  expect 0 finish --force DEV-6
-  assert 'finish --no-agent worktree: ~/wt/dev-6 remains' test ! -e "${six}"
+  expect 0 finish --force 6
+  assert 'finish --no-agent worktree: ~/wt/issue-6 remains' test ! -e "${six}"
   assert 'finish --no-agent worktree: git still lists it' unlisted "${six}"
   assert 'finish --no-agent worktree: the local branch remains' no_branch "${dots}" "${b6}"
   assert 'finish --no-agent worktree: the temp folder remains' test ! -e "${six_tmp}"
   touch "${stub}/herdr-down"
-  expect 0 finish --force DEV-5
+  expect 0 finish --force 5
   rm "${stub}/herdr-down"
-  assert 'finish without herdr: ~/wt/dev-5 remains' test ! -e "${five}"
+  assert 'finish without herdr: ~/wt/issue-5 remains' test ! -e "${five}"
   assert 'finish without herdr: git still lists the worktree' unlisted "${five}"
   assert 'finish without herdr: the local branch remains' no_branch "${dots}" "${b5}"
   assert 'finish without herdr: the temp folder remains' test ! -e "${five_tmp}"
-  assert 'finish without herdr: DEV-2 changed' issue_open "${two}" dev-2
+  assert 'finish without herdr: issue 2 changed' issue_open "${two}" issue-2
 
   # submit refuses, pushing nothing: a body without the issue line, no title while no pull
   # request is open, uncommitted changes, a failing check.
-  local seven="${home}/wt/dev-7" b7=u/dev-7-submit body="${tmp}/body" title='repo: x (REPO-028)'
+  local seven="${home}/wt/issue-7" b7=issue-7 body="${tmp}/body" title='repo: x (REPO-028)'
   rm -f "${stub}/gh-state" "${stub}/gh.log"
-  expect 0 start --no-agent DEV-7 "${b7}"
+  expect 0 start --no-agent 7
   commit_in "${seven}" from-branch one
   commit_to_main from-main one
-  printf 'What changed.\n\nCloses DEV-70\n' >"${body}"
-  expect 2 submit DEV-7 "${title}" "${body}"
-  expect 2 submit DEV-7 "${title}"
-  expect 2 submit DEV-7
-  printf 'What changed.\n\nCloses DEV-7\n' >"${body}"
-  expect 1 submit DEV-8
+  printf 'What changed.\n\nCloses #70\n' >"${body}"
+  expect 2 submit 7 "${title}" "${body}"
+  expect 2 submit 7 "${title}"
+  expect 2 submit 7
+  printf 'What changed.\n\nCloses #7\n' >"${body}"
+  expect 1 submit 8
   printf 'x\n' >"${seven}/uncommitted"
-  expect 1 submit DEV-7 "${title}" "${body}"
+  expect 1 submit 7 "${title}" "${body}"
   assert 'submit refused: check ran with uncommitted changes' checked 0
   rm "${seven}/uncommitted"
   touch "${stub}/check-fails"
-  expect 1 submit DEV-7 "${title}" "${body}"
+  expect 1 submit 7 "${title}" "${body}"
   rm "${stub}/check-fails"
   assert 'submit refused: check did not run' checked 1
   assert "submit refused: ${b7} was pushed" no_branch "${origin}" "${b7}"
@@ -589,7 +589,7 @@ main() {
 
   # submit: rebased on origin's main, checked, pushed, the pull request opened and its URL
   # printed last.
-  expect 0 submit DEV-7 "${title}" "${body}"
+  expect 0 submit 7 "${title}" "${body}"
   assert 'submit: the branch does not hold origin/main' on_main "${seven}"
   assert 'submit: the branch lost its commit' test -f "${seven}/from-branch"
   assert 'submit: check did not run' checked 2
@@ -605,12 +605,12 @@ main() {
   # pull request kept; with a title and body it is updated.
   commit_in "${seven}" from-branch two
   commit_to_main from-main two
-  expect 0 submit DEV-7
+  expect 0 submit 7
   assert 'submit again: the branch does not hold origin/main' on_main "${seven}"
   assert "submit again: ${b7} is not pushed" pushed "${b7}" "${seven}"
   assert 'submit again: a second pull request was opened' gh_called 'pr create' 1
   assert 'submit again: the pull request was edited' gh_called 'pr edit' 0
-  expect 0 submit DEV-7 "${title}" "${body}"
+  expect 0 submit 7 "${title}" "${body}"
   assert 'submit with a title: the pull request was not updated' gh_called 'pr edit' 1
   assert 'submit with a title: a second pull request was opened' gh_called 'pr create' 1
 
@@ -619,24 +619,24 @@ main() {
   before="$(run git --git-dir="${origin}" rev-parse "refs/heads/${b7}")"
   commit_to_main from-branch theirs
   commit_in "${seven}" from-branch ours
-  expect 1 submit DEV-7
+  expect 1 submit 7
   assert 'submit conflict: the branch was pushed' same_commit "${b7}" "${before}" "${origin}"
   run git -C "${seven}" rebase --abort
 
   # submit refuses a merged pull request; finish then cleans up.
   printf 'MERGED\n' >"${stub}/gh-state"
-  expect 1 submit DEV-7 "${title}" "${body}"
+  expect 1 submit 7 "${title}" "${body}"
   assert 'submit merged: the branch was pushed' same_commit "${b7}" "${before}" "${origin}"
-  expect 0 finish --force DEV-7
-  assert 'finish after submit: ~/wt/dev-7 remains' test ! -e "${seven}"
+  expect 0 finish --force 7
+  assert 'finish after submit: ~/wt/issue-7 remains' test ! -e "${seven}"
   assert 'finish after submit: the branch remains on origin' no_branch "${origin}" "${b7}"
 
   # finish: a merged pull request, a clean worktree; ~/wt and the temp root are left empty
   # and removed.
-  expect 0 finish DEV-2
-  assert 'finish: ~/wt/dev-2 remains' test ! -e "${two}"
+  expect 0 finish 2
+  assert 'finish: ~/wt/issue-2 remains' test ! -e "${two}"
   assert 'finish: git still lists the worktree' unlisted "${two}"
-  assert 'finish: herdr still has DEV-2' issue_closed "${two}" dev-2
+  assert 'finish: herdr still has issue 2' issue_closed "${two}" issue-2
   assert 'finish: the local branch remains' no_branch "${dots}" "${b2}"
   assert 'finish: the empty ~/wt remains' test ! -e "${home}/wt"
   assert 'finish: the empty temp root remains' test ! -e "${tmp_root}"

@@ -4,8 +4,9 @@
 
 In a fork                                                 *dotfiles-in-a-fork*
 
-A fork without Linear keeps working, but the `commit-msg` hook rejects every
-commit without a `DEV-N` line. Either export `DOTFILES_NO_ISSUE=1`, or delete
+A fork keeps working, but the `commit-msg` hook rejects every commit without
+an issue line (`Closes #N` or `Part of #N`). Either turn on your fork's own
+issues and name them, export `DOTFILES_NO_ISSUE=1`, or delete
 `hooks/commit-msg` together with the spec rules that require it (|REPO-020|,
 |REPO-021|) and the issue steps in `.config/AGENTS.md` and the
 skills. Keep the other hooks (|dotfiles-installation|); `pre-push` also keeps

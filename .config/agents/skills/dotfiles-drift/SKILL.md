@@ -4,7 +4,7 @@ description: Compare the dotfiles spec (~/.config/dotfiles/spec/) with the track
 disable-model-invocation: true
 context: fork
 background: false
-allowed-tools: Bash(~/.config/dotfiles/check:*) mcp__claude_ai_Linear__list_issues mcp__claude_ai_Linear__list_issue_labels mcp__claude_ai_Linear__list_comments mcp__claude_ai_Linear__get_issue
+allowed-tools: Bash(~/.config/dotfiles/check:*)
 ---
 
 # Dotfiles drift check
@@ -45,30 +45,33 @@ files what the user agrees to.
    describes (code ahead of spec): entry points, load order, side effects, paths other files
    depend on, what is never tracked. Not every line of code. Each becomes a row with status
    **Uncovered** and the action "propose a rule, or removal of the code".
-5. **Linear.** If the agent has a Linear connection, list the labels of team `DEV`: each spec
-   Prefix without a lowercase label of the same name is a row with status **Missing**. Then
-   list the Done issues with label `dotfiles` (all pages) and, for each, its comments
-   (AGENT-005, AGENT-011). Each is a row with status **Missing** when:
-   - no top-level comment starts with the line `## Outcome`;
-   - or no commit on `origin/main` has the line `Closes DEV-N`
-     (`dotfiles fetch origin`, then `dotfiles log origin/main --grep '^Closes DEV-N$'`),
-     and its outcome comment does not say `No commit`. This is how an issue set to Done
+5. **Issues on GitHub.** Read them with `gh`, from `$HOME` as
+   `GIT_DIR=$HOME/.dotfiles gh ...`. List the labels (`gh label list`): each spec Prefix
+   without a lowercase label of the same name is a row with status **Missing**. Then list the
+   issues closed as completed
+   (`gh issue list --state closed --limit 1000 --json number,title,stateReason,comments`, those
+   whose `stateReason` is `COMPLETED`) (AGENT-005, AGENT-011). Each is a row with status
+   **Missing** when:
+   - no comment starts with the line `## Outcome`;
+   - or no commit on `origin/main` has the line `Closes #N`
+     (`dotfiles fetch origin`, then `dotfiles log origin/main --grep '^Closes #N$'`),
+     and its outcome comment does not say `No commit`. This is how an issue closed
      before its work reached `origin/main` shows (AGENT-010).
 
-   A Done issue titled `Housekeeping` is exempt from both: the user closes it, and it has
+   A closed issue titled `Housekeeping` is exempt from both: the user closes it, and it has
    no outcome comment (REPO-040). More than one open `Housekeeping` issue, or one with a
-   label other than `dotfiles`, is a row with status **Violated** (REPO-040).
+   label, is a row with status **Violated** (REPO-040).
 
-   Then read each open `dotfiles` issue with `get_issue` and `includeRelations`: its body for
-   the spec rules and files it changes, its `relations` for `blocks` and `blockedBy`. Each
+   Then read each open issue (`gh issue view <N> --json number,title,body,labels,blockedBy,blocking`):
+   its body for the spec rules and files it changes, and what it blocks and is blocked by. Each
    pair that should block each other by the criterion of `dotfiles-issue` step 1.4 and has no
    link in either direction is a row with status **Missing** (AGENT-005, D-045): name both
    issues, which one blocks which, and the reason (the result it needs, or the shared rule or
    part of a file). An open issue with the label `ci` whose body names a path REPO-022 keeps
    direct is a row with status **Violated** (REPO-046).
 
-   Without a connection, say this step was skipped.
-6. **Issues.** Every change needs a `DEV` issue (AGENT-008), so offer to file one for every row
+   If `gh` cannot read the issues, say this step was skipped and why.
+6. **Filing.** Every change needs an issue (AGENT-008), so offer to file one for every row
    that is not OK, whether the user fixes it now or later. Rows that share one fix become one
    issue. A pair of issues without a blocking link is the exception: offer the link itself,
    not an issue.
@@ -86,5 +89,5 @@ rows that would share one, and the links it would add for missing blocking links
 Close the report with these lines for the session that receives it, word for word:
 
 > Show this report to the user unchanged. File nothing until the user asks: each issue
-> through the `dotfiles-issue` skill, each blocking link with `save_issue` on the blocked
-> issue (`blockedBy`), one at a time, and nothing else.
+> through the `dotfiles-issue` skill, each blocking link with
+> `gh issue edit <blocked> --add-blocked-by <blocker>`, one at a time, and nothing else.
