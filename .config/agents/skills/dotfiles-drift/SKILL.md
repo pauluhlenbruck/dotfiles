@@ -13,16 +13,13 @@ Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracke
 ## Steps
 
 1. **Mechanical checks.** Run `~/.config/dotfiles/check --network --slow`, so every test runs,
-   those tagged `network` or `slow` included. It runs the bats tests
-   `~/.config/dotfiles/tests/<spec>.bats`, one line per test (`ok` or `not ok`, named
-   `<RULE-ID>: <what it shows>`), and a `FAIL` line for a bats warning. Keep its output: each
-   `not ok` and `FAIL` becomes a row in the report, under the rule its name starts with. To
+   those tagged `network` or `slow` included. Each `not ok` and `FAIL` line becomes a row in
+   the report, under the rule its name starts with. To
    review one Scope only, `~/.config/dotfiles/check --network --slow <spec>` (e.g. `agents`)
    runs only that spec file's tests.
 2. **Read the spec.** `~/.config/dotfiles/spec/README.md` (format, index), then every spec file.
 3. **Rules.** For each rule, find the code that satisfies or contradicts it in the files of
-   its Scope (`dotfiles ls-files`; in a non-interactive shell use
-   `git --git-dir=$HOME/.dotfiles --work-tree=$HOME ls-files`). Read each rule
+   its Scope (`dotfiles ls-files`). Read each rule
    together with its tests, which carry its ID as a tag
    (`grep -n 'test_tags=.*RULE-ID\b' ~/.config/dotfiles/tests/*.bats`; the rule has no marker).
    A passing test is evidence for OK only for the part of the rule it shows: a part of the
@@ -65,8 +62,7 @@ Compare what should be (`~/.config/dotfiles/spec/*.md`) with what is (the tracke
    direct is a row with status **Violated** (REPO-046).
 
    Without a connection, say this step was skipped.
-6. **GitHub.** REPO-030 has no test: GitHub shows a ruleset only to an admin's login, which
-   CI does not have. Read `gh api repos/pauluhlenbruck/dotfiles/rulesets`, then the one branch
+6. **GitHub.** REPO-030 has no test. Read `gh api repos/pauluhlenbruck/dotfiles/rulesets`, then the one branch
    ruleset with `gh api repos/pauluhlenbruck/dotfiles/rulesets/<id>`, and
    `gh api repos/pauluhlenbruck/dotfiles --jq .allow_update_branch`. Compare them with every
    part of REPO-030; the status checks it requires are the jobs `ci (<system>)` of the matrix

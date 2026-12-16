@@ -1,7 +1,6 @@
 # ~/.config
 
 - Before changing anything in a subdirectory of `~/.config`, check whether it has its own `AGENTS.md` and read it first. Its instructions take precedence over this file for that directory.
-- Start sessions that change the dotfiles in `~/.config`: agents load this file only there, not in `$HOME`.
 
 ## Dotfiles
 
@@ -25,6 +24,5 @@
 - When code and spec disagree, report it; do not silently fix either side.
 
 ## Agent instructions
-- Portable global agent instructions live in `~/.config/agents/AGENTS.md`. Edit them there.
-- Claude Code's user directory is `~/.config/claude` (`CLAUDE_CONFIG_DIR`). It holds config and state alike; its `.gitignore` is an allowlist and AGENT-003 lists what is tracked. Never track `.claude.json`.
-- `~/.config/claude/AGENTS.local.md` holds facts about one machine. It stays untracked; `install` creates it empty.
+- Portable global instructions: `~/.config/agents/AGENTS.md`. Facts about one machine: the untracked `~/.config/claude/AGENTS.local.md`.
+- `~/.config/claude` holds Claude Code's config and state alike; AGENT-003 lists what is tracked.

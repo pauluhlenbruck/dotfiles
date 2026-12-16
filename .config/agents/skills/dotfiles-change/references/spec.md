@@ -10,11 +10,9 @@ Steps 1.3 and 1.4 of `dotfiles-change`.
    over whole becomes a tombstone (→ D-066). On a branch, count from its base; step 3.4 fixes
    clashes before the merge (REPO-025).
 
-   A new or changed rule that can be checked mechanically gets its check as a bats test in
-   `~/.config/dotfiles/tests/<spec>.bats`, tagged and named with its rule ID, as `spec/README.md`
-   (Format), REPO-042, REPO-043 and D-071 say; a test that needs the live system calls
-   `require_live`. A rule only the drift review can judge, such as what a skill says, gets no
-   test. When a changed rule's tests no longer fit its wording, change them with it. Break the
+   A new or changed rule that can be checked mechanically gets a bats test in
+   `~/.config/dotfiles/tests/<spec>.bats`, in the form `spec/README.md` (Format) and REPO-042
+   give. When a changed rule's tests no longer fit its wording, change them with it. Break the
    rule once on purpose and see the test fail.
 4. A new tracked file must fall in a Scope (extend one, or add a spec file and its row in
    `spec/README.md`), be portable, and hold no secrets (REPO-003, REPO-004, REPO-005). If

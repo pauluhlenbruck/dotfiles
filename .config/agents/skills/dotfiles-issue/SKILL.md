@@ -1,13 +1,12 @@
 ---
 name: dotfiles-issue
-description: "Find or propose the Linear issue (team DEV, label dotfiles) for a dotfiles change or for open work found while working: duplicate check, labels from the spec Prefixes and ci, body, creation only after the user agrees. Use before editing a tracked dotfile (dotfiles-change step 1.0), when a drift report has rows to defer, or when open work turns up mid-task."
+description: "Find or propose the Linear issue (team DEV, label dotfiles) for a dotfiles change or for open work found while working. Use before editing a tracked dotfile (dotfiles-change step 1.0), when a drift report has rows to defer, or when open work turns up mid-task."
 allowed-tools: mcp__claude_ai_Linear__list_issues mcp__claude_ai_Linear__list_issue_labels mcp__claude_ai_Linear__get_issue
 ---
 
 # Finding or proposing a dotfiles issue
 
-The rules are in `~/.config/AGENTS.md` (every change belongs to a `DEV` issue; open work lives
-in Linear). These are the steps.
+The rules are in `~/.config/AGENTS.md`. These are the steps.
 
 ## 0. Connection
 
@@ -22,7 +21,7 @@ Without one, stop and ask the user to connect it. Never skip this step silently.
    stop here; skip the labels and blocking steps. When none is open, propose one (step 3):
    title `Housekeeping`, label `dotfiles` only, no blocking links, body "Small
    changes that touch no spec rule (REPO-040). The user closes this issue and opens the
-   next.". A change that turns out to need a rule leaves housekeeping and gets its own issue.
+   next.".
 1. List the open issues in team `DEV` with label `dotfiles` (all pages: follow the cursor
    while `hasNextPage` is true).
 2. If one covers the task, name it (`DEV-N` and its title) and stop here. If one covers it
@@ -48,10 +47,9 @@ Without one, stop and ask the user to connect it. Never skip this step silently.
    the user's agreement. Never drop a label silently because it is missing.
 4. CI: propose the label `ci` for an issue whose change might not work the same on every
    supported system (REPO-046, REPO-039), e.g. the install script, distro-specific commands
-   or paths, or something that needs a clean machine to test. It is a judgement: say why. A
-   `ci` issue takes the pull request route (REPO-022). An issue that changes a path REPO-022
+   or paths, or something that needs a clean machine to test. It is a judgement: say why. An issue that changes a path REPO-022
    keeps direct never gets `ci`; if part of its change needs CI, say so and propose splitting
-   it. No other label records the route.
+   it.
 
 ## 3. Proposal
 
@@ -83,4 +81,4 @@ End the message with the question on its own, e.g. "Create this issue in Linear 
 
 Only after the user agrees: create it with `save_issue` (team `DEV`, the labels, the body as
 shown, with real newlines, and the links the user agreed to as `blockedBy` and `blocks`).
-Report the identifier and URL. Work on the dotfiles then names that issue, and its commits carry `Closes DEV-N` or `Part of DEV-N` (REPO-020).
+Report the identifier and URL.

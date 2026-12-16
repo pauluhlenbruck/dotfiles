@@ -8,12 +8,9 @@ allowed-tools: Bash(~/.config/dotfiles/check:*)
 # Consolidating the dotfiles docs
 
 What the docs must be is in REPO-007, REPO-015, REPO-036 and REPO-038
-(`~/.config/dotfiles/spec/repo.md`): each fact has one home; the README and the help say in
-plain words what to do and link a spec rule instead of restating it; the user manual
-(`doc/dot_0N.txt`) holds no word of the owner's workflow; the maintenance guide
-(`doc/dot_1N.txt`) holds the steps the owner takes by hand. This skill finds where the docs
-fall short of that, **reports first, and edits only the rows the user approves**. It edits
-only `~/.github/README.md` and `~/.config/dotfiles/doc/*.txt`.
+(`~/.config/dotfiles/spec/repo.md`). This skill finds where they fall short, **reports first,
+and edits only the rows the user approves**, and only `~/.github/README.md` and
+`~/.config/dotfiles/doc/*.txt`.
 
 ## 1. Review
 
