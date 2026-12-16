@@ -1485,3 +1485,20 @@ slash command outside the skills (a second place and format for the same kind of
 Costs: the field is Claude Code's own. The Agent Skills specification does not say whether an
 unknown field is valid, so another agent may ignore it and offer the skill to its model.
 Affects: AGENT-019, AGENT-020
+
+## D-090 · 2026-12-16 · A Stop hook runs check after an agent's dotfiles edits
+Sessions started in a checkout's `.config` get a Claude Code Stop hook from the project settings
+`.config/.claude/settings.json`. It runs `check` at the end of a turn, but only when the
+checkout's files differ from the last state `check` passed for it.
+Why: "run `check` after every change" is an instruction an agent can forget; a hook cannot. The
+file is project settings, read only by sessions started in that folder, so the user settings
+still define no hooks (AGENT-004, D-003), and a worktree session runs its own branch's hook and
+`check`. Comparing file contents, not commits, means a commit of checked files starts no second
+run.
+Rejected: a hook in the user settings (it would run in every project); `check` at every stop
+(it takes about 100 seconds, also after a turn that changed nothing); a PostToolUse hook (one
+run per edit); the pre-commit hook (it would also hold up the user's own commits, and says
+nothing until the commit); leaving it an instruction.
+Costs: the first stop after an edit, a pull or a new worktree waits for a whole `check`. A
+session started in a subfolder, or outside the checkout, gets no hook.
+Affects: AGENT-022

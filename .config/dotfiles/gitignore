@@ -37,9 +37,14 @@
 # Coding agents: global agent instructions and skills; the Claude Code user dir
 # (CLAUDE_CONFIG_DIR), which also holds state and credentials, so its own .gitignore
 # opens only the config files; the skill links in ~/.agents/skills for other agents, a
-# folder other tools install skills into, so only the dotfiles-* links are opened.
+# folder other tools install skills into, so only the dotfiles-* links are opened; and the
+# Claude Code project settings of sessions started in ~/.config, a folder Claude Code also
+# writes to, so only its settings.json is opened.
 !/.config/agents/
 !/.config/claude/
+!/.config/.claude/
+/.config/.claude/*
+!/.config/.claude/settings.json
 !/.agents/
 /.agents/*
 !/.agents/skills/

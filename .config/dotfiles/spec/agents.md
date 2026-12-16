@@ -1,6 +1,6 @@
 # Spec: Agents
 
-Scope: `.agents/**`, `.config/agents/**`, `.config/claude/**`
+Scope: `.agents/**`, `.config/agents/**`, `.config/claude/**`, `.config/.claude/**`
 Prefix: `AGENT`
 
 - **AGENT-001** Agent instructions are `AGENTS.md` files (agents.md) and skills are in the
@@ -109,3 +109,11 @@ Prefix: `AGENT`
   matter of each sets `disable-model-invocation` to true. (→ D-089)
 - **AGENT-021** `~/.config/agents/AGENTS.md` is at most 2000 bytes, each skill's `description`
   at most 450 bytes and each `SKILL.md` at most 7000 bytes.
+- **AGENT-022** `.config/.claude/settings.json` holds the Claude Code project settings of a
+  session started in a checkout's `.config`, `$HOME`'s or a worktree's. It defines one hook: a
+  Stop hook that runs the checkout's `.config/dotfiles/check-on-stop`, with a timeout of 600
+  seconds. The hook runs the checkout's `check` (REPO-010), unless the checkout's tracked and
+  untracked files are as they were when `check` last passed for the hook, which it records in
+  the checkout's git dir. When `check` fails, it blocks the stop once: it exits 2 with the
+  failed tests on stderr. On the retry it reports what remains as a `systemMessage` and exits
+  0. Without jq it exits 1 with the problem on stderr. (→ D-090)

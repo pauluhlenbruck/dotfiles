@@ -261,3 +261,92 @@ skill_links_are() {
   done
   ((! bad))
 }
+
+# hook_worktree: prints a temporary worktree of HEAD that holds this checkout's check-on-stop
+# and, as its `check`, a stand-in. The stand-in adds a line to the file `runs` beside the
+# worktree, prints one passed and one failed test, and exits with the number in the file `rc`
+# there. Both files lie outside the worktree, so they are not among its files.
+hook_worktree() {
+  local w
+  w="$(temp_worktree)" || return 1
+  cp .config/dotfiles/check-on-stop "${w}/.config/dotfiles/check-on-stop"
+  # shellcheck disable=SC2016 # the $ belong to the stand-in's source
+  printf '%s\n' '#!/bin/sh' 'd="$(dirname "$0")/../../.."' 'echo run >>"${d}/runs"' \
+    'echo "ok 1 planted pass"' 'echo "not ok 2 planted failure"' 'exit "$(cat "${d}/rc")"' \
+    >"${w}/.config/dotfiles/check"
+  chmod +x "${w}/.config/dotfiles/check"
+  : >"${w}/../runs"
+  printf '%s\n' "${w}"
+}
+
+# check_ran <worktree> <n>: fails, saying what it got, unless the stand-in ran <n> times.
+check_ran() {
+  local got
+  got="$(wc -l <"$1/../runs")"
+  if ((got != $2)); then
+    echo "check ran ${got} time(s), want $2"
+    return 1
+  fi
+}
+
+# bats test_tags=AGENT-022
+@test "AGENT-022: the project settings define one hook, a Stop hook that runs check-on-stop" {
+  local -r settings=.config/.claude/settings.json
+  run -0 jq -c '[.hooks | keys, (.Stop | length), (.Stop[0].hooks | length)]' "${settings}"
+  [[ "${output}" == '[["Stop"],1,1]' ]]
+  run -0 jq -r '.hooks.Stop[0].hooks[0] | .type, .timeout, .command' "${settings}"
+  [[ "${lines[0]}" == command && "${lines[1]}" == 600 ]]
+  # Claude Code sets CLAUDE_PROJECT_DIR to the folder the session started in: .config.
+  # shellcheck disable=SC2016 # Claude Code expands the variable
+  [[ "${lines[2]}" == '"$CLAUDE_PROJECT_DIR"/dotfiles/check-on-stop' ]]
+  [[ -x .config/dotfiles/check-on-stop ]]
+}
+
+# bats test_tags=AGENT-022
+@test "AGENT-022: the hook runs check once for each state of the checkout's files" {
+  local w
+  w="$(hook_worktree)"
+  echo 0 >"${w}/../rc"
+  run -0 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":false}'
+  check_ran "${w}" 1
+  run -0 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":false}'
+  check_ran "${w}" 1
+  echo '# changed' >>"${w}/.config/bash/aliases.bash"
+  run -0 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":false}'
+  check_ran "${w}" 2
+  echo new >"${w}/.config/bash/untracked"
+  run -0 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":false}'
+  check_ran "${w}" 3
+  rm "${w}/.config/bash/untracked"
+  run -0 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":false}'
+  check_ran "${w}" 4
+  run -0 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":false}'
+  check_ran "${w}" 4
+}
+
+# bats test_tags=AGENT-022
+@test "AGENT-022: a failing check blocks the stop once, then goes to the user" {
+  local w
+  w="$(hook_worktree)"
+  echo 1 >"${w}/../rc"
+  run --separate-stderr -2 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":false}'
+  [[ -z "${output}" ]]
+  [[ "${stderr:?}" == *'not ok 2 planted failure'* && "${stderr}" != *'planted pass'* ]]
+  # A failed run records no pass: check runs again, and its failure no longer blocks.
+  run --separate-stderr -0 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":true}'
+  check_ran "${w}" 2
+  run -0 jq -r '.systemMessage' <<<"${output}"
+  [[ "${output}" == *'not ok 2 planted failure'* && "${output}" != *'planted pass'* ]]
+}
+
+# bats test_tags=AGENT-022
+@test "AGENT-022: without jq the hook exits 1 and says so" {
+  local -r bin="${BATS_TEST_TMPDIR:?}/bin"
+  local bash_path
+  mkdir "${bin}"
+  bash_path="$(command -v bash)"
+  ln -s "${bash_path}" "${bin}/bash"
+  run --separate-stderr -1 env PATH="${bin}" "${bash_path}" .config/dotfiles/check-on-stop \
+    <<<'{"stop_hook_active":false}'
+  [[ "${stderr:?}" == *'jq is missing'* ]]
+}

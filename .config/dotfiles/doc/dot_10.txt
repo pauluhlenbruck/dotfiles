@@ -20,6 +20,10 @@ In Claude Code, the `dotfiles-issue` skill finds or proposes the issue for a
 change, `dotfiles-change` walks through a change up to the commit, and
 `dotfiles-drift` reports where the files and the spec disagree.
 
+A Claude Code session started in `~/.config`, or in a worktree's `.config`,
+runs `check` by itself when a turn that changed a file ends, so the end of
+such a turn takes as long as `check` does (|AGENT-022|).
+
 Next: |dot_11.txt|  Contents: |dotfiles|
 
  vim:tw=78:ts=8:noet:ft=help:norl:

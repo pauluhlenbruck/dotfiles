@@ -576,8 +576,9 @@ signal_check() {
 
 # bats test_tags=REPO-014
 @test "REPO-014: the dotfiles' scripts pass shellcheck and shfmt" {
-  local -a files=(.config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/try
-    .config/dotfiles/worktree .config/dotfiles/worktree-test .config/dotfiles/upgrade
+  local -a files=(.config/dotfiles/hooks/* .config/dotfiles/check .config/dotfiles/check-on-stop
+    .config/dotfiles/try .config/dotfiles/worktree .config/dotfiles/worktree-test
+    .config/dotfiles/upgrade
     .config/dotfiles/tests/*.bats .config/dotfiles/tests/helpers.bash)
   shellcheck --rcfile .config/dotfiles/.shellcheckrc "${files[@]}"
   shfmt -i 2 -ci -bn -d "${files[@]}"

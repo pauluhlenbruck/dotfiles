@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Claude Code Stop hook of the dotfiles (AGENT-022, D-090): runs `check` when a turn ends,
+# unless the checkout's files are as they were when `check` last passed for this hook.
+# .config/.claude/settings.json starts it in sessions whose folder is a checkout's .config.
+# The checkout is the one this script lies in, two folders above it, as for `check` (D-021):
+# $HOME with the bare repo ~/.dotfiles, or a worktree or clone with its own git dir.
+# The state of the files is one hash over every tracked and every untracked, not ignored path:
+# its name, its kind and its content. It is taken before `check` runs and, after a pass, kept
+# in <git dir>/check-on-stop.passed, so each checkout has its own and none is tracked.
+# Stdin: the hook's JSON; `stop_hook_active` is true when Claude Code already goes on because
+# this hook blocked.
+# Exits 0 when nothing changed, when `check` passes, and on the retry, where what still fails
+# goes to the user as a `systemMessage` on stdout; 2, with the failed tests on stderr for
+# Claude, when `check` fails the first time; 1, with the problem on stderr, when the hook
+# itself cannot run (no jq, no git dir, no `check`).
+set -euo pipefail
+shopt -s inherit_errexit
+
+die() {
+  printf 'check-on-stop: %s\n' "$1" >&2
+  exit 1
+}
+
+# Without jq the loop guard `stop_hook_active` cannot be read, so this must not block.
+command -v jq >/dev/null || die 'jq is missing (mise install), so check did NOT run'
+command -v git >/dev/null || die 'git is missing, so check did NOT run'
+input="$(cat)"
+retried="$(jq -r '.stop_hook_active // false' <<<"${input}")" \
+  || die 'cannot read the hook input, so check did NOT run'
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+home="$(cd "${HOME}" && pwd -P)"
+if [[ "${root}" == "${home}" ]]; then
+  git=(command git --git-dir="${HOME}/.dotfiles" --work-tree="${HOME}")
+else
+  git=(command git -C "${root}")
+fi
+readonly root git
+git_dir="$("${git[@]}" rev-parse --absolute-git-dir 2>/dev/null)" \
+  || die "${root} is not a dotfiles checkout, so check did NOT run"
+readonly passed="${git_dir}/check-on-stop.passed"
+readonly check="${root}/.config/dotfiles/check"
+[[ -x "${check}" ]] || die "${check} is missing or not executable, so check did NOT run"
+cd "${root}"
+
+# Prints the hash of the checkout's files. git hashes every regular file in one call and
+# writes nothing to the repository.
+fingerprint() {
+  local path paths kinds hashes
+  local -a files=()
+  # One path per line, unquoted: no tracked path holds a newline.
+  paths="$("${git[@]}" -c core.quotePath=false ls-files --cached --others --exclude-standard)"
+  kinds=""
+  while IFS= read -r path; do
+    [[ -n "${path}" ]] || continue
+    if [[ -L "${path}" ]]; then
+      kinds+="link ${path} $(readlink "${path}")"$'\n'
+    elif [[ -f "${path}" ]]; then
+      if [[ -x "${path}" ]]; then
+        kinds+="exec ${path}"$'\n'
+      else
+        kinds+="file ${path}"$'\n'
+      fi
+      files+=("${path}")
+    else
+      kinds+="gone ${path}"$'\n'
+    fi
+  done <<<"${paths}"
+  hashes=""
+  if ((${#files[@]} > 0)); then
+    hashes="$(printf '%s\n' "${files[@]}" | "${git[@]}" hash-object --no-filters --stdin-paths)"
+  fi
+  printf '%s\n%s\n' "${kinds}" "${hashes}" | "${git[@]}" hash-object --stdin
+}
+
+now="$(fingerprint)" || die 'cannot hash the files, so check did NOT run'
+if [[ -f "${passed}" && "$(<"${passed}")" == "${now}" ]]; then
+  exit 0
+fi
+
+rc=0
+output="$("${check}" </dev/null 2>&1)" || rc=$?
+if ((rc == 0)); then
+  printf '%s\n' "${now}" >"${passed}"
+  exit 0
+fi
+
+# bats prints a line `ok N <name>` for every test that passed; the rest is what failed.
+report="$(grep -v '^ok ' <<<"${output}" || true)"
+if [[ "${retried}" == true ]]; then
+  jq -n --arg m "check-on-stop: check still fails (exit ${rc}); not blocking again:"$'\n'"${report}" \
+    '{systemMessage: $m}'
+  exit 0
+fi
+printf 'check-on-stop: %s failed (exit %d). Fix every failure, or tell the user why not:\n%s\n' \
+  "${check}" "${rc}" "${report}" >&2
+exit 2
