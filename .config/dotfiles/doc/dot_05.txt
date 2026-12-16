@@ -29,7 +29,7 @@ Per-machine differences                         *dotfiles-per-machine*
 
 Put what is true of one machine only in `*.local` files, which the allowlist
 ignores: `~/.bashrc.local`, `~/.config/git/config.local` (identity,
-credential helpers), `~/.config/claude/AGENTS.local.md` (agent instructions
+credential helpers), `~/.claude/AGENTS.local.md` (agent instructions
 about this machine) and `~/.config/mise/config.local.toml` (this machine's
 extra tools). The install script creates each one empty when it is missing
 and leaves existing ones alone; on a machine set up before it did, re-run it.

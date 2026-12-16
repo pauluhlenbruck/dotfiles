@@ -7,10 +7,6 @@
 # Readline settings for every program that uses readline (bash, python, psql).
 export INPUTRC="${HOME}/.config/readline/inputrc"
 
-# Claude Code: user config and state live in ~/.config/claude, not ~/.claude.
-# https://code.claude.com/docs/en/claude-directory#directory-locations
-export CLAUDE_CONFIG_DIR="${HOME}/.config/claude"
-
 # mise: the global config's root is its own folder, not $HOME, so a repository
 # under $HOME with only rust-toolchain.toml or .node-version never writes its
 # toolchain into the global mise.lock (D-056). mise reads it only from the

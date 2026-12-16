@@ -158,10 +158,10 @@ path_after_login() {
 @test "SHELL-003: login and interactive shells export the config locations" {
   local home want
   home="$(fake_home)"
-  want="${home}/.config/claude"$'\n'"${home}/.config/readline/inputrc"$'\n'"${home}/.config/mise"
+  want="${home}/.config/readline/inputrc"$'\n'"${home}/.config/mise"
   # One printenv per name: BSD printenv takes only one (D-086).
   # shellcheck disable=SC2016 # the commands are for the shell under test
-  local -r print='for v in CLAUDE_CONFIG_DIR INPUTRC MISE_GLOBAL_CONFIG_ROOT; do printenv "${v}"; done'
+  local -r print='for v in INPUTRC MISE_GLOBAL_CONFIG_ROOT; do printenv "${v}"; done'
   run --separate-stderr clean "${home}" bash -lc "${print}"
   output_is "${want}"
   run --separate-stderr clean "${home}" bash -ic "${print}"

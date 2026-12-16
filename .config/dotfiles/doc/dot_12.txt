@@ -5,7 +5,7 @@
 Agent skills                                           *dotfiles-agent-skills*
 
 The skills live in `~/.config/agents/skills/`. A new skill also needs its
-two symlinks, one in `~/.config/claude/skills/` for Claude Code and one in
+two symlinks, one in `~/.claude/skills/` for Claude Code and one in
 `~/.agents/skills/` for other agents (|AGENT-006|); both folders
 open `dotfiles-*` names only. `~/.config/AGENTS.md` is what agents read when
 they change the dotfiles.

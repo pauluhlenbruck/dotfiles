@@ -45,11 +45,7 @@ changes could no longer be trusted.
 Affects: NVIM-003, NVIM-012, TMPL-006
 
 ## D-005 · 2026-12-10 · Claude Code's user directory is ~/.config/claude
-`CLAUDE_CONFIG_DIR` points there; `~/.claude` is unused and the old `~/.claude/AGENTS.md` symlink
-is gone. Only `~/.claude/child-logs/` remains: Claude Code's Remote Control bridge writes its
-session transcripts there whatever `CLAUDE_CONFIG_DIR` says.
-Why: config sits with the other tracked configs; the symlink loaded the global rules twice.
-Affects: AGENT-002
+Superseded by D-092.
 
 ## D-006 · 2026-12-10 · mise is Claude Code's only updater
 Claude Code's built-in updater is off (`DISABLE_AUTOUPDATER=1`).
@@ -78,12 +74,12 @@ Affects: MISE-006, TMPL-012
 
 ## D-010 · 2026-12-10 · Skills live with the agent instructions
 Skills sit in `~/.config/agents/skills/`, next to `AGENTS.md`; Claude Code reaches each one
-through a relative symlink in `~/.config/claude/skills/`, other agents through one in
+through a relative symlink in `~/.claude/skills/`, other agents through one in
 `~/.agents/skills/`.
 Why: skills use the agent-neutral `SKILL.md` format, so they belong with the portable agent
 material, not in Claude's state dir. Unlike `AGENTS.md`, a skill cannot be imported, so a
-symlink is the only link; one per skill, because `~/.config/claude/skills/` also holds Claude's
-own synced skills, and `~/.agents/skills/` skills other tools install, which must not land in
+symlink is the only link; one per skill, because `~/.claude/skills/` also holds Claude's
+own synced skills and those a desktop links there, and `~/.agents/skills/` skills other tools install, which must not land in
 the tracked tree. `~/.agents/skills/` is the user-level folder the Agent Skills integration
 guide names for sharing skills across agents, so one set of links serves every agent that
 follows it.
@@ -829,7 +825,7 @@ only an idiomatic version file (`rust-toolchain.toml`, `.node-version`), the glo
 the nearest config, so `mise install` there writes the repository's toolchain into the tracked
 `mise.lock` (DEV-63). With the root in `~/.config/mise`, no repository lies under it: the global
 lock records only the global tools, also when `mise lock -g` runs inside a repository. mise reads
-this setting only from the environment, so `~/.bashrc` sets it, like `CLAUDE_CONFIG_DIR`.
+this setting only from the environment, so `~/.bashrc` sets it.
 Rejected: `tool_config.locked = true` in `config.toml` (installing a tool missing from the lock
 and `mise up` fail, so every upgrade becomes `mise lock -g --bump` plus `mise install`, against
 D-002); dropping `rust` from `idiomatic_version_file_enable_tools` (`.node-version` writes the
@@ -1320,22 +1316,19 @@ points to is not touched. Files the checkout leaves untracked in an opened folde
 are what `ls-files --others` lists against a temporary index of the ref, with the ref's
 allowlist as `core.excludesFile` and every tracked `.gitignore` marked skip-worktree, so git
 reads it from the ref even where the machine has none yet. With `DOTFILES_DRY_RUN=1`, the
-script prints the plan and changes nothing. Everything in `~/.claude` but `child-logs/` moves
-too, the login included: Claude Code asks for a new one.
+script prints the plan and changes nothing.
 Why: moving files out of a linked folder emptied another repo's config, and the checkout still
 failed. Moving the link keeps that config whole and lets one run finish. Neovim and mise read
 every file in their folders, so a leftover `after/plugin/*.lua` or `conf.d/*.toml` changes the
 installed config, and `status` breaks REPO-017. Planning against the ref's own ignore files
 finds exactly what `status` would list after the checkout, which keeps `*.local` files and
-`~/.config/claude`'s state out of the plan without a hard-coded list. Since nothing moves
+`~/.claude`'s state out of the plan without a hard-coded list. Since nothing moves
 before the plan is complete, an unmovable path stops the run with nothing moved, and a dry run
 can show the same plan.
 Rejected: refusing on a symlink (the user has to move it by hand anyway, then re-run); only
 listing leftovers (the mixed config stays in use until someone acts); moving whole folders
 that the allowlist opens (a second list of folders, with exceptions for `*.local`, claude and
-herdr); finding leftovers after the checkout (a dry run could not show them); copying
-`~/.claude` into `~/.config/claude` (old state would mix into the new config, and a second copy
-of the login would stay behind).
+herdr); finding leftovers after the checkout (a dry run could not show them).
 Costs: when `~/.config` itself is a link, the whole link moves, and every other program's
 config leaves with it until it is copied back from the backup. A name that git quotes (a
 quote, backslash or control character) stops the run before anything moves.
@@ -1360,7 +1353,7 @@ Affects: AGENT-017, REPO-047
 ## D-083 · 2026-12-15 · Open agent standards, tested with Claude Code
 Agent instructions are `AGENTS.md` files and skills are in the Agent Skills format, so any
 agent that supports those standards can read them. Claude Code is the one agent the setup is
-tested with: its settings, the skill links in `~/.config/claude/skills` and the worktree
+tested with: its settings, the skill links in `~/.claude/skills` and the worktree
 sessions serve it alone. Skill front matter is checked against the Agent Skills
 specification, which Claude Code's lenient parser does not enforce.
 Why: the owner wants the instructions and skills to stay usable by other agents, while only
@@ -1539,3 +1532,22 @@ clone).
 Costs: running the install on a machine with work in progress moves that work into the backup
 folder. A dry run clones the remote again to plan, since it may not fetch into `~/.dotfiles`.
 Affects: REPO-034
+
+## D-092 · 2026-12-16 · Claude Code's user directory is ~/.claude
+Claude Code keeps its default user directory, `~/.claude`; nothing sets `CLAUDE_CONFIG_DIR`.
+The tracked files (`CLAUDE.md`, `settings.json`, the skill links) live there behind the
+folder's own allowlist `.gitignore`, and the install leaves a login it finds there in place.
+`~/.claude/CLAUDE.md` stays the only entry to the global rules: no `~/.claude/AGENTS.md` link
+exists, so they load once.
+Why: only a shell that has read `~/.bashrc` sees the variable. Claude Code started any other
+way (a desktop launcher, a keybinding, an editor extension) used `~/.claude` and got a second
+login without the tracked settings, instructions and skills. Omarchy's agent accounts keep the
+main login in `~/.claude` and link their skills there, so on that system the split could not
+be avoided.
+Rejected: setting the variable for the whole session as well (`environment.d`, the desktop's
+own env files: per-system files that REPO-003 keeps untracked, and Omarchy still writes to
+`~/.claude`); a symlink `~/.claude` to `~/.config/claude` (the install and git would have to
+treat a tracked path behind a link).
+Costs: the tracked Claude files no longer sit with the other configs in `~/.config`. A machine
+set up before moves its state from `~/.config/claude` by hand, or logs in again.
+Affects: AGENT-002, AGENT-003, SHELL-003, REPO-034

@@ -73,7 +73,7 @@ Installed as they are, the dotfiles change a machine like this:
 - `~/.dotfiles` follows the owner's `main`: `dotfiles pull` brings whatever is there, the
   hooks and the tool list included. Some changes to them reach `main` without a review.
 - Claude Code runs in permission mode `auto` with model `opus` in every project, and its
-  folder is `~/.config/claude` (see [After installing](../.config/dotfiles/doc/dot_02.txt)).
+  folder is `~/.claude` (see [After installing](../.config/dotfiles/doc/dot_02.txt)).
 - `~/.gitconfig` moves into the backup.
 - The login shell becomes bash. On macOS, which starts zsh, it is Homebrew's bash: the script
   installs it, adds it to `/etc/shells` and runs `chsh`.

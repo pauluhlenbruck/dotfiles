@@ -9,7 +9,7 @@ Prefix: `SHELL`
 - **SHELL-002** Every shell that reads `~/.bashrc`, interactive or not, gets the mise shims on
   `PATH`; interactive shells also get full `mise activate bash`. A clean login shell finds the
   mise tools.
-- **SHELL-003** Every shell that reads `~/.bashrc` exports `CLAUDE_CONFIG_DIR=$HOME/.config/claude`,
+- **SHELL-003** Every shell that reads `~/.bashrc` exports
   `INPUTRC=$HOME/.config/readline/inputrc` and `MISE_GLOBAL_CONFIG_ROOT=$HOME/.config/mise`.
   (→ D-056)
 - **SHELL-004** Interactive shells load `~/.config/bash/aliases.bash`, then

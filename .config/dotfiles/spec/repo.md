@@ -15,7 +15,7 @@ Prefix: `REPO`
   configs such as Omarchy, Hyprland, GTK, systemd units) are not tracked. (→ D-001)
 - **REPO-004** Machine-specific values live in untracked `*.local` and `*.local.*` files that
   load after the tracked file they extend: `~/.bashrc.local`, `~/.config/git/config.local`,
-  `~/.config/claude/AGENTS.local.md`, `~/.config/mise/config.local.toml`.
+  `~/.claude/AGENTS.local.md`, `~/.config/mise/config.local.toml`.
   `.config/dotfiles/install` creates each of them empty when it is missing and never changes one
   that exists. Tracked files are identical on every machine; other
   differences go through each tool's own conditionals (git `includeIf`, `uname` checks in
@@ -92,7 +92,7 @@ Prefix: `REPO`
   through a GitHub pull request; a change takes it when its issue has the label `ci`
   (REPO-046) or the user asks for it to be worked in parallel. A change to what is only read
   from `$HOME` or has no file to branch is always direct: `.config/dotfiles/hooks/**`,
-  `.config/dotfiles/gitignore`, `.config/agents/**`, `.config/claude/**`, `.config/mise/**`,
+  `.config/dotfiles/gitignore`, `.config/agents/**`, `.claude/**`, `.config/mise/**`,
   and settings in an external service (GitHub). (→ D-020, D-085)
 - **REPO-023** `$HOME` has `main` checked out. A change on the pull request route (REPO-022)
   is built on its issue's own branch, `issue-N`, in its own git worktree at `~/wt/issue-N`,
@@ -110,7 +110,7 @@ Prefix: `REPO`
   `$HOME` it exits 2. Every tool uses the live mise. `nvim` reads `<root>/.config` and keeps
   plugins and state under `<root>/.local` and `<root>/.cache`. `tmux` and `herdr` run their own
   server named `try-<checkout folder>`. `bash` is a login shell with `HOME=<root>`. Claude Code
-  has no `try`: `.config/agents/**` and `.config/claude/**` stay direct (REPO-022). (→ D-024)
+  has no `try`: `.config/agents/**` and `.claude/**` stay direct (REPO-022). (→ D-024)
 - **REPO-028** `.config/dotfiles/worktree start <N> [<title>]`, with the issue's number, leaves
   the branch `issue-N` (from `main` if new) checked out at `~/wt/issue-N`, mise ignoring that
   checkout's `config.toml`, a temp folder `/tmp/wt/issue-N` only the user can open, and Claude
@@ -154,8 +154,7 @@ Prefix: `REPO`
   `~/.dotfiles` is a bare clone of `$DOTFILES_REPO` configured as REPO-002 and REPO-012 say,
   with the remote's `$DOTFILES_REF` checked out, also where an earlier run checked out an older
   commit, and, when that is a branch, tracking `origin/<branch>`;
-  whatever stood in the checkout's way, every tracked file with changes, and everything in `~/.claude` but `child-logs/`
-  (AGENT-002), is moved, all or nothing, into a new `~/.dotfiles-backup/<timestamp>/`, so
+  whatever stood in the checkout's way and every tracked file with changes is moved, all or nothing, into a new `~/.dotfiles-backup/<timestamp>/`, so
   `status` lists no untracked file; mise comes from a pinned release whose installer matched a
   pinned sha256, and `mise install` and `mise doctor` passed; REPO-004's machine-local files
   exist; and with no git identity set, it prints the commands that set one. It changes nothing

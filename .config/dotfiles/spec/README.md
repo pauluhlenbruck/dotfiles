@@ -19,7 +19,7 @@ Every tracked file falls in exactly one Scope.
 | [toolchain.md](toolchain.md) | `MISE` | `.config/mise/**` |
 | [editor.md](editor.md) | `NVIM` | `.config/nvim/**` |
 | [multiplexers.md](multiplexers.md) | `MUX` | `.config/tmux/**`, `.config/herdr/**` |
-| [agents.md](agents.md) | `AGENT` | `.agents/**`, `.config/agents/**`, `.config/claude/**`, `.config/.claude/**` |
+| [agents.md](agents.md) | `AGENT` | `.agents/**`, `.config/agents/**`, `.claude/**`, `.config/.claude/**` |
 | [templates.md](templates.md) | `TMPL` | `.config/dev-templates/**` |
 
 ## Format

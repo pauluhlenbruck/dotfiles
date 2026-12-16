@@ -2,12 +2,12 @@
 # Tests of spec/agents.md (REPO-042, D-072). $DOTFILES_* come from helpers.bash and $BATS_* from
 # bats; they are written ${VAR:?}, which shellcheck accepts and which fails when one is unset.
 # A test without require_live reads the checkout's own tracked files, so a worktree tests its
-# branch. The live test reads ~/.claude, which no checkout tracks.
+# branch. No test here reads the live ~/.claude.
 
 load helpers
 
-readonly CLAUDE_DIR=.config/claude
-readonly SETTINGS=.config/claude/settings.json
+readonly CLAUDE_DIR=.claude
+readonly SETTINGS=.claude/settings.json
 readonly SKILLS_DIR=.config/agents/skills
 
 # setting_is <want> <jq path>: fails, saying what it got, unless the tracked settings.json
@@ -26,7 +26,7 @@ setting_is() {
   run -0 cat "${CLAUDE_DIR}/CLAUDE.md"
   [[ "${#lines[@]}" -eq 2 ]]
   [[ "${lines[0]}" == '@~/.config/agents/AGENTS.md' ]]
-  [[ "${lines[1]}" == '@~/.config/claude/AGENTS.local.md' ]]
+  [[ "${lines[1]}" == '@~/.claude/AGENTS.local.md' ]]
 }
 
 # bats test_tags=AGENT-001
@@ -35,22 +35,22 @@ setting_is() {
 }
 
 # bats test_tags=AGENT-002
-@test "AGENT-002: nothing under ~/.claude is tracked" {
-  run -0 dotfiles_git ls-files .claude
+@test "AGENT-002: nothing under ~/.config/claude is tracked" {
+  run -0 dotfiles_git ls-files .config/claude
   [[ -z "${output}" ]]
 }
 
 # bats test_tags=AGENT-002
-@test "AGENT-002: ~/.claude holds nothing but child-logs/" {
-  local entry
-  require_live
-  [[ -e "${HOME}/.claude" ]] || return 0
-  for entry in "${HOME}/.claude"/* "${HOME}/.claude"/.[!.]* "${HOME}/.claude"/..?*; do
-    [[ -e "${entry}" || -L "${entry}" ]] || continue
-    if [[ "${entry##*/}" != child-logs ]]; then
-      echo "unexpected: ${entry}"
-      return 1
-    fi
+@test "AGENT-002: a shell that reads .bashrc does not set CLAUDE_CONFIG_DIR" {
+  local -r home="${BATS_TEST_TMPDIR:?}/home"
+  local mode
+  # A home whose bash and readline dotfiles are links to the checkout's.
+  mkdir -p "${home}/.config"
+  ln -s "${DOTFILES_ROOT:?}/.bash_profile" "${DOTFILES_ROOT}/.bashrc" "${home}/"
+  ln -s "${DOTFILES_ROOT}/.config/bash" "${DOTFILES_ROOT}/.config/readline" "${home}/.config/"
+  for mode in -lc -ic; do
+    run -1 env -i HOME="${home}" PATH="${PATH}" bash "${mode}" 'printenv CLAUDE_CONFIG_DIR' \
+      </dev/null
   done
 }
 
@@ -129,8 +129,8 @@ skill_links_are() {
 }
 
 # bats test_tags=AGENT-006
-@test "AGENT-006: every skill has a tracked relative symlink in .config/claude/skills" {
-  skill_links_are "${CLAUDE_DIR}/skills" ../../agents/skills
+@test "AGENT-006: every skill has a tracked relative symlink in .claude/skills" {
+  skill_links_are "${CLAUDE_DIR}/skills" ../../.config/agents/skills
 }
 
 # bats test_tags=AGENT-006

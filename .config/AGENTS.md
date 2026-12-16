@@ -24,4 +24,4 @@
 - When code and spec disagree, report it; do not silently fix either side.
 
 ## Agent instructions
-- Portable global instructions: `~/.config/agents/AGENTS.md`. Facts about one machine: the untracked `~/.config/claude/AGENTS.local.md`.
+- Portable global instructions: `~/.config/agents/AGENTS.md`. Facts about one machine: the untracked `~/.claude/AGENTS.local.md`.

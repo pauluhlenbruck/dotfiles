@@ -25,17 +25,24 @@ Check: >sh
 ------------------------------------------------------------------------------
 Claude Code                                       *dotfiles-claude-code*
 
-Claude Code comes from mise and keeps its config and state in
-`~/.config/claude`. Start it only from a shell that has read the new
-`.bashrc` (`echo "$CLAUDE_CONFIG_DIR"` prints `~/.config/claude`). Remove a
-native install (`~/.local/bin/claude`, `~/.local/share/claude`) so it does not
-shadow mise's.
+Claude Code comes from mise and keeps its config and state in `~/.claude`,
+its default folder (|AGENT-002|). Remove a native install
+(`~/.local/bin/claude`, `~/.local/share/claude`) so it does not shadow
+mise's.
 
-On a machine that already used Claude Code, the install moved its old
-`~/.claude` into `~/.dotfiles-backup/<timestamp>/`, login included
-(|REPO-034|): log in again, and take from the backup what is worth keeping.
-The same goes for any other agent that was logged in before: it may ask for
-a new login.
+On a machine that already used Claude Code, the login and the sessions in
+`~/.claude` stay. Only a file the dotfiles track there, such as
+`settings.json`, moved into `~/.dotfiles-backup/<timestamp>/` (|REPO-034|):
+take from it what is worth keeping.
+
+A machine set up while the dotfiles kept Claude Code in `~/.config/claude`
+still has its state there. Quit Claude Code, open a new shell
+(`echo "$CLAUDE_CONFIG_DIR"` prints nothing), start it and log in. To keep
+the old sessions, move them first, where `~/.claude` has none of its own: >
+
+	mv ~/.config/claude/projects ~/.config/claude/history.jsonl ~/.claude/
+<
+Then delete `~/.config/claude`.
 
 ------------------------------------------------------------------------------
 Python and Rust                                   *dotfiles-python-rust*

@@ -66,7 +66,7 @@ marksman = "latest"
 taplo = "latest"
 
 # Coding agents and multiplexer. Claude Code's own updater is off (DISABLE_AUTOUPDATER in
-# ~/.config/claude/settings.json): mise is its only updater.
+# ~/.claude/settings.json): mise is its only updater.
 claude = "latest"
 herdr = "latest"
 

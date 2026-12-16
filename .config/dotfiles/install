@@ -3,9 +3,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh
 # Installs the system packages (MISE-001), makes bash the login shell, clones the bare repo
 # ~/.dotfiles or fetches the one that is there, configures it and checks out the remote's
-# commit (moving what is in its way, changed tracked files, the files it would leave untracked,
-# and Claude Code's old ~/.claude but child-logs/, into ~/.dotfiles-backup/<timestamp>/, D-081,
-# D-091), installs mise and every tool in mise.lock, runs
+# commit (moving what is in its way, changed tracked files and the files it would leave
+# untracked into ~/.dotfiles-backup/<timestamp>/, D-081, D-091), installs mise and every tool in mise.lock, runs
 # mise doctor (D-049), and creates the machine-local files that are missing, empty (REPO-004).
 # Overrides, e.g. for CI: DOTFILES_REPO (clone URL), DOTFILES_REF (branch, tag or commit),
 # DOTFILES_ALLOW_ROOT=1 (run as root through sudo), DOTFILES_DRY_RUN=1 (list the packages and
@@ -306,8 +305,7 @@ ${1}
 
 # Plans, in ${plan}, what to move before the checkout of ${target} (D-081): every path it would
 # replace, but a tracked file without changes (D-091); every changed tracked file; every folder on a tracked file's path that is a symlink or a file, as itself; every
-# file that `status` would list as untracked after it; ~/.gitconfig; and everything in ~/.claude
-# but child-logs/. The temporary index and allowlist go into the temporary folder ${tmp}.
+# file that `status` would list as untracked after it; and ~/.gitconfig. The temporary index and allowlist go into the temporary folder ${tmp}.
 plan_moves() {
   paths=$(git -c core.quotePath=false --git-dir="${git_dir}" ls-tree -r --name-only "${target}") \
     || die "cannot list the files of ${ref}; move ${git_dir} aside, then re-run"
@@ -373,19 +371,6 @@ plan_moves() {
       # A tracked file without changes that ${target} dropped: the checkout removes it.
       planned "${p}" || kept "${p}" || plan_add "${p}"
     done
-  fi
-
-  # Claude Code's old user folder: everything but the bridge's child-logs/, login included
-  # (AGENT-002, D-081). A link or a file named ~/.claude moves as itself.
-  if [ -L "${HOME}/.claude" ] || { [ -e "${HOME}/.claude" ] && [ ! -d "${HOME}/.claude" ]; }; then
-    plan_add .claude
-  elif [ -d "${HOME}/.claude" ]; then
-    set +f
-    for p in "${HOME}/.claude"/* "${HOME}/.claude"/.[!.]* "${HOME}/.claude"/..?*; do
-      [ -e "${p}" ] || [ -L "${p}" ] || continue
-      [ "${p##*/}" = child-logs ] || plan_add ".claude/${p##*/}"
-    done
-    set -f
   fi
 
   # Every path must exist now, so an odd name stops the run before anything moves.
@@ -673,7 +658,7 @@ install_tools() {
 # exists, even as a dangling symlink, so there is no gap between a test and the creation.
 create_local_files() {
   created=''
-  for f in .bashrc.local .config/git/config.local .config/claude/AGENTS.local.md \
+  for f in .bashrc.local .config/git/config.local .claude/AGENTS.local.md \
     .config/mise/config.local.toml; do
     p="${HOME}/${f}"
     mkdir -p "${p%/*}" || die "cannot create ${p%/*}; check its permissions, then re-run"

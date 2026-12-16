@@ -1,6 +1,6 @@
 # Spec: Agents
 
-Scope: `.agents/**`, `.config/agents/**`, `.config/claude/**`, `.config/.claude/**`
+Scope: `.agents/**`, `.config/agents/**`, `.claude/**`, `.config/.claude/**`
 Prefix: `AGENT`
 
 - **AGENT-001** Agent instructions are `AGENTS.md` files (agents.md) and skills are in the
@@ -8,16 +8,16 @@ Prefix: `AGENT`
   them. A skill's steps name a tool as its server or program names it, such as an MCP
   server's `get_issue`, never by one agent's ID for it, such as `mcp__<server>__get_issue`;
   such IDs appear only in `allowed-tools`. Claude Code is the agent the setup is tested with;
-  its settings, the links in `~/.config/claude/skills` and the worktree sessions are its own. Portable instructions for every project
-  live in `~/.config/agents/AGENTS.md`. `~/.config/claude/CLAUDE.md` only imports it and
-  `~/.config/claude/AGENTS.local.md`, in that order. (→ D-083)
-- **AGENT-002** Claude Code's user directory is `~/.config/claude` (`CLAUDE_CONFIG_DIR`, see
-  SHELL-003). `~/.claude` holds nothing but `child-logs/`, and nothing in it is tracked.
-  (→ D-005)
-- **AGENT-003** `~/.config/claude/.gitignore` is an allowlist. Exactly `.gitignore`,
+  its settings, the links in `~/.claude/skills` and the worktree sessions are its own. Portable instructions for every project
+  live in `~/.config/agents/AGENTS.md`. `~/.claude/CLAUDE.md` only imports it and
+  `~/.claude/AGENTS.local.md`, in that order. (→ D-083)
+- **AGENT-002** Claude Code's user directory is `~/.claude`, its default: no shell that reads
+  `~/.bashrc` sets `CLAUDE_CONFIG_DIR`, and nothing under `~/.config/claude` is tracked.
+  (→ D-092)
+- **AGENT-003** `~/.claude/.gitignore` is an allowlist. Exactly `.gitignore`,
   `CLAUDE.md`, `settings.json` and the skill symlinks `skills/dotfiles-*` are tracked there;
   `.claude.json`, credentials and other state never are. (→ D-010, D-019)
-- **AGENT-004** `~/.config/claude/settings.json` is valid JSON, turns Claude Code's own updater
+- **AGENT-004** `~/.claude/settings.json` is valid JSON, turns Claude Code's own updater
   off, and defines no hooks: hooks exist only per project. (→ D-006, D-003)
 - **AGENT-005** The `dotfiles-drift` skill runs `~/.config/dotfiles/check`, then reports each
   rule as OK, Missing, Violated or Vague with evidence, and lists behavior no rule describes as
@@ -26,8 +26,8 @@ Prefix: `AGENT`
   `dotfiles-issue` skill, or a blocking link between two
   issues, and files each only after the user agrees. (→ D-012, D-020, D-023, D-045, D-065, D-071)
 - **AGENT-006** Skills live in `~/.config/agents/skills/<name>/`. For each one,
-  `~/.config/claude/skills/<name>` is a tracked relative symlink to
-  `../../agents/skills/<name>`, for Claude Code, and `~/.agents/skills/<name>` is one to
+  `~/.claude/skills/<name>` is a tracked relative symlink to
+  `../../.config/agents/skills/<name>`, for Claude Code, and `~/.agents/skills/<name>` is one to
   `../../.config/agents/skills/<name>`, the user-level folder that the Agent Skills
   integration guide names for every agent. (→ D-010)
 - **AGENT-007** The `dotfiles-change` skill holds the steps for changing the dotfiles: the
@@ -83,7 +83,7 @@ Prefix: `AGENT`
   rows the user approves and only the README and the help, through `dotfiles-issue` and
   `dotfiles-change`. A disagreement between the spec and the code it reports as drift and
   never fixes. `~/.config/AGENTS.md` points to it. (→ D-078)
-- **AGENT-017** `~/.config/claude/settings.json` denies (`permissions.deny`) the Bash commands
+- **AGENT-017** `~/.claude/settings.json` denies (`permissions.deny`) the Bash commands
   that break an agent prohibition: any with ` --no-verify` or its short form `commit -n` (it
   skips the hooks of REPO-021, REPO-037 and REPO-047), `add -A`, `add --all`, `add .`,
   `commit -a` and `commit --all`

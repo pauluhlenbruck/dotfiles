@@ -1,4 +1,4 @@
-# Claude Code user dir (CLAUDE_CONFIG_DIR): mostly state and secrets. Track only these.
+# Claude Code user dir: mostly state and secrets. Track only these.
 *
 !.gitignore
 !CLAUDE.md
