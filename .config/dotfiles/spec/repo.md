@@ -46,11 +46,11 @@ Prefix: `REPO`
   (REPO-042) of the checkout it lies in, `$HOME` or a worktree or clone, and fails when a test
   fails or bats prints a warning, naming it; a live test that skips outside `$HOME` (REPO-043)
   does not fail it. It runs the tests of one test file in parallel, as many at once as the
-  system has cores, and the test files one after another. It leaves out the tests tagged
-  `network` or `slow`, and those an `--exclude <tag>` names, and says how many; `--network`
-  and `--slow` run them. Given a spec name such as `agents`, it runs only that spec's tests.
-  A usage error or a missing tool exits 2. However it ends, signals included, it leaves no
-  temporary folder or worktree.
+  system has cores, unless the file opts out (REPO-042), and the test files one after
+  another. It leaves out the tests tagged `network` or `slow`, and those an `--exclude <tag>`
+  names, and says how many; `--network` and `--slow` run them. Given a spec name such as
+  `agents`, it runs only that spec's tests. A usage error or a missing tool exits 2. However
+  it ends, signals included, it leaves no temporary folder or worktree.
   (→ D-012, D-021, D-072, D-074, D-076)
 - **REPO-012** The bare repo's own config sets `core.hooksPath` to `~/.config/dotfiles/hooks`;
   `~/.config/git/config` does not set it, so project repos keep their own hooks.
@@ -237,7 +237,9 @@ Prefix: `REPO`
   The tests use no bats library (bats-support, bats-assert, bats-file). A test reads tracked
   files by their path from the root, so a worktree tests its own branch. A test that reads
   anything outside the checkout (`$HOME`, global git config, the bare repo) calls `require_live`
-  first. A rule whose check needs both gets one test of each kind. (→ D-072, D-074)
+  first. A rule whose check needs both gets one test of each kind. A test file whose tests
+  share state exports `BATS_NO_PARALLELIZE_WITHIN_FILE=true` in its `setup_file`, so that
+  its tests run one after another. (→ D-072, D-074)
 - **REPO-043** `tests/helpers.bash` starts every test in the checkout's root, the folder three
   above it, and gives it `$DOTFILES_ROOT`, the root's git command `$DOTFILES_GIT`,
   `require_live`, which skips the test with the reason `live` unless the root is `$HOME`, and

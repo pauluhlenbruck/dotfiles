@@ -546,16 +546,17 @@ tombstones() {
   echo "${output}"
   [[ "${status}" -eq 0 ]]
   [[ "${output}" == *"ok 1 GIT-001: first"* && "${output}" == *"ok 2 GIT-001: second"* ]]
-  # A test file's tests end before the next file's start: while git.bats's test sleeps, no test
-  # of multiplexers.bats, the next file, runs.
+  # A test file's tests end before the next file's start: git.bats's test holds a mark for two
+  # seconds, and the test of multiplexers.bats, the next file, looks for it after one. Side by
+  # side, the two would start together and the mark would be there.
   rm -f "${w}/.config/dotfiles/tests/"*.bats
   {
     printf 'load helpers\n\n# bats test_tags=GIT-001\n@test "GIT-001: slow" {\n'
-    printf '  : >%q\n  sleep 1\n  rm %q\n}\n' "${dir}/busy" "${dir}/busy"
+    printf '  : >%q\n  sleep 2\n  rm %q\n}\n' "${dir}/busy" "${dir}/busy"
   } >"${w}/.config/dotfiles/tests/git.bats"
   {
     printf 'load helpers\n\n# bats test_tags=MUX-002\n@test "MUX-002: next file" {\n'
-    printf '  [[ ! -e %q ]]\n}\n' "${dir}/busy"
+    printf '  sleep 1\n  [[ ! -e %q ]]\n}\n' "${dir}/busy"
   } >"${w}/.config/dotfiles/tests/multiplexers.bats"
   run "${w}/.config/dotfiles/check"
   echo "${output}"

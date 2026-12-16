@@ -10,6 +10,12 @@
 
 load helpers
 
+# The tests that start the checkout's Neovim share its plugins and parsers, which the first start
+# installs: this file's tests run one after another (REPO-042).
+setup_file() {
+  export BATS_NO_PARALLELIZE_WITHIN_FILE=true
+}
+
 readonly LOCKFILE=.config/nvim/nvim-pack-lock.json
 readonly DOC_DIR=.config/dotfiles/doc
 readonly TAGS="${DOC_DIR}/tags"

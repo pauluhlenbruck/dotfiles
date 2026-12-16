@@ -7,6 +7,12 @@
 
 load helpers
 
+# The tests of the throwaway projects share one project per language (`project`): this file's
+# tests run one after another (REPO-042).
+setup_file() {
+  export BATS_NO_PARALLELIZE_WITHIN_FILE=true
+}
+
 readonly TEMPLATES=.config/dev-templates
 readonly LANGUAGES=(python rust typescript)
 
