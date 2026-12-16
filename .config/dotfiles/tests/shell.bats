@@ -264,7 +264,14 @@ EOF
 # bats test_tags=SHELL-008
 @test "SHELL-008: the bindings of /etc/inputrc stay, but for Tab" {
   local home distro="${BATS_TEST_TMPDIR:?}/distro" ours="${BATS_TEST_TMPDIR}/ours"
+  local want='"\C-i": complete'
   [[ -f /etc/inputrc ]] || skip "no /etc/inputrc"
+  # Where fzf is a system package (Omarchy), the clean shell finds it and loads its key
+  # bindings (SHELL-013), which take these three keys from readline's defaults.
+  if PATH="${CLEAN_PATH:?}" command -v fzf >/dev/null; then
+    want+=$'\n"\\C-r": reverse-search-history\n"\\C-t": transpose-chars'
+    want+=$'\n"\\ec": capitalize-word'
+  fi
   home="$(fake_home)"
   clean "${home}" INPUTRC=/etc/inputrc bash --norc -ic 'bind -p' >"${distro}" 2>/dev/null
   clean "${home}" bash -ic 'bind -p' >"${ours}" 2>/dev/null
@@ -274,7 +281,7 @@ EOF
   LC_ALL=C sort -o "${distro}.sorted" "${distro}.sorted"
   LC_ALL=C sort -o "${ours}.sorted" "${ours}.sorted"
   run --separate-stderr env LC_ALL=C comm -23 "${distro}.sorted" "${ours}.sorted"
-  output_is '"\C-i": complete'
+  output_is "${want}"
 }
 
 # bats test_tags=SHELL-009
@@ -361,7 +368,7 @@ EOF
 
 # bats test_tags=SHELL-014
 @test "SHELL-014: Fedora's title hook leaves PROMPT_COMMAND, other entries stay" {
-  local home
+  local home commands="${BATS_TEST_TMPDIR:?}/commands"
   home="$(fake_home)"
   # As /etc/bashrc leaves it: its guard set and its title hook first. A login shell has both
   # from /etc/profile before ~/.bashrc runs.
@@ -371,7 +378,13 @@ EOF
     PROMPT_COMMAND=("printf \"\\033]0;%s@%s:%s\\007\" \"\${USER}\" \"\${HOSTNAME%%.*}\"" keep)
     . ~/.bashrc
     printf "%s\n" "${PROMPT_COMMAND[@]}"'
-  output_is $'keep;history -a'
+  ran_ok
+  # One command a line, sorted, without the prompt hook that `mise activate` adds where mise
+  # is a system package (Omarchy): the clean shell finds it, and the entry is mise's own.
+  tr ';' '\n' <<<"${output}" >"${commands}"
+  grep -vx _mise_hook_prompt_command "${commands}" >"${commands}.kept"
+  run --separate-stderr env LC_ALL=C sort "${commands}.kept"
+  output_is $'history -a\nkeep'
 }
 
 # bats test_tags=SHELL-014
