@@ -46,7 +46,7 @@ gitleaks = "latest"
 # CI tooling (dev-templates workflow templates)
 jactionlint = "latest"
 
-# GitHub: pull requests, the ruleset check (REPO-030), `worktree finish`, git credentials
+# GitHub: pull requests (`worktree submit` and `finish`), git credentials
 gh = "latest"
 
 # Editor and CLI

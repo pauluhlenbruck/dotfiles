@@ -4,7 +4,7 @@ description: Compare the dotfiles spec (~/.config/dotfiles/spec/) with the track
 disable-model-invocation: true
 context: fork
 background: false
-allowed-tools: Bash(~/.config/dotfiles/check:*) Bash(gh:*) mcp__claude_ai_Linear__list_issues mcp__claude_ai_Linear__list_issue_labels mcp__claude_ai_Linear__list_comments mcp__claude_ai_Linear__get_issue
+allowed-tools: Bash(~/.config/dotfiles/check:*) mcp__claude_ai_Linear__list_issues mcp__claude_ai_Linear__list_issue_labels mcp__claude_ai_Linear__list_comments mcp__claude_ai_Linear__get_issue
 ---
 
 # Dotfiles drift check
@@ -68,18 +68,11 @@ files what the user agrees to.
    direct is a row with status **Violated** (REPO-046).
 
    Without a connection, say this step was skipped.
-6. **GitHub.** REPO-030 has no test. Read `gh api repos/pauluhlenbruck/dotfiles/rulesets`, then the one branch
-   ruleset with `gh api repos/pauluhlenbruck/dotfiles/rulesets/<id>`, and
-   `gh api repos/pauluhlenbruck/dotfiles --jq .allow_update_branch`. Compare them with every
-   part of REPO-030; the status checks it requires are the jobs `ci (<system>)` of the matrix
-   in `~/.github/workflows/ci.yml`, from GitHub Actions, and no other. Only read: never
-   change a setting. Without `gh` logged in as an admin of the repository, say this step was
-   skipped.
-7. **Issues.** Every change needs a `DEV` issue (AGENT-008), so offer to file one for every row
+6. **Issues.** Every change needs a `DEV` issue (AGENT-008), so offer to file one for every row
    that is not OK, whether the user fixes it now or later. Rows that share one fix become one
    issue. A pair of issues without a blocking link is the exception: offer the link itself,
    not an issue.
-8. **Decisions.** Read `~/.config/dotfiles/decisions.md` only for rules that link one, or if a
+7. **Decisions.** Read `~/.config/dotfiles/decisions.md` only for rules that link one, or if a
    proposed action depends on why a rule exists.
 
 ## Report
