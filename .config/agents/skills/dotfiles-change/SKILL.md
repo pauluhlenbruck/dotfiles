@@ -23,7 +23,8 @@ typo, a setting no rule names. It always takes the direct route:
    and update the manual if user-facing usage changed (step 2.3).
 4. When the user asks to commit: stage explicit paths, check `diff --cached`, commit on
    `main` in `$HOME` with `<component>: <what changed>` and the line `Part of #N` naming
-   the Housekeeping issue. No pull request, no outcome comment, never `Closes`.
+   the Housekeeping issue, and push `main` (step 3.4). No pull request, no outcome comment,
+   never `Closes`.
 
 If the change turns out to need a spec rule or a new file, stop: it is no longer
 housekeeping and goes through the full steps below with its own issue.
@@ -67,9 +68,11 @@ housekeeping and goes through the full steps below with its own issue.
 
 ## 3. Committing
 
-Commit only when the user asks. Where you commit depends on the route (REPO-022, REPO-023):
+Commit only when the user asks; ask once, for the commit and the push together (AGENT-013).
+Where you commit depends on the route (REPO-022, REPO-023):
 
-- Direct, in `$HOME`: on `main`, with the `dotfiles` function.
+- Direct, in `$HOME`: on `main`, with the `dotfiles` function. The user's request to commit
+  also covers pushing `main` (step 4).
 - Pull request, in the issue's worktree (`~/wt/issue-N`): on the issue's branch.
   The user's request to commit also covers steps 4 to 6: rebase, push and the pull request
   (AGENT-013). Never push to `main` from a worktree, and never merge a pull request: the
@@ -83,8 +86,11 @@ Commit only when the user asks. Where you commit depends on the route (REPO-022,
    `Part of #N` (advances it) (REPO-020); the `commit-msg` hook rejects it otherwise
    (REPO-021).
 
-Work in `$HOME` ends here; push `main` when the user asks. Work in a worktree goes on with
-steps 4 to 7 (rebase, check, push, the pull request, and what follows its merge):
+4. Direct route: push `main` (`dotfiles push`) right after the commit. If the push fails,
+   report it; do not rebase, merge or force.
+
+Work in `$HOME` ends here. Work in a worktree goes on with its own steps 4 to 7 (rebase,
+check, push, the pull request, and what follows its merge):
 [references/pull-request.md](references/pull-request.md).
 
 ## 4. Finishing the issue
@@ -93,7 +99,7 @@ steps 4 to 7 (rebase, check, push, the pull request, and what follows its merge)
    comment on the issue, after the
    closing commit (work in `$HOME`) or when the pull request is opened (work in a
    worktree). Its first line is `## Outcome`; then, short:
-   - the commit (`<hash>` on `main`, pushed or not) or the pull request; or `No commit` and
+   - the commit (`<hash>` on `main`) or the pull request; or `No commit` and
      why (e.g. only settings in GitHub changed);
    - the decision (`D-NNN`, title) and the rules added or changed, marking those the user
      approved;

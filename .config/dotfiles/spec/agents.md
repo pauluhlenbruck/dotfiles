@@ -69,7 +69,9 @@ Prefix: `AGENT`
   user's request to commit there also covers rebasing the branch on `origin/main`, running the
   worktree's `check` (exit 0), pushing the branch and opening its pull request with
   `gh pr create` (REPO-024). An agent never pushes to `main` from a worktree and never merges a
-  pull request. (→ D-027)
+  pull request. On the direct route (REPO-022) the user's request to commit also covers pushing
+  `main` from `$HOME`; an agent asks once for both, and when the push fails it reports that and
+  neither rebases nor forces. (→ D-027)
 - **AGENT-015** `~/.config/agents/AGENTS.md` tells an agent to delete only paths its own
   session created, each by its exact path, and never to delete with a glob over a location
   other sessions share, such as `/tmp`, `~/wt` or the bare repo's `worktrees/`.

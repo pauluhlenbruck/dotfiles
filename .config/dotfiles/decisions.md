@@ -372,22 +372,26 @@ worktrees, and the user answers that once by hand. `start` without `--no-agent` 
 herdr session.
 Affects: REPO-014, REPO-023, REPO-024, REPO-028, AGENT-012
 
-## D-027 · 2026-12-11 · A request to commit a worktree issue opens its pull request
+## D-027 · 2026-12-11 · A request to commit covers the push: a pull request, or `main`
 On the pull request route, the user's request to commit covers the whole way to a pull request:
 commit on the issue's branch, rebase on `origin/main`, `check`, push the branch, open the pull
 request. The user reviews and merges it; agents never merge and never push to `main` from a
 worktree. After the merge, `$HOME` pulls `main` fast-forward only and runs `check`, then
-`worktree finish` removes the worktree. Direct changes keep committing to `main` from `$HOME`.
+`worktree finish` removes the worktree. On the direct route the request covers the commit on
+`main` in `$HOME` and its push; the agent asks once for both.
 Why: nothing reaches `$HOME` before the user merges, so the pull request is the review point,
 and asking a second time before the push adds a stop without adding a check. Rebasing on
 `origin/main`, not the local `main`, tests the branch against what the merge will meet.
 Fast-forward only keeps `$HOME`'s `main` identical to GitHub's and fails loudly when `$HOME`
-holds unpushed commits.
+holds unpushed commits. A direct commit passed `check` before it was made, and its issue
+closes only once it is pushed (D-023), so a second question before that push adds a stop
+without a check too.
 Rejected: asking again before the push and the pull request; holding direct commits while an
 open pull request touches the same Scope (the rebase and `check` before the merge catch
 overlaps, REPO-025).
-Costs: a branch pushed to the public repo is visible before review. A `$HOME` with unpushed
-direct commits must push them before it can pull a merge.
+Costs: a branch pushed to the public repo is visible before review. A direct commit is public
+as soon as it is made, with no moment to amend it first. A `$HOME` with unpushed direct
+commits, such as the user's own, must push them before it can pull a merge.
 Affects: AGENT-013
 
 ## D-028 · 2026-12-11 · Two narrow exceptions to no silent fallbacks
