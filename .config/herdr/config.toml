@@ -61,3 +61,5 @@ cycle_pane_previous = "prefix+shift+o"
 [ui]
 # tmux: set -g mouse on
 mouse_capture = true
+# tmux.conf: x and & kill without confirm-before
+confirm_close = false
