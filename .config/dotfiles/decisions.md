@@ -153,22 +153,34 @@ Inline comments are not possible: in a gitignore, `#` starts a comment only at t
 line.
 Affects: REPO-011, REPO-018
 
-## D-017 · 2026-12-11 · Open work lives in Linear
-Planned changes, untested paths and ideas are issues in the Linear team `DEV` (label
-`dotfiles`, plus one label per spec Prefix), not a README section. Commits close them through
-Linear's GitHub commit linking. The GitHub repository's own issues are turned off.
+## D-017 · 2026-12-11 · Open work lives in the GitHub repository's issues
+Planned changes, untested paths and ideas are issues of the dotfiles' GitHub repository, with
+one label per spec Prefix, not a README section. GitHub closes an issue when a commit or merged
+pull request that names it with `Closes #N` reaches `main`. An issue is open or closed, with no
+status between; issues that belong together share a milestone. Only collaborators can create
+issues. The issues written in Linear before the move stay there, read-only, and older commits
+name them as `DEV-N`.
 Why: open work is state (open, done, discussed), not what is, what should be or why, so it fits
 none of spec, decisions or README, and a file-based list would need its own status format,
-check and cleanup. Only the user and their agents may write it: on a public GitHub repository
-anyone can open issues, and interaction limits expire after at most six months. Agents reach
-Linear through its MCP server; commit linking keeps the trail from issue to commit.
-Rejected: public GitHub Issues, a private backlog repository (no interface beyond issues), an
-in-repo `issues/` folder.
-Costs: depends on Linear and the network, and every agent needs its own Linear connection.
+check and cleanup. Only the user and their agents may write it: since June 2026 a repository
+setting, "Creation allowed by: Collaborators only", limits who creates issues on a public
+repository; before, only interaction limits did, and they expire after at most six months.
+Issues beside the code need no second service: agents reach them with `gh`, which they have
+for pull requests anyway, and GitHub closes an issue on its commit with nothing to connect. The
+repository holds only the dotfiles, so no label says so. An open pull request already shows
+that an issue is in review, so no status is set by hand.
+Rejected: Linear, used until the move (a second service, its GitHub app and webhook to set up
+for the repo, a connection of its own for every agent, and statuses between open and done that
+its automation set too early or an agent set by hand); a private backlog repository (issues
+away from the code, and closing needs the `owner/repo#N` form); an in-repo `issues/` folder;
+importing the Linear issues (their numbers would change, and old commits name the old ones).
+Costs: depends on GitHub and the network. The setting limits who creates an issue, not who
+comments on one. Issues and pull requests share one run of numbers, and `#N` overlaps the old
+`DEV-N` numbers.
 Affects: REPO-007, REPO-019, REPO-020
 
-## D-018 · 2026-12-11 · Every change is linked to a Linear issue
-Every commit names a `DEV` issue (`Closes DEV-N` or `Part of DEV-N`), and an agent names the
+## D-018 · 2026-12-11 · Every change is linked to an issue
+Every commit names an issue (`Closes #N` or `Part of #N`, D-017), and an agent names the
 issue before it edits anything. A `commit-msg` hook in the bare repo rejects an unlinked
 message.
 Why: the link is a guard: an agent cannot start work nobody asked for without it showing up
@@ -190,13 +202,13 @@ variable.
 Affects: REPO-020, REPO-021, AGENT-007, AGENT-008, AGENT-017
 
 ## D-019 · 2026-12-11 · Proposing an issue is a skill
-The steps for finding or proposing a `DEV` issue live in one skill, `dotfiles-issue`.
+The steps for finding or proposing an issue live in one skill, `dotfiles-issue`.
 `~/.config/AGENTS.md` keeps the rules; `dotfiles-change`, `dotfiles-drift` and findings made
 while working use the skill. The Claude allowlist and AGENT-003 open skill symlinks by the
 pattern `skills/dotfiles-*` instead of naming each one.
 Why: the steps were written out in both `~/.config/AGENTS.md` and `dotfiles-change`, and are
 needed from three places. A skill gives them one source, a checklist an agent follows, and
-pre-allowed read-only Linear calls. Naming every symlink made each new skill touch the
+pre-allowed read-only issue calls. Naming every symlink made each new skill touch the
 allowlist, AGENT-003 and its check; the pattern keeps the allowlist strict (only
 `dotfiles-*`) without that.
 Rejected: having `dotfiles-change` point to `~/.config/AGENTS.md` (removes the copy, but drift
@@ -219,7 +231,7 @@ read from `$HOME`, so a branch's copy never takes effect: the bare repo's `core.
 and `core.excludesFile` name the live hooks and allowlist; `CLAUDE.md` imports the agent
 instructions by an absolute path and agents run the live skills and settings; mise has one
 shared install directory (`~/.local/share/mise`), so an upgrade changes every worktree's
-tools. Settings in external services (Linear, GitHub) have no files to branch. The install
+tools. Settings in an external service (GitHub) have no files to branch. The install
 script is an ordinary tracked file that nothing reads from `$HOME`, and every pull request runs
 it on clean systems (D-088), so committing it straight to `main` would skip its only test.
 Which changes need that is a judgement, so `ci` is set on the issue, not derived from paths.
@@ -264,33 +276,37 @@ Why: pull requests are squash-merged (D-020), so the branch's own commit message
 name the old ID, never reach `main`; only the pull request title must be fixed. `check`
 already fails on duplicate rule IDs, so a clash cannot slip through a rebase unnoticed. The
 rebase and `check` before the merge are needed anyway, for `mise.lock`.
-Rejected: reserving IDs in the Linear issue when it is planned (a lookup across open issues,
+Rejected: reserving IDs in the issue when it is planned (a lookup across open issues,
 and plans change); placeholders such as `SHELL-NEW` replaced at merge time (`check` would have
 to accept them on branches and reject them on `main`, and links to a placeholder decision
 are ambiguous).
-Costs: an ID named in a Linear comment or a pull request discussion before the merge may go
+Costs: an ID named in an issue comment or a pull request discussion before the merge may go
 stale.
 Affects: REPO-009, REPO-025
 
 ## D-023 · 2026-12-11 · Agents leave closing to commits and the user; every issue ends with an outcome comment
-An agent never sets a `dotfiles` issue to Done or Canceled; it may set In Progress and In
-Review. Done comes from the closing commit or merged pull request through Linear's GitHub
-integration, or from the user. When the work is finished, the agent writes a top-level
-`## Outcome` comment on the issue in a fixed shape. `dotfiles-drift` reports a Done issue
-without that comment, and a Done issue without a `Closes DEV-N` commit on `origin/main`.
-Why: an issue set to Done by hand can be closed before its work is pushed, or at all; tying
-Done to the commit on `origin/main` makes the status follow the code. Later issues build on
+An agent never closes or reopens an issue. GitHub closes it when its closing commit or merged
+pull request reaches `main` (D-017); the user closes one that is dropped, as not planned.
+Claude Code's settings deny `gh issue close` to agents (AGENT-017). When the work is finished,
+the agent writes a top-level `## Outcome` comment on the issue in a fixed shape.
+`dotfiles-drift` reports an issue closed as completed without that comment, and one without a
+`Closes #N` commit on `origin/main`.
+Why: an issue closed by hand can be closed before its work is pushed, or at all; tying the
+close to the commit on `origin/main` makes the state follow the code. Later issues build on
 the results of earlier ones (DEV-20 reads its blockers' closing comments), so the result
 must be written down where the issue is; a fixed first line lets drift find it. Every issue
 gets one, not only blockers, because what blocks what changes after an issue closes, and a
-rule without exceptions is simple to check. Linear shows every comment and status change by
-an agent as the user's, so drift cannot see who closed an issue; a Done issue without its
-commit on `origin/main` is the observable sign of closing too early.
-Rejected: letting agents close issues after the commit (status then depends on the agent
+rule without exceptions is simple to check. Agents use the user's `gh` login, so GitHub shows
+every comment and close by an agent as the user's and drift cannot see who closed an issue; a
+closed issue without its commit on `origin/main` is the observable sign of closing too early.
+The deny rule enforces the prohibition instead of only writing it down (D-082).
+Rejected: letting agents close issues after the commit (the state then depends on the agent
 remembering to push); outcome comments only on issues that block others.
 Costs: an issue with no commit (settings in an external service) needs `No commit` in its outcome
-comment, or drift reports it.
-Affects: AGENT-005, AGENT-007, AGENT-010, AGENT-011
+comment, or drift reports it, and only the user can close it. A closing commit pushed to `main`
+closes its issue at once, also on the direct route. The deny rule stops `gh issue close`, not a
+close through `gh api`.
+Affects: AGENT-005, AGENT-007, AGENT-010, AGENT-011, AGENT-017
 
 ## D-024 · 2026-12-11 · Try a branch from its worktree
 `<root>/.config/dotfiles/try <tool>` starts nvim, tmux, herdr or bash with the configs of the
@@ -319,35 +335,21 @@ deleted.
 Affects: REPO-014, REPO-026
 
 ## D-025 · 2026-12-11 · Linear's GitHub integration moves issues; In Review stays manual
-Linear's GitHub app and a push webhook connect `pauluhlenbruck/dotfiles` to the team `DEV`.
-Pushing an issue's branch or opening a draft pull request sets In Progress; a merged pull
-request or a `Closes DEV-N` commit on `main` sets Done. Review requests and pull request
-activity change nothing; the agent sets In Review when it opens the pull request
-(AGENT-010).
-Why: Done then follows the code on `main` (D-023) without anyone closing issues by hand.
-Linear counts every push to an open pull request as activity, so with activity → In Review
-an issue left In Progress for In Review on its first push, while the work was still going on.
-With one person in the repo there are no review requests to react to. The app sees this one
-repo only, because nothing else in the account belongs to `DEV`.
-Rejected: activity → In Review (set too early, see above); leaving Done to the user (D-023).
-Costs: the settings live in GitHub and Linear, so `check` cannot test them; a new account or
-repo repeats the setup by hand. A closing commit pushed to `main` closes its issue at once,
-also on the direct route.
-Affects: AGENT-010, REPO-027
+Withdrawn.
 
 ## D-026 · 2026-12-11 · A script starts and finishes worktree issues in herdr
-`.config/dotfiles/worktree start` checks out an issue's branch at `~/wt/dev-N`, opens a herdr
-workspace for it and starts Claude Code there with the issue as its task and `TMPDIR` set to
-`/tmp/wt/dev-N`; `worktree finish DEV-N` removes all of it after the pull request merges. The
-`dotfiles-worktree` skill reads the issue from Linear, refuses the Housekeeping issue, and runs
+`.config/dotfiles/worktree start` checks out an issue's branch `issue-N` at `~/wt/issue-N`,
+opens a herdr workspace for it and starts Claude Code there with the issue as its task and
+`TMPDIR` set to `/tmp/wt/issue-N`; `worktree finish` removes all of it after the pull request
+merges. The `dotfiles-worktree` skill reads the issue, refuses the Housekeeping issue, and runs
 the script. herdr groups the issue workspaces under a parent workspace on `~/.dotfiles`. Claude
 starts in the machine's default permission mode, and nothing limits how many issues run at once.
 `start --no-agent` leaves herdr and Claude Code out, for an issue worked without them.
 GitHub deletes a pull request's branch on merge.
 Why: the git and herdr steps are the same every time, so a script does them and can be checked;
-only reading Linear needs an agent. Folders named after the issue are short, flat and match the
-herdr agent `dev-N`; the branch is in the worktree, so `finish` reads it there, and finds it by
-its name only when the worktree is gone. A worktree holds unpushed work for days and its path
+only reading the issue and what blocks it needs an agent. The branch, the folder and the herdr
+agent share one name made from the issue's number, so the script takes the number alone, and the
+folders are short and flat. A worktree holds unpushed work for days and its path
 keys the herdr workspace and Claude Code's project history, so it lives at a fixed place under
 `$HOME`, which the allowlist ignores, not in `/tmp`, which may be cleared. Its temp folder holds
 only what can be lost, so it lives in `/tmp` under the same name; sessions sharing `/tmp` itself
@@ -358,8 +360,8 @@ The worktree's `.config/mise/config.toml` looks like a project config to mise; i
 the live mise, as `try` does (D-024). Squash-merged branches never look merged to git, so
 `finish` asks GitHub and deletes the branch with `-D`; GitHub's own deletion leaves only the
 local branch to remove.
-Rejected: `herdr worktree create` with `GIT_DIR` (herdr ignores it); `~/wt/<gitBranchName>`
-(long paths nested one folder per user, for a name the worktree already holds); the temp folder
+Rejected: `herdr worktree create` with `GIT_DIR` (herdr ignores it); a branch named
+after the issue's title (a long name for what the number already says); the temp folder
 inside the worktree (temporary files inside a git work tree); setting `CLAUDE_CODE_TMPDIR` too
 (Claude Code's own scratch folders are per session already, and its socket path must stay
 short); a skill with the commands inline (nothing to check); an enforced limit on parallel
@@ -633,31 +635,29 @@ existing entries, so turning the cooldown on downgrades nothing already locked.
 Affects: MISE-005, MISE-014
 
 ## D-044 · 2026-12-12 · Dotfiles issues mark which block which
-One `dotfiles` issue blocks another when the other needs its result, or when both change the
+One issue blocks another when the other needs its result, or when both change the
 same spec rule or the same part of a file, so working them in parallel would conflict. Sharing
 a spec file is not enough. `dotfiles-issue` proposes such links along with a new issue, against
-the open `dotfiles` issues, and creates them in Linear (`blockedBy`, `blocks`) only after the
-user agrees. `dotfiles-worktree` refuses to start an issue while one that blocks it is neither
-Done nor Canceled.
+the open issues, and creates them as GitHub's blocked-by links only after the user agrees.
+`dotfiles-worktree` refuses to start an issue while one that blocks it is open.
 Why: worktree issues run in parallel; two that touch the same rule conflict at the rebase, and
 one that needs another's result starts on the wrong base. DEV-50 had to be marked blocked by
-DEV-49 by hand. Linear's own relation is what people already see, so no second record is kept.
+DEV-49 by hand. GitHub's own link is what people already see, so no second record is kept.
 Rejected: blocking on a shared spec file (most issues share `agents.md` or `repo.md`, which
-would serialize nearly everything); a check in the `worktree` script (it does not talk to
-Linear).
+would serialize nearly everything); a check in the `worktree` script (it reads no issues).
 Costs: the links are only as good as the proposal; issues created before this rule, or edited
 later, may lack them. Direct changes are worked one at a time in `$HOME` and are not refused.
 Affects: AGENT-009, AGENT-012
 
 ## D-045 · 2026-12-12 · Drift reports missing blocking links and offers the link itself
-`dotfiles-drift` reads every open `dotfiles` issue and reports as Missing each pair that should
+`dotfiles-drift` reads every open issue and reports as Missing each pair that should
 block each other by D-044 but has no link either way. For such a row it offers the link, not
-a `DEV` issue, and after the report adds each link the user agrees to with `save_issue`.
+an issue, and after the report adds each link the user agrees to.
 Why: links go missing for issues created before D-044, edited later, or created by hand, and
-`dotfiles-issue` only checks at creation. A link is a setting in Linear, not a dotfiles change:
+`dotfiles-issue` only checks at creation. A link is a setting in GitHub, not a dotfiles change:
 an issue to add it would be one more issue to close for a one-field edit. The criterion stays
 in `dotfiles-issue` step 1.4, so both skills apply the same one.
-Rejected: a `DEV` issue per missing link (overhead with no change to the dotfiles); adding
+Rejected: an issue per missing link (overhead with no change to the dotfiles); adding
 links without asking (the criterion is a judgment, and a wrong link refuses a worktree start).
 Costs: the report reads every open issue's body, one call each; the judgment of which issues
 conflict is the agent's and can miss a pair or propose a wrong one.
@@ -677,7 +677,7 @@ updates happen interactively, not in a headless `+qa`.
 Affects: NVIM-007
 
 ## D-047 · 2026-12-12 · Plugins are updated in a worktree, one issue per update
-Plugin updates run `:packupdate` in `.config/dotfiles/try nvim` in the worktree of a `DEV`
+Plugin updates run `:packupdate` in `.config/dotfiles/try nvim` in the worktree of an
 issue of their own, reviewed in the confirmation buffer and confirmed with `:write`. The commit
 changes the lockfile and only such config under `.config/nvim/` as the new versions require.
 After the merge, the live Neovim takes the new revisions with `:packupdate ++lockfile`: a start
@@ -924,7 +924,7 @@ them instead of installing them as they are, and the README says so and links th
 lists what the install changes on a machine. Its reader is the owner, installing on a new or
 existing machine, so the install command runs as it is (the install script defaults to the
 owner's repository). Everything else about using the dotfiles is in the user manual, which the owner's
-workflow (`DEV-`, Linear, routes, worktrees) stays out of. The maintenance guide holds only the
+workflow (issues, routes, worktrees) stays out of. The maintenance guide holds only the
 steps the owner takes by hand (merging and deploying, worktrees, upgrades, forking); for the
 conditions behind them (commit lines, routes, the Housekeeping issue, how tests are written) it
 links the spec rule, which the agent skills follow. The spec names the documents and their
@@ -1041,7 +1041,7 @@ Why: the log is read to learn why the dotfiles are as they are now. With a new e
 reversal, a reader followed chains of `Supersedes … in part` across entries written a day apart
 and had to work out which half of each still held; git already keeps every earlier wording. A
 tombstone keeps the ID taken, so nobody reuses it, and keeps its help tag and the mentions in
-commits, pull requests and Linear resolving to a line that names where the reason went.
+commits, pull requests and issues resolving to a line that names where the reason went.
 Rejected: deleting superseded entries (a gap reads as a free ID, and old mentions point at
 nothing); keeping them whole with a note (the reader still sorts out what holds); an entry for
 every choice (most rules explain themselves).
@@ -1360,9 +1360,9 @@ A skill's steps name tools as their server names them; Claude Code's tool IDs ap
 `allowed-tools`, which is space-separated as the specification asks, with command prefixes in
 its `Bash(<command>:*)` form, since an entry cannot hold a space.
 Rejected: dropping `allowed-tools` (the field is experimental, but without it Claude Code asks
-before every run of the check and every Linear read).
-Costs: `allowed-tools` keeps Claude Code's IDs for the Linear tools; another agent does not
-pre-approve them, and asks instead.
+before every run of the check and every issue read).
+Costs: `allowed-tools` is written in Claude Code's form; another agent does not pre-approve
+its entries, and asks instead.
 Affects: AGENT-001, AGENT-018
 
 ## D-084 · 2026-12-15 · Config values speak for themselves; no new rules until something breaks
@@ -1388,7 +1388,7 @@ A change reaches `main` one of two ways. Direct, the default: committed to `main
 after `check` exits 0, one change at a time. Pull request: built in a worktree and merged
 through a pull request (D-020), for an issue labeled `ci` and for work the user wants done in
 parallel. What a worktree can't hold is always direct. The route is chosen when the work
-starts and is not a Linear label. Every commit still names an issue (D-018); a small change
+starts and is not a label. Every commit still names an issue (D-018); a small change
 names the Housekeeping issue (D-068).
 Why: the lane labels (`live`, `worktree`), `ci`, `worktree` issues worked live on request and
 housekeeping gave a change four routes with their own rules, and every issue needed a lane

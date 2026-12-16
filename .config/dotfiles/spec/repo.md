@@ -29,7 +29,7 @@ Prefix: `REPO`
   them, and, in a skill's folder, `SKILL.md` and the files of the directories the Agent Skills
   specification defines (`scripts/`, `references/`, `assets/`). (→ D-011, D-062)
 - **REPO-007** Rules live in `~/.config/dotfiles/spec/`, reasons in
-  `~/.config/dotfiles/decisions.md`, open work in Linear (REPO-019), and what people read in
+  `~/.config/dotfiles/decisions.md`, open work in the GitHub repository's issues (REPO-019), and what people read in
   `~/.github/README.md` and the Neovim help `~/.config/dotfiles/doc/` (REPO-036, REPO-038), the
   diagrams as plain text in the help (REPO-015). Each fact has one home. The README and the
   help say in plain words what to do and link a spec rule where its conditions matter; they do
@@ -73,13 +73,13 @@ Prefix: `REPO`
 - **REPO-018** Every block of the allowlist (lines separated by blank lines) starts with a
   comment saying what the block opens or ignores. The allowlist is the one description of what
   is tracked; the README links it and does not list tracked paths. (→ D-016)
-- **REPO-019** Open work (planned changes, untested paths, ideas) lives as issues in the Linear
-  team `DEV`, labeled `dotfiles`, the lowercase Prefix of each spec file it concerns
+- **REPO-019** Open work (planned changes, untested paths, ideas) lives as issues of the
+  dotfiles' GitHub repository, labeled with the lowercase Prefix of each spec file it concerns
   (`mise`, `agent`, ...; the Housekeeping issue has none, REPO-040), plus `ci` when REPO-046
-  says so. No tracked file holds a TODO or open-questions list. The GitHub repository has
-  issues turned off. (→ D-017, D-085)
-- **REPO-020** Every commit message has a line `Closes DEV-N` (the commit finishes issue N of
-  team `DEV`) or `Part of DEV-N` (it advances it). The user MAY commit without one by
+  says so. No tracked file holds a TODO or open-questions list. The repository lets only
+  collaborators create issues. (→ D-017, D-085)
+- **REPO-020** Every commit message has a line `Closes #N` (the commit finishes issue N of the
+  repository) or `Part of #N` (it advances it). The user MAY commit without one by
   setting `DOTFILES_NO_ISSUE=1` for that commit, which skips only the `commit-msg` check;
   Claude Code's settings deny it to agents (AGENT-017). (→ D-017, D-018)
 - **REPO-021** The `commit-msg` hook in `~/.config/dotfiles/hooks/` rejects a message without a
@@ -92,10 +92,10 @@ Prefix: `REPO`
   (REPO-046) or the user asks for it to be worked in parallel. A change to what is only read
   from `$HOME` or has no file to branch is always direct: `.config/dotfiles/hooks/**`,
   `.config/dotfiles/gitignore`, `.config/agents/**`, `.config/claude/**`, `.config/mise/**`,
-  and settings in an external service (Linear, GitHub). (→ D-020, D-085)
+  and settings in an external service (GitHub). (→ D-020, D-085)
 - **REPO-023** `$HOME` has `main` checked out. A change on the pull request route (REPO-022)
-  is built on its issue's own branch, named by Linear's `gitBranchName`, in its own git
-  worktree at `~/wt/dev-N`, which the allowlist ignores. (→ D-020, D-026)
+  is built on its issue's own branch, `issue-N`, in its own git worktree at `~/wt/issue-N`,
+  which the allowlist ignores. (→ D-020, D-026)
 - **REPO-024** A pull request is squash-merged, and GitHub deletes its branch on merge. Its
   title follows the commit format (`<component>: <what> (<RULE-IDs>)`) and its description has
   the REPO-020 line; together they are the commit message on `main`. (→ D-020, D-026)
@@ -110,21 +110,16 @@ Prefix: `REPO`
   plugins and state under `<root>/.local` and `<root>/.cache`. `tmux` and `herdr` run their own
   server named `try-<checkout folder>`. `bash` is a login shell with `HOME=<root>`. Claude Code
   has no `try`: `.config/agents/**` and `.config/claude/**` stay direct (REPO-022). (→ D-024)
-- **REPO-027** Linear's GitHub integration has access to `pauluhlenbruck/dotfiles` only. It
-  links branches (by Linear's branch name), commits (through the repo's push webhook) and pull
-  requests to `DEV` issues, reading REPO-020 lines. Team `DEV`'s pull request and commit
-  automation: PR drafted, and PR or commit open → In Progress; review request or activity →
-  no action; merged → Done. A `Closes DEV-N` commit pushed to `main` sets issue N to Done.
-  (→ D-025)
-- **REPO-028** `.config/dotfiles/worktree start DEV-N <branch> [<title>]` leaves `<branch>`
-  (from `main` if new) checked out at `~/wt/dev-N`, mise ignoring that checkout's
-  `config.toml`, a temp folder `/tmp/wt/dev-N` only the user can open, and Claude Code working
-  on the issue as the herdr agent `dev-N`, with that folder as `TMPDIR`, in a herdr workspace
-  of its own; run again, it starts nothing twice. With `--no-agent` it leaves only the branch,
-  the ignore and the temp folder, and needs no herdr. `worktree finish DEV-N` refuses unless
-  the branch's pull request is merged (`--force` skips that and drops uncommitted changes),
-  then removes all that `start` left, and the branch locally and on `origin`.
-  `worktree submit DEV-N [<title> <body-file>]` pushes the branch of `~/wt/dev-N` and opens or
+- **REPO-028** `.config/dotfiles/worktree start <N> [<title>]`, with the issue's number, leaves
+  the branch `issue-N` (from `main` if new) checked out at `~/wt/issue-N`, mise ignoring that
+  checkout's `config.toml`, a temp folder `/tmp/wt/issue-N` only the user can open, and Claude
+  Code working on the issue as the herdr agent `issue-N`, with that folder as `TMPDIR`, in a
+  herdr workspace of its own; run again, it starts nothing twice. With `--no-agent` it leaves
+  only the branch, the ignore and the temp folder, and needs no herdr. `worktree finish <N>`
+  refuses unless the branch's pull request is merged (`--force` skips that and drops
+  uncommitted changes), then removes all that `start` left, and the branch locally and on
+  `origin`.
+  `worktree submit <N> [<title> <body-file>]` pushes the branch of `~/wt/issue-N` and opens or
   updates its pull request only after rebasing it on `origin/main` and passing that checkout's
   `check`. Usage errors exit 2. (→ D-026, D-065)
 - **REPO-029** Each job of `.github/workflows/ci.yml` (REPO-035) runs the installed
@@ -183,7 +178,7 @@ Prefix: `REPO`
   gives the owner's install command and the list of supported systems. The help has two
   parts, each a set of chapters linked from the table of contents `doc/dotfiles.txt`: the user
   manual, `doc/dot_0N.txt`, how anyone who installed the dotfiles uses, upgrades and adapts
-  them, with no word of the owner's workflow (`DEV-`, Linear, routes, worktrees); and the
+  them, with no word of the owner's workflow (issues, routes, worktrees); and the
   maintenance guide, `doc/dot_1N.txt`, the steps the owner takes by hand, linking the spec rules
   and agent skills that govern them. The README links `doc/dotfiles.txt`, the chapter with the
   tag `dotfiles-installation`, which lists what the install changes on a machine, and the
@@ -211,11 +206,11 @@ Prefix: `REPO`
   general, linking this rule or the README's list where a reader needs it, and names a system
   only for a fact true of that system, such as its package names, a CI image or a version it
   ships. (→ D-065, D-079, D-086)
-- **REPO-040** Team `DEV` has at most one open `dotfiles` issue titled `Housekeeping`,
-  labeled `dotfiles` only. A housekeeping change changes nothing
+- **REPO-040** The repository has at most one open issue titled `Housekeeping`, with no
+  label. A housekeeping change changes nothing
   in `.config/dotfiles/spec/` or `.config/dotfiles/decisions.md`, adds no tracked file, and
   changes neither `.config/dotfiles/install` nor `.github/**`. It belongs to the Housekeeping
-  issue and takes the direct route (REPO-022), with a line `Part of DEV-N` naming that issue
+  issue and takes the direct route (REPO-022), with a line `Part of #N` naming that issue
   and no outcome comment. Only the user closes the Housekeeping issue. (→ D-068)
 - **REPO-041** `.config/dotfiles/upgrade tools` runs only in `$HOME` and stops, changing
   nothing, while a tracked file under `.config/mise/` has uncommitted changes. It runs
@@ -250,7 +245,7 @@ Prefix: `REPO`
   line that starts with `<<<<<<<`, `|||||||` or `>>>>>>>` followed by a space or the line's
   end, or a line that is exactly `=======`. Longer runs of the same character, such as the
   help files' `=` separator lines, are not markers.
-- **REPO-046** A `dotfiles` issue whose change might not work the same on every supported
+- **REPO-046** An issue whose change might not work the same on every supported
   system (REPO-039) has the label `ci`: CI must check it before it reaches `main`, so it takes
   the pull request route (REPO-022). An issue that changes a path REPO-022 keeps direct never
   has it. (→ D-020)

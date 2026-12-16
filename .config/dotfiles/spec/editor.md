@@ -38,7 +38,7 @@ Prefix: `NVIM`
   reads empty until tmux has a new buffer. `vim.g.remote_clipboard_osc52 = false` turns off
   reading and writing tmux's buffer.
 - **NVIM-011** Plugins are updated only by `:packupdate` without `!`, its confirmation buffer
-  reviewed and confirmed with `:write`, in `.config/dotfiles/try nvim` in the worktree of a `DEV`
+  reviewed and confirmed with `:write`, in `.config/dotfiles/try nvim` in the worktree of an
   issue that does nothing else. A commit whose lockfile change touches only `rev` fields changes
   no file outside `.config/nvim/**`. No other start of Neovim changes the lockfile, apart from
   plugin changes (NVIM-001). (→ D-047)

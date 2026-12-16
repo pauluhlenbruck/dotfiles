@@ -5,8 +5,8 @@ Prefix: `AGENT`
 
 - **AGENT-001** Agent instructions are `AGENTS.md` files (agents.md) and skills are in the
   Agent Skills format (agentskills.io), so any agent that supports those standards can use
-  them. A skill's steps name a tool as its server or program names it, such as Linear's
-  `get_issue`, never by one agent's ID for it, such as `mcp__claude_ai_Linear__get_issue`;
+  them. A skill's steps name a tool as its server or program names it, such as an MCP
+  server's `get_issue`, never by one agent's ID for it, such as `mcp__<server>__get_issue`;
   such IDs appear only in `allowed-tools`. Claude Code is the agent the setup is tested with;
   its settings, the links in `~/.config/claude/skills` and the worktree sessions are its own. Portable instructions for every project
   live in `~/.config/agents/AGENTS.md`. `~/.config/claude/CLAUDE.md` only imports it and
@@ -21,9 +21,9 @@ Prefix: `AGENT`
   off, and defines no hooks: hooks exist only per project. (→ D-006, D-003)
 - **AGENT-005** The `dotfiles-drift` skill runs `~/.config/dotfiles/check`, then reports each
   rule as OK, Missing, Violated or Vague with evidence, and lists behavior no rule describes as
-  Uncovered, per Scope. With a Linear connection it also reports the `dotfiles` issues that
-  break the rules for issues. It reports and never edits: for every row that is not OK it
-  offers a `DEV` issue through the `dotfiles-issue` skill, or a blocking link between two
+  Uncovered, per Scope. It also reports the issues that break the rules for issues. It
+  reports and never edits: for every row that is not OK it offers an issue through the
+  `dotfiles-issue` skill, or a blocking link between two
   issues, and files each only after the user agrees. (→ D-012, D-020, D-023, D-045, D-065, D-071)
 - **AGENT-006** Skills live in `~/.config/agents/skills/<name>/`. For each one,
   `~/.config/claude/skills/<name>` is a tracked relative symlink to
@@ -31,40 +31,38 @@ Prefix: `AGENT`
   `../../.config/agents/skills/<name>`, the user-level folder that the Agent Skills
   integration guide names for every agent. (→ D-010)
 - **AGENT-007** The `dotfiles-change` skill holds the steps for changing the dotfiles: the
-  Linear issue first, then the spec, `~/.config/dotfiles/check`, the slow checks that apply
+  issue first, then the spec, `~/.config/dotfiles/check`, the slow checks that apply
   (mise lock, dev-templates, nvim health), staging by explicit path, a commit message naming
   the rule IDs, and last the outcome comment (AGENT-011), with a shorter path for a
   housekeeping change (REPO-040). `~/.config/AGENTS.md` keeps the rules and points to the skill
   for the steps without repeating them. (→ D-013, D-023, D-068)
-- **AGENT-008** Before editing a tracked dotfile, an agent names the `DEV` issue the work
-  belongs to: an open `dotfiles` issue that covers it, or a new one it proposed and the user
-  agreed to. Without a Linear connection it stops and asks. (→ D-018) It then reads the issue
-  (`get_issue` with relations, and its comments): body, Agent notes and relations. Before
-  editing it asks the user every open question in it and waits for the answers, and it does
-  not start while an issue that blocks it is neither Done nor Canceled, naming that issue.
-  (→ D-044)
-- **AGENT-009** The `dotfiles-issue` skill holds the steps for finding or proposing the `DEV`
+- **AGENT-008** Before editing a tracked dotfile, an agent names the issue (REPO-019) the work
+  belongs to: an open issue that covers it, or a new one it proposed and the user agreed to.
+  When it cannot read the repository's issues it stops and asks. (→ D-018) It then reads the
+  issue: body, Agent notes, comments and the issues that block it. Before editing it asks the
+  user every open question in it and waits for the answers, and it does not start while an
+  issue that blocks it is open, naming that issue. (→ D-044)
+- **AGENT-009** The `dotfiles-issue` skill holds the steps for finding or proposing the
   issue for a dotfiles change or for open work found along the way: the search for an open
   issue that covers it (the Housekeeping issue for a housekeeping change, REPO-040), the
   labels (REPO-019, REPO-046), the blocking links and the body. It creates an issue and its
-  links only after the user agrees; without a Linear connection it stops and asks.
-  (→ D-019, D-044, D-085)
-- **AGENT-010** An agent never sets a `dotfiles` issue to Done or Canceled. An issue becomes
-  Done only through its closing commit or merged pull request (`Closes DEV-N`, REPO-020,
-  REPO-024, REPO-027), or by the user. An agent MAY set an issue to In Progress when it starts
-  editing, and to In Review when it opens the issue's pull request. (→ D-023)
-- **AGENT-011** When an agent finishes the work on a `dotfiles` issue, it writes one top-level
+  links only after the user agrees; when it cannot read the repository's issues it stops and
+  asks. (→ D-019, D-044, D-085)
+- **AGENT-010** An agent never closes or reopens an issue. An issue is closed only by GitHub,
+  when its closing commit or merged pull request reaches `main` (`Closes #N`, REPO-020,
+  REPO-024), or by the user, who closes one that is dropped as not planned. (→ D-023)
+- **AGENT-011** When an agent finishes the work on an issue, it writes one top-level
   comment on the issue whose first line is `## Outcome`, naming the commit or pull request, or
   saying `No commit` and why. It is written after the closing commit (work committed in
-  `$HOME`) or when the pull request is opened (work done in a worktree). Every Done `dotfiles`
-  issue has one, except the Housekeeping issue (REPO-040), which has none. (→ D-023, D-068)
+  `$HOME`) or when the pull request is opened (work done in a worktree). Every issue closed as
+  completed has one, except the Housekeeping issue (REPO-040), which has none. (→ D-023, D-068)
 - **AGENT-012** The `dotfiles-worktree` skill starts and finishes the worktree of an issue on
-  the pull request route (REPO-022): it reads the issue's `gitBranchName` and title from
-  Linear; it refuses, saying why, for the Housekeeping issue (REPO-040), and while an issue
-  that blocks it is neither Done nor Canceled, naming that issue; it runs
-  `~/.config/dotfiles/worktree start` with them, and after the issue's pull request merges,
-  `worktree finish`. It never answers a dialog in the started session for the user.
-  `~/.config/AGENTS.md` points to it. Without a Linear connection it stops and asks.
+  the pull request route (REPO-022): it reads the issue's title and the issues that block it;
+  it refuses, saying why, for the Housekeeping issue (REPO-040), and while an issue that
+  blocks it is open, naming that issue; it runs `~/.config/dotfiles/worktree start` with the
+  issue's number and title, and after the issue's pull request merges, `worktree finish`. It
+  never answers a dialog in the started session for the user. `~/.config/AGENTS.md` points to
+  it. When it cannot read the repository's issues it stops and asks.
   (→ D-026, D-044, D-085)
 - **AGENT-013** In an issue's worktree, an agent uses that checkout's own `git`, not
   the `dotfiles` function, stages by explicit path and commits only on the issue's branch. The
@@ -86,8 +84,8 @@ Prefix: `AGENT`
 - **AGENT-017** `~/.config/claude/settings.json` denies (`permissions.deny`) the Bash commands
   that break an agent prohibition: any with ` --no-verify` (it skips the hooks of REPO-021,
   REPO-037 and REPO-047), `add -A`, `add --all`, `add .`, `commit -a` and `commit --all`
-  (`~/.config/AGENTS.md`); any that names `DOTFILES_NO_ISSUE` (REPO-020); and
-  `gh pr merge` (AGENT-013). The prohibitions stay in the instructions. (→ D-082)
+  (`~/.config/AGENTS.md`); any that names `DOTFILES_NO_ISSUE` (REPO-020);
+  `gh pr merge` (AGENT-013); and `gh issue close` (AGENT-010). The prohibitions stay in the instructions. (→ D-082)
 - **AGENT-018** Each skill's `SKILL.md` starts with YAML front matter that a strict YAML
   parser reads, holding a `name` equal to the skill's folder name, of 1 to 64 characters from
   `a-z`, `0-9` and single hyphens, with no hyphen at either end, and a `description` of 1 to

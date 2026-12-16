@@ -30,7 +30,7 @@ Direct: in `$HOME`, with nothing else uncommitted: >sh
 Name each path (|dotfiles-day-to-day|). The message is
 `<component>: <what changed> (<RULE-IDs>)`, then a blank line and
 `Part of DEV-N` or `Closes DEV-N` (|REPO-020|). A `Closes` commit pushed to
-`main` sets the issue to Done (|REPO-027|).
+`main` sets the issue to Done (|AGENT-010|).
 
 Pull request: in the issue's own worktree, with Linear's branch name: >sh
     ~/.config/dotfiles/worktree start --no-agent DEV-N <branch>
