@@ -45,29 +45,20 @@ Prefix: `AGENT`
   not start while an issue that blocks it is neither Done nor Canceled, naming that issue.
   (→ D-044)
 - **AGENT-009** The `dotfiles-issue` skill holds the steps for finding or proposing the `DEV`
-  issue for a dotfiles change or for open work found along the way: it looks for an open
-  `dotfiles` issue that covers it, and for a housekeeping change (REPO-040) names the open
-  Housekeeping issue or proposes it when none is open; it labels a new one `dotfiles` plus the lowercase Prefix of
-  each spec file it concerns and reports such a label missing in `DEV` as drift; it proposes
-  `ci` with its reason when REPO-046 calls for it; it writes a
-  short body for people with agent detail in a collapsible "Agent notes" section; it proposes
-  a blocking link, in the right direction, with each open `dotfiles` issue when one of the two
-  needs the other's result or both change the same spec rule or part of a file (a shared spec
-  file alone is no reason); it creates the issue and its links only after the user agrees;
-  without a Linear connection it stops and asks. `~/.config/AGENTS.md`, `dotfiles-change` and
-  `dotfiles-drift` point to it for these steps. (→ D-019, D-044, D-085)
+  issue for a dotfiles change or for open work found along the way: the search for an open
+  issue that covers it (the Housekeeping issue for a housekeeping change, REPO-040), the
+  labels (REPO-019, REPO-046), the blocking links and the body. It creates an issue and its
+  links only after the user agrees; without a Linear connection it stops and asks.
+  (→ D-019, D-044, D-085)
 - **AGENT-010** An agent never sets a `dotfiles` issue to Done or Canceled. An issue becomes
   Done only through its closing commit or merged pull request (`Closes DEV-N`, REPO-020,
   REPO-024, REPO-027), or by the user. An agent MAY set an issue to In Progress when it starts
   editing, and to In Review when it opens the issue's pull request. (→ D-023)
 - **AGENT-011** When an agent finishes the work on a `dotfiles` issue, it writes one top-level
-  comment on the issue whose first line is `## Outcome`. The comment names the commit or pull
-  request (or says `No commit` and why), the decision and the rules added or changed (marking
-  those the user approved), differences from the issue's description, how the work was
-  tested, and what later issues need to know; for a small issue three lines are enough. It is
-  written after the closing commit (work committed in `$HOME`) or when the pull request is
-  opened (work done in a worktree). Every Done `dotfiles` issue has one, except the Housekeeping issue
-  (REPO-040), which has none. (→ D-023, D-068)
+  comment on the issue whose first line is `## Outcome`, naming the commit or pull request, or
+  saying `No commit` and why. It is written after the closing commit (work committed in
+  `$HOME`) or when the pull request is opened (work done in a worktree). Every Done `dotfiles`
+  issue has one, except the Housekeeping issue (REPO-040), which has none. (→ D-023, D-068)
 - **AGENT-012** The `dotfiles-worktree` skill starts and finishes the worktree of an issue on
   the pull request route (REPO-022): it reads the issue's `gitBranchName` and title from
   Linear; it refuses, saying why, for the Housekeeping issue (REPO-040), and while an issue

@@ -40,11 +40,8 @@ Every tracked file falls in exactly one Scope.
 - No rationale, alternatives, history, open questions or TODOs. A reason worth keeping goes to
   `decisions.md`; the rule ends with `(→ D-NNN)`.
 - A rule may describe something not built yet; the drift check reports it as Missing.
-- A rule's checks are bats tests in `../tests/<spec>.bats`, linked to it by a
-  `# bats test_tags=<RULE-ID>` line and named `<RULE-ID>: <what it shows>` (REPO-042). The rule
-  carries no marker. A test runs from the checkout's root (`$HOME`, or a worktree or clone of
-  the repo) and passes when the rule holds; paths are relative to the root, and
-  `$DOTFILES_GIT` is the root's git command (REPO-043).
+- A rule's checks are bats tests in `../tests/<spec>.bats`; REPO-042 and REPO-043 say how they
+  are tagged, named and run. The rule carries no marker.
 - A test runs the thing the rule is about (a script, a hook, a program that loads the config),
   reads a value from a config file, or tests that a path, link or reference resolves. It never
   searches prose or script source for wording. A rule that only the `dotfiles-drift` review
@@ -52,6 +49,3 @@ Every tracked file falls in exactly one Scope.
 - Every test can run in CI (REPO-029). A rule about something CI cannot reach, such as a
   setting on GitHub that only an admin's login can read, has no test; the `dotfiles-drift`
   review judges it. (→ D-071)
-- A test that can only look at the live system (`$HOME`, global configs, the bare repo's
-  config) calls `require_live`, which skips it unless the root is `$HOME` (REPO-043).
-  (→ D-071, D-072)
