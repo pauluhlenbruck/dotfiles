@@ -46,5 +46,6 @@ identity, start a new shell and check the setup.
 - [`.config/dotfiles/decisions.md`](../.config/dotfiles/decisions.md): why, for choices that
   are not obvious.
 - [`.config/agents/AGENTS.md`](../.config/agents/AGENTS.md): global rules for coding agents.
-- [`.config/dev-templates/AGENTS.md`](../.config/dev-templates/AGENTS.md): Python, Rust and
-  TypeScript tooling, templates and hooks.
+- [`.config/dev-templates/AGENTS.md`](../.config/dev-templates/AGENTS.md): the Python, Rust
+  and TypeScript templates and hooks, for changing them. Setting up a new project is the
+  [`dotfiles-new-project`](../.config/agents/skills/dotfiles-new-project/SKILL.md) skill.

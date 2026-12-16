@@ -67,8 +67,10 @@ Prefix: `TMPL`
 - **TMPL-020** `scripts/check` lints the repository's workflows offline with
   `jactionlint --no-online --profile pedantic --strict-exit`, after the shell gates. A missing
   jactionlint, or a repository without workflows, fails the check. (→ D-042)
-- **TMPL-021** `dev-templates/AGENTS.md` is the agents' guide to the templates (usage, layout,
-  hooks, how to test a change); `~/.config/agents/AGENTS.md` points to it.
+- **TMPL-021** `dev-templates/AGENTS.md` is the agents' guide to changing the templates
+  (principles, layout, hooks, how to test a change). The `dotfiles-new-project` skill holds the
+  steps for setting up a new project from them and the gotchas such a project meets;
+  `~/.config/agents/AGENTS.md` points to the skill.
 - **TMPL-022** `common/jactionlint.yaml` sets `rules.action-release-cooldown.days` and
   `update.cooldown-days` to 7 and `update.freeze` to true; `setup-project.sh` copies it to the
   project's `.github/jactionlint.yaml`. The `jdx/jactionlint` step of each workflow template

@@ -72,6 +72,7 @@ script is `~/.config/dev-templates/<language>/setup-project.sh`. A project
 created by hand, an existing one, or one you only contribute to works the
 same without it. The script starts a new project; it does not update one.
 Later template changes reach a project only when you port them by hand.
+An agent asked for a new project follows the `dotfiles-new-project` skill.
 
 ------------------------------------------------------------------------------
 Known limitations                                  *dotfiles-limitations*

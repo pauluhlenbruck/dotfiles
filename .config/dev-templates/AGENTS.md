@@ -18,15 +18,8 @@ There is no global Rust toolchain: `cargo` exists only inside a project whose
 `rust-toolchain.toml` mise has installed (through rustup, which reads the file with or without
 mise).
 
-## Usage
-- New project: create it (`uv init`, `mise exec rust@stable -- cargo new <name>`, `pnpm init`),
-  then run
-  `~/.config/dev-templates/<language>/setup-project.sh` in its root. That is the whole setup:
-  dev dependencies, configs, `scripts/`, Claude Code hooks and settings, the CI
-  workflow. Nothing is copied, uncommented or deleted by hand.
-- Mixed repo (e.g. Rust + TypeScript): run each language's `setup-project.sh`. Each adds its
-  `scripts/<language>/` and its hooks next to the others.
-- Then `scripts/check` is the one gate for people, agents and CI.
+This file is for changing the templates. Setting up a new project from them, and what such a
+project meets, is the `dotfiles-new-project` skill (TMPL-021).
 
 ## Principles
 - Rules as lint errors: a linter enforces what an instruction file only suggests.
@@ -109,7 +102,7 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
 - `scripts/rust/fmt`: `cargo fmt --all`. `scripts/rust/lint`: clippy (as the Stop hook, plus `--locked`), `cargo doc` with warnings denied (broken doc links), `cargo deny check` (a missing `deny.toml` fails). `scripts/rust/test`: `cargo nextest run` (no tests = failure, exit 4), then `cargo test --doc` when a library target exists (nextest can't run doctests).
 - Tools: cargo-nextest and cargo-deny, installed globally by mise (`latest`) as prebuilt binaries. The scripts check presence, not version; CI is the gate.
 - Offline: `CARGO_NET_OFFLINE=true scripts/check` (cargo's own switch) also runs cargo-deny `--offline` against its cached advisory database; with no cache it fails loudly.
-- CI (`rust/github/workflows/rust.yml`): toolchain from `rust-toolchain.toml` (`rustup toolchain install`); tools via `taiki-e/install-action` at the versions `mise.lock` records; `Swatinem/rust-cache`; a weekly `cargo deny check advisories` (new advisories land without code changes); libraries keep the MSRV job, applications delete it. Optional: cargo-llvm-cov for coverage.
+- CI (`rust/github/workflows/rust.yml`): toolchain from `rust-toolchain.toml` (`rustup toolchain install`); tools via `taiki-e/install-action` at the versions `mise.lock` records; `Swatinem/rust-cache`; a weekly `cargo deny check advisories` (new advisories land without code changes). Optional: cargo-llvm-cov for coverage.
 - Not in the stack: cargo-audit (cargo-deny covers advisories), cargo-udeps (nightly), cargo-machete and cargo-shear (cargo's built-in `unused_dependencies` caught more in tests), bacon (no prebuilt binaries; hooks cover the loop), miri (nightly; `unsafe_code` is forbidden by default).
 
 ## Testing changes here
@@ -123,12 +116,7 @@ the repo's `scripts/<language>/`), `claude/settings.json` (valid JSON, merged in
   extend them when a change adds behavior they do not cover (D-074).
 
 ## Gotchas
-- TypeScript 7 loads no `@types/*` by default: list them in `compilerOptions.types`, e.g. `["node"]`.
 - oxlint lints `node_modules` when there is no `.gitignore`; the template's `ignorePatterns` prevents that.
 - oxfmt exits 2 for an explicit path its `ignorePatterns` exclude; the edit hook passes `--no-error-on-unmatched-pattern`.
 - `clippy::string_to_string` was removed upstream, `module_name_repetitions` moved to `restriction`. Verify lint names and groups against the installed clippy: `clippy-driver rustc -W help` lists every group's members; an unknown name in `[lints]` only warns (caught by deny-warnings runs).
 - Deny warnings with `CARGO_BUILD_WARNINGS=deny` + `--keep-going`, not `-- -D warnings`: the latter stops at the first failing crate of a workspace and hides the rest.
-- CLIs: `print_stdout`/`print_stderr` stay on. Write with `writeln!(io::stdout().lock(), ...)?` and return `io::Result`: not linted, and a closed pipe is an error instead of a `println!` panic.
-- cargo's `unused_dependencies` misses a test-only crate under `[dependencies]` when `--all-targets` builds the tests, and optional dependencies unless their feature is on.
-- Editor: how nvim formats and lints project files, and why it refuses without the project's
-  configs, is NVIM-003, NVIM-004 and NVIM-008 in `~/.config/dotfiles/spec/editor.md`.

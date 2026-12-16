@@ -24,4 +24,4 @@
   before changing anything there.
 
 ## See also
-- `~/.config/dev-templates/AGENTS.md`: tooling conventions for Python, Rust and TypeScript.
+- The `dotfiles-new-project` skill: setting up a new Python, Rust or TypeScript project.

@@ -241,11 +241,12 @@ jsonc_is() {
 }
 
 # bats test_tags=TMPL-021
-@test "TMPL-021: dev-templates/AGENTS.md exists and the global agent instructions point to it" {
-  # shellcheck disable=SC2088 # the path as the instructions write it, not expanded
-  local ref='~/.config/dev-templates/AGENTS.md'
+@test "TMPL-021: the templates guide and the new-project skill exist, the global instructions name the skill" {
+  local skill=dotfiles-new-project
   [[ -f "${TEMPLATES}/AGENTS.md" ]] || fail "no ${TEMPLATES}/AGENTS.md"
-  grep -qF "${ref}" .config/agents/AGENTS.md || fail ".config/agents/AGENTS.md lacks ${ref}"
+  [[ -f ".config/agents/skills/${skill}/SKILL.md" ]] || fail "no skill ${skill}"
+  grep -qF "\`${skill}\` skill" .config/agents/AGENTS.md \
+    || fail ".config/agents/AGENTS.md does not point to the ${skill} skill"
 }
 
 # bats test_tags=TMPL-022
@@ -355,8 +356,8 @@ code_file() {
   esac
 }
 
-# new_project <language> <dir>: creates <dir> as a new project the way dev-templates/AGENTS.md
-# says (uv init, cargo init, pnpm init), in a git repository (jactionlint needs one) with a
+# new_project <language> <dir>: creates <dir> as a new project the way the dotfiles-new-project
+# skill says (uv init, cargo init, pnpm init), in a git repository (jactionlint needs one) with a
 # .gitignore, as a real project has.
 new_project() {
   mkdir -p "$2" || return 1
