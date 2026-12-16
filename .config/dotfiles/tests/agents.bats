@@ -290,39 +290,63 @@ check_ran() {
   fi
 }
 
+# hook <worktree> <json> [start]: runs the worktree's check-on-stop with <json> as its input.
+hook() {
+  "$1/.config/dotfiles/check-on-stop" "${@:3}" <<<"$2"
+}
+
 # bats test_tags=AGENT-022
-@test "AGENT-022: the project settings define one hook, a Stop hook that runs check-on-stop" {
+@test "AGENT-022: the project settings define two hooks that run check-on-stop" {
   local -r settings=.config/.claude/settings.json
-  run -0 jq -c '[.hooks | keys, (.Stop | length), (.Stop[0].hooks | length)]' "${settings}"
-  [[ "${output}" == '[["Stop"],1,1]' ]]
+  run -0 jq -c '.hooks | [keys, (.[] | length, (.[0].hooks | length))]' "${settings}"
+  [[ "${output}" == '[["SessionStart","Stop"],1,1,1,1]' ]]
   run -0 jq -r '.hooks.Stop[0].hooks[0] | .type, .timeout, .command' "${settings}"
   [[ "${lines[0]}" == command && "${lines[1]}" == 600 ]]
   # Claude Code sets CLAUDE_PROJECT_DIR to the folder the session started in: .config.
   # shellcheck disable=SC2016 # Claude Code expands the variable
   [[ "${lines[2]}" == '"$CLAUDE_PROJECT_DIR"/dotfiles/check-on-stop' ]]
+  run -0 jq -r '.hooks.SessionStart[0].hooks[0] | .type, .command' "${settings}"
+  # shellcheck disable=SC2016 # Claude Code expands the variable
+  [[ "${lines[0]}" == command
+    && "${lines[1]}" == '"$CLAUDE_PROJECT_DIR"/dotfiles/check-on-stop start' ]]
   [[ -x .config/dotfiles/check-on-stop ]]
 }
 
 # bats test_tags=AGENT-022
-@test "AGENT-022: the hook runs check once for each state of the checkout's files" {
+@test "AGENT-022: a session that changes no file never runs check" {
+  local w
+  w="$(hook_worktree)"
+  echo 1 >"${w}/../rc"
+  # Files that check never ran on, changed before the session starts.
+  echo '# changed' >>"${w}/.config/bash/aliases.bash"
+  run -0 hook "${w}" '{"session_id":"a","source":"startup"}' start
+  run -0 hook "${w}" '{"session_id":"a","stop_hook_active":false}'
+  run -0 hook "${w}" '{"session_id":"a","stop_hook_active":false}'
+  [[ -z "${output}" ]]
+  check_ran "${w}" 0
+}
+
+# bats test_tags=AGENT-022
+@test "AGENT-022: the hook runs check once for each state the session leaves the files in" {
   local w
   w="$(hook_worktree)"
   echo 0 >"${w}/../rc"
-  run -0 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":false}'
-  check_ran "${w}" 1
-  run -0 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":false}'
-  check_ran "${w}" 1
+  run -0 hook "${w}" '{"session_id":"a","source":"startup"}' start
   echo '# changed' >>"${w}/.config/bash/aliases.bash"
-  run -0 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":false}'
-  check_ran "${w}" 2
+  run -0 hook "${w}" '{"session_id":"a","stop_hook_active":false}'
+  check_ran "${w}" 1
+  run -0 hook "${w}" '{"session_id":"a","stop_hook_active":false}'
+  check_ran "${w}" 1
   echo new >"${w}/.config/bash/untracked"
-  run -0 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":false}'
-  check_ran "${w}" 3
+  run -0 hook "${w}" '{"session_id":"a","stop_hook_active":false}'
+  check_ran "${w}" 2
   rm "${w}/.config/bash/untracked"
-  run -0 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":false}'
-  check_ran "${w}" 4
-  run -0 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":false}'
-  check_ran "${w}" 4
+  run -0 hook "${w}" '{"session_id":"a","stop_hook_active":false}'
+  check_ran "${w}" 3
+  # The state check last ran on: no new run, also for a session without a record.
+  run -0 hook "${w}" '{"session_id":"a","stop_hook_active":false}'
+  run -0 hook "${w}" '{"session_id":"b","stop_hook_active":false}'
+  check_ran "${w}" 3
 }
 
 # bats test_tags=AGENT-022
@@ -330,14 +354,79 @@ check_ran() {
   local w
   w="$(hook_worktree)"
   echo 1 >"${w}/../rc"
-  run --separate-stderr -2 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":false}'
+  run -0 hook "${w}" '{"session_id":"a","source":"startup"}' start
+  echo '# changed' >>"${w}/.config/bash/aliases.bash"
+  run --separate-stderr -2 hook "${w}" '{"session_id":"a","stop_hook_active":false}'
   [[ -z "${output}" ]]
   [[ "${stderr:?}" == *'not ok 2 planted failure'* && "${stderr}" != *'planted pass'* ]]
-  # A failed run records no pass: check runs again, and its failure no longer blocks.
-  run --separate-stderr -0 "${w}/.config/dotfiles/check-on-stop" <<<'{"stop_hook_active":true}'
-  check_ran "${w}" 2
+  # The retry on unchanged files: no second run, and the failure no longer blocks.
+  run --separate-stderr -0 hook "${w}" '{"session_id":"a","stop_hook_active":true}'
+  check_ran "${w}" 1
   run -0 jq -r '.systemMessage' <<<"${output}"
   [[ "${output}" == *'not ok 2 planted failure'* && "${output}" != *'planted pass'* ]]
+  # A later stop on the same files says nothing and runs nothing.
+  run --separate-stderr -0 hook "${w}" '{"session_id":"a","stop_hook_active":false}'
+  [[ -z "${output}" && -z "${stderr}" ]]
+  check_ran "${w}" 1
+  # A retry after another change runs check again and still does not block.
+  echo '# again' >>"${w}/.config/bash/aliases.bash"
+  run --separate-stderr -0 hook "${w}" '{"session_id":"a","stop_hook_active":true}'
+  check_ran "${w}" 2
+  run -0 jq -r '.systemMessage' <<<"${output}"
+  [[ "${output}" == *'not ok 2 planted failure'* ]]
+}
+
+# bats test_tags=AGENT-023
+@test "AGENT-023: a start records the files once per session, but not after a compaction" {
+  local w sessions first
+  w="$(hook_worktree)"
+  echo 0 >"${w}/../rc"
+  sessions="$(git -C "${w}" rev-parse --absolute-git-dir)/check-on-stop/sessions"
+  run --separate-stderr -0 hook "${w}" '{"session_id":"a","source":"startup"}' start
+  [[ -z "${output}" ]]
+  first="$(<"${sessions}/a")"
+  echo '# changed' >>"${w}/.config/bash/aliases.bash"
+  # A resumed session keeps its record, so its change still counts.
+  run -0 hook "${w}" '{"session_id":"a","source":"resume"}' start
+  [[ "$(<"${sessions}/a")" == "${first}" ]]
+  run -0 hook "${w}" '{"session_id":"c","source":"compact"}' start
+  [[ ! -e "${sessions}/c" ]]
+  run -0 hook "${w}" '{"session_id":"a","stop_hook_active":false}'
+  check_ran "${w}" 1
+  # The stop renewed the record.
+  [[ "$(<"${sessions}/a")" != "${first}" ]]
+}
+
+# bats test_tags=AGENT-023
+@test "AGENT-023: a session without a record counts as having changed the files" {
+  local w
+  w="$(hook_worktree)"
+  echo 0 >"${w}/../rc"
+  run -0 hook "${w}" '{"session_id":"a","stop_hook_active":false}'
+  check_ran "${w}" 1
+  echo '# changed' >>"${w}/.config/bash/aliases.bash"
+  run -0 hook "${w}" '{"stop_hook_active":false}'
+  check_ran "${w}" 2
+}
+
+# bats test_tags=AGENT-023
+@test "AGENT-023: a start deletes the records no session renewed for more than 30 days" {
+  local w sessions
+  w="$(hook_worktree)"
+  sessions="$(git -C "${w}" rev-parse --absolute-git-dir)/check-on-stop/sessions"
+  run -0 hook "${w}" '{"session_id":"old","source":"startup"}' start
+  run -0 hook "${w}" '{"session_id":"kept","source":"startup"}' start
+  touch -t 200001010000 "${sessions}/old"
+  run -0 hook "${w}" '{"session_id":"a","source":"startup"}' start
+  [[ ! -e "${sessions}/old" && -f "${sessions}/kept" && -f "${sessions}/a" ]]
+}
+
+# bats test_tags=AGENT-023
+@test "AGENT-023: a session id that is no file name is refused" {
+  local w
+  w="$(hook_worktree)"
+  run --separate-stderr -1 hook "${w}" '{"session_id":"../x","source":"startup"}' start
+  [[ "${stderr:?}" == *'is no file name'* ]]
 }
 
 # bats test_tags=AGENT-022

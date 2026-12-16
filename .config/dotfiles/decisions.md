@@ -1497,21 +1497,31 @@ unknown field is valid, so another agent may ignore it and offer the skill to it
 Affects: AGENT-019, AGENT-020
 
 ## D-090 · 2026-12-16 · A Stop hook runs check after an agent's dotfiles edits
-Sessions started in a checkout's `.config` get a Claude Code Stop hook from the project settings
-`.config/.claude/settings.json`. It runs `check` at the end of a turn, but only when the
-checkout's files differ from the last state `check` passed for it.
+Sessions started in a checkout's `.config` get two Claude Code hooks from the project settings
+`.config/.claude/settings.json`. The SessionStart hook records the state of the checkout's
+files for the session; the Stop hook runs `check` at the end of a turn, but only when the files
+differ from that record, which each stop renews, and from the last state `check` ran on,
+whether it passed or failed.
 Why: "run `check` after every change" is an instruction an agent can forget; a hook cannot. The
 file is project settings, read only by sessions started in that folder, so the user settings
 still define no hooks (AGENT-004, D-003), and a worktree session runs its own branch's hook and
 `check`. Comparing file contents, not commits, means a commit of checked files starts no second
-run.
+run. The record per session keeps a session that only reads and talks from running `check`,
+whatever state it found the checkout in; remembering a failed state too reports a failure once,
+not at every stop while `check` fails. A start after a compaction records nothing, since it can
+come in the middle of a turn that already changed files.
 Rejected: a hook in the user settings (it would run in every project); `check` at every stop
-(it takes about 100 seconds, also after a turn that changed nothing); a PostToolUse hook (one
-run per edit); the pre-commit hook (it would also hold up the user's own commits, and says
-nothing until the commit); leaving it an instruction.
-Costs: the first stop after an edit, a pull or a new worktree waits for a whole `check`. A
-session started in a subfolder, or outside the checkout, gets no hook.
-Affects: AGENT-022
+(it takes about 100 seconds, also after a turn that changed nothing); comparing only with the
+last state `check` passed on (while `check` failed, or after Claude Code rewrote its own
+settings, every stop of a read-only session ran it); a PostToolUse hook, to run `check` per
+edit or to mark the session as changed (one run per edit, and it misses edits made through
+Bash); the pre-commit hook (it would also hold up the user's own commits, and says nothing
+until the commit); leaving it an instruction.
+Costs: the first stop after an edit waits for a whole `check`. A change from outside the
+session while it is open (the user, another session, a pull) starts one run at its next stop. A
+failing state is reported once; later stops on the same files are silent. A session started in
+a subfolder, or outside the checkout, gets no hook.
+Affects: AGENT-022, AGENT-023
 
 ## D-091 · 2026-12-16 · Every install run brings the machine to the remote's commit
 `.config/dotfiles/install` treats a `~/.dotfiles` that is already checked out like a new

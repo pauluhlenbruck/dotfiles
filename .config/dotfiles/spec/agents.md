@@ -107,10 +107,18 @@ Prefix: `AGENT`
 - **AGENT-021** `~/.config/agents/AGENTS.md` is at most 2000 bytes, each skill's `description`
   at most 450 bytes and each `SKILL.md` at most 7000 bytes.
 - **AGENT-022** `.config/.claude/settings.json` holds the Claude Code project settings of a
-  session started in a checkout's `.config`, `$HOME`'s or a worktree's. It defines one hook: a
-  Stop hook that runs the checkout's `.config/dotfiles/check-on-stop`, with a timeout of 600
-  seconds. The hook runs the checkout's `check` (REPO-010), unless the checkout's tracked and
-  untracked files are as they were when `check` last passed for the hook, which it records in
-  the checkout's git dir. When `check` fails, it blocks the stop once: it exits 2 with the
-  failed tests on stderr. On the retry it reports what remains as a `systemMessage` and exits
-  0. Without jq it exits 1 with the problem on stderr. (→ D-090)
+  session started in a checkout's `.config`, `$HOME`'s or a worktree's. It defines two hooks,
+  each running the checkout's `.config/dotfiles/check-on-stop`: a SessionStart hook, with the
+  argument `start` (AGENT-023), and a Stop hook, with a timeout of 600 seconds. The Stop hook
+  runs the checkout's `check` (REPO-010) only when the checkout's tracked and untracked files
+  differ both from the state recorded for the session (AGENT-023) and from the state `check`
+  last ran on for the hook, passing or failing. When `check` fails, it blocks the stop once:
+  it exits 2 with the failed tests on stderr. On the retry it reports what remains as a
+  `systemMessage` and exits 0, without running `check` again on unchanged files. Without jq
+  it exits 1 with the problem on stderr. (→ D-090)
+- **AGENT-023** `check-on-stop` keeps its state in the folder `check-on-stop` of the
+  checkout's git dir. `check-on-stop start` records the state of the checkout's files for the
+  session whose `session_id` its input names, unless that session has a record or the input's
+  `source` is `compact`; it prints nothing on stdout and deletes the records no session
+  renewed for more than 30 days. Every stop renews its session's record. At a stop, a session
+  without a record counts as having changed the files. (→ D-090)

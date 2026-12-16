@@ -1,18 +1,25 @@
 #!/usr/bin/env bash
-# Claude Code Stop hook of the dotfiles (AGENT-022, D-090): runs `check` when a turn ends,
-# unless the checkout's files are as they were when `check` last passed for this hook.
-# .config/.claude/settings.json starts it in sessions whose folder is a checkout's .config.
+# Claude Code hook of the dotfiles (AGENT-022, AGENT-023, D-090): runs `check` when a turn
+# ends, but only after the session changed the checkout's files.
+# .config/.claude/settings.json starts it in sessions whose folder is a checkout's .config:
+#   check-on-stop start   SessionStart hook: records the state of the files for the session.
+#   check-on-stop         Stop hook: runs `check` when the files differ both from the
+#                         session's record and from the state `check` last ran on.
 # The checkout is the one this script lies in, two folders above it, as for `check` (D-021):
 # $HOME with the bare repo ~/.dotfiles, or a worktree or clone with its own git dir.
 # The state of the files is one hash over every tracked and every untracked, not ignored path:
-# its name, its kind and its content. It is taken before `check` runs and, after a pass, kept
-# in <git dir>/check-on-stop.passed, so each checkout has its own and none is tracked.
-# Stdin: the hook's JSON; `stop_hook_active` is true when Claude Code already goes on because
+# its name, its kind and its content. The hook keeps it in <git dir>/check-on-stop/, so each
+# checkout has its own and none is tracked:
+#   sessions/<session id>   the files at the session's start or its last stop
+#   checked                 the files `check` last ran on, taken before the run
+#   failure                 what failed in that run; missing when it passed
+# Stdin: the hook's JSON. `session_id` names the session; `source` is `compact` when a start
+# follows a compaction; `stop_hook_active` is true when Claude Code already goes on because
 # this hook blocked.
-# Exits 0 when nothing changed, when `check` passes, and on the retry, where what still fails
+# Exits 0 when `check` need not run, when it passes, and on the retry, where what still fails
 # goes to the user as a `systemMessage` on stdout; 2, with the failed tests on stderr for
 # Claude, when `check` fails the first time; 1, with the problem on stderr, when the hook
-# itself cannot run (no jq, no git dir, no `check`).
+# itself cannot run (no jq, no git dir, no `check`, a bad argument or session id).
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -24,9 +31,21 @@ die() {
 # Without jq the loop guard `stop_hook_active` cannot be read, so this must not block.
 command -v jq >/dev/null || die 'jq is missing (mise install), so check did NOT run'
 command -v git >/dev/null || die 'git is missing, so check did NOT run'
+(($# == 0)) || [[ $# -eq 1 && "$1" == start ]] || die "usage: check-on-stop [start]"
+readonly mode="${1:-stop}"
 input="$(cat)"
-retried="$(jq -r '.stop_hook_active // false' <<<"${input}")" \
+# One value per line: the session id, the start's source, the loop guard.
+fields="$(jq -r '.session_id // "", .source // "", .stop_hook_active // false' <<<"${input}")" \
   || die 'cannot read the hook input, so check did NOT run'
+{
+  IFS= read -r session
+  IFS= read -r source
+  IFS= read -r retried
+} <<<"${fields}"
+# The id becomes a file name.
+[[ -z "${session}" || "${session}" =~ ^[A-Za-z0-9_-]+$ ]] \
+  || die "the session id '${session}' is no file name, so check did NOT run"
+readonly session source retried
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 home="$(cd "${HOME}" && pwd -P)"
@@ -38,7 +57,10 @@ fi
 readonly root git
 git_dir="$("${git[@]}" rev-parse --absolute-git-dir 2>/dev/null)" \
   || die "${root} is not a dotfiles checkout, so check did NOT run"
-readonly passed="${git_dir}/check-on-stop.passed"
+readonly state="${git_dir}/check-on-stop"
+readonly record="${state}/sessions/${session}"
+readonly checked="${state}/checked"
+readonly failure="${state}/failure"
 readonly check="${root}/.config/dotfiles/check"
 [[ -x "${check}" ]] || die "${check} is missing or not executable, so check did NOT run"
 cd "${root}"
@@ -74,22 +96,56 @@ fingerprint() {
 }
 
 now="$(fingerprint)" || die 'cannot hash the files, so check did NOT run'
-if [[ -f "${passed}" && "$(<"${passed}")" == "${now}" ]]; then
+mkdir -p "${state}/sessions"
+
+if [[ "${mode}" == start ]]; then
+  [[ -n "${session}" ]] || die 'the hook input names no session, so nothing is recorded'
+  # A compaction can come in the middle of a turn that already changed files: a record taken
+  # now would hide them. A resumed session keeps the record it has.
+  if [[ "${source}" != compact && ! -e "${record}" ]]; then
+    printf '%s\n' "${now}" >"${record}"
+  fi
+  # Records no session renewed for more than 30 days.
+  find "${state}/sessions" -type f -mtime +30 -delete
   exit 0
 fi
 
+# still_fails <text>: tells the user, not Claude, what still fails.
+still_fails() {
+  jq -n --arg m "check-on-stop: check still fails; not blocking again:"$'\n'"$1" \
+    '{systemMessage: $m}'
+}
+
+seen=""
+if [[ -n "${session}" ]]; then
+  if [[ -f "${record}" ]]; then
+    seen="$(<"${record}")"
+  fi
+  printf '%s\n' "${now}" >"${record}"
+fi
+if [[ -f "${checked}" && "$(<"${checked}")" == "${now}" ]]; then
+  # `check` already ran on these files. On the retry the user still gets what it found.
+  if [[ "${retried}" == true && -f "${failure}" ]]; then
+    still_fails "$(<"${failure}")"
+  fi
+  exit 0
+fi
+# The session changed nothing since its start or its last stop.
+[[ "${seen}" != "${now}" ]] || exit 0
+
 rc=0
 output="$("${check}" </dev/null 2>&1)" || rc=$?
+printf '%s\n' "${now}" >"${checked}"
 if ((rc == 0)); then
-  printf '%s\n' "${now}" >"${passed}"
+  rm -f "${failure}"
   exit 0
 fi
 
 # bats prints a line `ok N <name>` for every test that passed; the rest is what failed.
 report="$(grep -v '^ok ' <<<"${output}" || true)"
+printf 'exit %d\n%s\n' "${rc}" "${report}" >"${failure}"
 if [[ "${retried}" == true ]]; then
-  jq -n --arg m "check-on-stop: check still fails (exit ${rc}); not blocking again:"$'\n'"${report}" \
-    '{systemMessage: $m}'
+  still_fails "$(<"${failure}")"
   exit 0
 fi
 printf 'check-on-stop: %s failed (exit %d). Fix every failure, or tell the user why not:\n%s\n' \
