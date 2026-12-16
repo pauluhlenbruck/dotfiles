@@ -49,3 +49,8 @@ identity, start a new shell and check the setup.
 - [`.config/dev-templates/AGENTS.md`](../.config/dev-templates/AGENTS.md): the Python, Rust
   and TypeScript templates and hooks, for changing them. Setting up a new project is the
   [`dotfiles-new-project`](../.config/agents/skills/dotfiles-new-project/SKILL.md) skill.
+
+## Licence
+
+[MIT No Attribution](LICENSE) (MIT-0): use, copy and change anything here, the project
+templates included, without keeping a copyright notice.
