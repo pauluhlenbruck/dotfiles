@@ -15,12 +15,12 @@ decision, and CTRL-] follows a link such as |NVIM-014|.
 ==============================================================================
 User manual                                             *dotfiles-user-manual*
 
-How to install, use, upgrade and adapt the dotfiles. The README
-(~/.github/README.md) is the front page; how the owner maintains them is in
-the |dotfiles-maintaining| guide.
+How to use, upgrade and adapt the dotfiles. Installing them, and what the
+install changes on a machine, is in the README (~/.github/README.md), the
+front page; how the owner maintains them is in the |dotfiles-maintaining|
+guide.
 
 |dot_01.txt|	The approach
-|dot_02.txt|	Installation
 |dot_03.txt|	After installing
 |dot_04.txt|	Day to day
 |dot_05.txt|	Upgrading

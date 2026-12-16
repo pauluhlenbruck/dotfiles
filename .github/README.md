@@ -23,12 +23,13 @@ and its rebuilds.
 ## Install
 
 This is a personal setup and takes no pull requests from other repositories. To use it
-yourself, fork it and install from your fork: the command below follows the owner's `main`.
-[Installation](../.config/dotfiles/doc/dot_02.txt) says how, and what the install changes on
-a machine.
+yourself, [install from a fork](#from-a-fork): the command below follows the owner's `main`,
+and [changes a machine](#what-it-changes) the owner's way.
 
-You need one of those systems, `curl`, and a user that may use `sudo`; on macOS also
-Homebrew. On a new or existing machine, as your own user:
+You need one of those systems, `curl`, and a user that may use `sudo`. On macOS, install
+Homebrew in `/opt/homebrew` first: without it the script stops and prints Homebrew's install
+command. Homebrew also brings the Xcode Command Line Tools, with `git`. On a new or existing
+machine, as your own user:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh
@@ -36,6 +37,60 @@ curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.confi
 
 Then follow [After installing](../.config/dotfiles/doc/dot_03.txt): set this machine's git
 identity, start a new shell and check the setup.
+
+The script installs the system packages the tools need, clones the repository bare into
+`~/.dotfiles`, checks it out, and installs mise and every tool at its locked version. Running
+it again changes nothing. It moves into `~/.dotfiles-backup/<timestamp>/`, and lists, so you
+can check them for anything worth keeping:
+
+- files the checkout would replace (on a fresh Ubuntu at least `.bashrc`; on Omarchy also
+  `.bash_profile` and `~/.config/mise/config.toml`);
+- `~/.gitconfig`, which git would read before `~/.config/git/config`;
+- other files in the folders the dotfiles track, such as a leftover `~/.config/nvim/after/`
+  (your `*.local` files stay);
+- a tracked folder that is a symlink, such as `~/.config/nvim` linked into another repo: the
+  link moves, what it points to stays as it is.
+
+To see first what it would install and move, without changing anything, set
+`DOTFILES_DRY_RUN=1` for `sh`: `curl … | DOTFILES_DRY_RUN=1 sh`.
+
+Don't pipe it to `sudo sh`: that would set up root instead of you, so the script stops and
+asks for the command without `sudo` (it calls `sudo` itself for the packages). To set up root
+on purpose, set `DOTFILES_ALLOW_ROOT=1`. It installs mise from one pinned release, checked
+against a pinned sha256; mise then updates itself.
+
+It also turns on the repo's git hooks: after every pull they run `mise install`, a
+`pre-commit` hook keeps secrets out of commits, and a `commit-msg` hook asks every commit to
+name its issue.
+
+### What it changes
+
+Installed as they are, the dotfiles change a machine like this:
+
+- `~/.dotfiles` follows the owner's `main`: `dotfiles pull` brings whatever is there, the
+  hooks and the tool list included. Some changes to them reach `main` without a review.
+- Claude Code runs in permission mode `auto` with model `opus` in every project, and its
+  folder is `~/.config/claude` (see [After installing](../.config/dotfiles/doc/dot_03.txt)).
+- `~/.gitconfig` moves into the backup.
+- The login shell becomes bash. On macOS, which starts zsh, it is Homebrew's bash: the script
+  installs it, adds it to `/etc/shells` and runs `chsh`.
+- On Arch Linux, the script runs `pacman -Syu`: a full system upgrade.
+- The `commit-msg` hook rejects a commit whose message names no issue.
+
+To keep your own settings and upgrade only when you choose, install from a fork instead.
+
+### From a fork
+
+Fork the repository and point the script at your fork, with `<you>` your GitHub account:
+
+```sh
+u=https://raw.githubusercontent.com/<you>/dotfiles
+curl -fsSL "$u/main/.config/dotfiles/install" |
+  DOTFILES_REPO=https://github.com/<you>/dotfiles.git sh
+```
+
+[In a fork](../.config/dotfiles/doc/dot_16.txt) says what to change there: the issue hook and
+the install script's clone URL.
 
 ## Documentation
 

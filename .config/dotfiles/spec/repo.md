@@ -171,17 +171,17 @@ Prefix: `REPO`
   `pull --ff-only` works, `mise install` in new Rust and TypeScript projects leaves `mise.lock`
   unchanged (MISE-016), and every test passes (REPO-029). (→ D-051, D-055, D-056, D-060, D-065, D-086, D-088)
 - **REPO-036** `~/.github/README.md` is the repository's front page, written for the owner, in
-  at most 60 lines: what the dotfiles are, that they are the owner's personal setup, which
+  at most 120 lines: what the dotfiles are, that they are the owner's personal setup, which
   others fork instead of installing as it is and which takes no pull requests from other
   repositories, the supported systems, the install command, which
-  runs without editing, and links to the help, the spec and the decisions. Only the README
-  gives the owner's install command and the list of supported systems. The help has two
+  runs without editing, what the install script does and changes on a machine, how to install
+  from a fork, and links to the help, the spec and the decisions. Only the README
+  gives these: the help, which nobody can open before installing, starts after the install. The help has two
   parts, each a set of chapters linked from the table of contents `doc/dotfiles.txt`: the user
   manual, `doc/dot_0N.txt`, how anyone who installed the dotfiles uses, upgrades and adapts
   them, with no word of the owner's workflow (issues, routes, worktrees); and the
   maintenance guide, `doc/dot_1N.txt`, the steps the owner takes by hand, linking the spec rules
-  and agent skills that govern them. The README links `doc/dotfiles.txt`, the chapter with the
-  tag `dotfiles-installation`, which lists what the install changes on a machine, and the
+  and agent skills that govern them. The README links `doc/dotfiles.txt` and the
   chapter with the tag `dotfiles-after-installing`; every relative link in the README, `.txt` targets
   included, names a path in the checkout.
   (→ D-061, D-062)
