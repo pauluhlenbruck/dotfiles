@@ -10,7 +10,7 @@ numbered rules.
 ## Supported systems
 
 - Windows *via WSL2*
-- macOS
+- macOS *on Apple silicon*
 - Ubuntu
 - Debian
 - Fedora
