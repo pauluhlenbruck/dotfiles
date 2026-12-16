@@ -1004,6 +1004,125 @@ install_repo() {
   [[ -z "${output}" ]] || fail "the install left in TMPDIR: ${output}"
 }
 
+# bats test_tags=REPO-034
+@test "REPO-034: install updates an older checkout, backs up changes, refuses local commits" {
+  local -r origin="${BATS_TEST_TMPDIR:?}/origin" home="${BATS_TEST_TMPDIR:?}/home"
+  local -r nvim=.config/nvim
+  local before backup old
+  local -a git_home=(env GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+    git --git-dir="${home}/.dotfiles" --work-tree="${home}")
+  # The checked-out commit and the files outside ~/.dotfiles: what a refusal must keep.
+  tree_state() {
+    local found
+    found="$(find "${home}" -path "${home}/.dotfiles" -prune -o -print)"
+    "${git_home[@]}" rev-parse HEAD main && "${git_home[@]}" status --porcelain \
+      && LC_ALL=C sort <<<"${found}"
+  }
+  # That, the bare repo's config and refs and every file in it: what a dry run must keep.
+  home_state() {
+    local found
+    found="$(find "${home}/.dotfiles")"
+    tree_state && cat "${home}/.dotfiles/config" && "${git_home[@]}" for-each-ref \
+      && LC_ALL=C sort <<<"${found}"
+  }
+  mkdir -p "${origin}/.config/dotfiles" "${origin}/${nvim}" "${home}"
+  printf '%s\n' '/*' '!/.config/' '/.config/*' '!/.config/nvim/' \
+    >"${origin}/.config/dotfiles/gitignore"
+  for f in init keep old gone; do
+    printf '1\n' >"${origin}/${nvim}/${f}.lua"
+  done
+  git init -q -b main "${origin}"
+  commit_in "${origin}" first
+  run -0 install_repo "${home}"
+  # A machine set up long ago: no fetch refspec, no remote-tracking branch, its own changes.
+  "${git_home[@]}" config --unset remote.origin.fetch
+  "${git_home[@]}" update-ref -d refs/remotes/origin/main
+  old="$("${git_home[@]}" rev-parse HEAD)"
+  printf 'mine\n' | tee "${home}/${nvim}/keep.lua" "${home}/${nvim}/gone.lua" \
+    "${home}/${nvim}/new.lua" >/dev/null
+  # The remote moved on: one file changed, two dropped, one added.
+  printf '2\n' | tee "${origin}/${nvim}/init.lua" "${origin}/${nvim}/new.lua" >/dev/null
+  rm "${origin}/${nvim}/old.lua" "${origin}/${nvim}/gone.lua"
+  commit_in "${origin}" second
+
+  # A dry run lists the changed files and the one in the way, and changes nothing.
+  before="$(home_state)"
+  DOTFILES_DRY_RUN=1 run -0 install_repo "${home}"
+  [[ "${output}" == *'would update'* && "${output}" == *'would move into'* ]]
+  for f in keep gone new; do
+    [[ "${output}" == *"~/${nvim}/${f}.lua"* ]] || fail "the dry run does not list ${f}.lua"
+  done
+  [[ "${output}" != *init.lua* && "${output}" != *old.lua* ]]
+  run -0 home_state
+  [[ "${output}" == "${before}" ]] || fail 'the dry run changed the home folder'
+
+  # Local commits the remote lacks stop the run after the fetch: nothing moves.
+  "${git_home[@]}" -c user.name=test -c user.email=test@example.invalid -c commit.gpgsign=false \
+    -c core.hooksPath=/dev/null commit -q --allow-empty -m local
+  before="$(tree_state)"
+  run -1 install_repo "${home}"
+  [[ "${output}" == *'1 commit(s) that its origin lacks'* ]]
+  run -0 tree_state
+  [[ "${output}" == "${before}" ]] || fail 'the refused run changed the home folder'
+  "${git_home[@]}" update-ref refs/heads/main "${old}"
+
+  # The install moves the changed files aside and checks out the remote's commit.
+  run -0 install_repo "${home}"
+  run -0 "${git_home[@]}" rev-parse HEAD origin/main
+  [[ "${lines[0]}" == "${lines[1]}" && "${lines[0]}" != "${old}" ]]
+  run -0 "${git_home[@]}" symbolic-ref HEAD
+  [[ "${output}" == refs/heads/main ]]
+  run -0 env HOME="${home}" "${git_home[@]:1}" status --porcelain --untracked-files=all
+  [[ -z "${output}" ]] || fail "status lists: ${output}"
+  backup="$(echo "${home}"/.dotfiles-backup/*)"
+  for f in keep gone new; do
+    run -0 cat "${backup}/${nvim}/${f}.lua"
+    [[ "${output}" == mine ]]
+  done
+  [[ ! -e "${backup}/${nvim}/init.lua" && ! -e "${backup}/${nvim}/old.lua" ]]
+  run -0 cat "${home}/${nvim}/init.lua" "${home}/${nvim}/new.lua" "${home}/${nvim}/keep.lua"
+  [[ "${output}" == $'2\n2\n1' ]]
+  [[ ! -e "${home}/${nvim}/old.lua" && ! -e "${home}/${nvim}/gone.lua" ]]
+
+  # At the remote's commit, another run changes nothing and makes no second backup.
+  before="$(home_state)"
+  run -0 install_repo "${home}"
+  run -0 home_state
+  [[ "${output}" == "${before}" ]] || fail 'a second run changed the home folder'
+}
+
+# bats test_tags=REPO-034
+@test "REPO-034: install takes one repository's URL in any form, and names another's" {
+  local -r origin="${BATS_TEST_TMPDIR:?}/origin" home="${BATS_TEST_TMPDIR:?}/home"
+  local -r script="${BATS_TEST_TMPDIR:?}/install.sh"
+  local before
+  git init -q -b main "${origin}"
+  printf 'a\n' >"${origin}/a"
+  commit_in "${origin}" first
+  mkdir "${home}"
+  run -0 install_repo "${home}"
+  # SSH or HTTPS, with or without .git or a trailing slash: one repository.
+  run -0 sh -c '. "$1" && shift && for u in "$@"; do repo_key "${u}"; done' sh "${script}" \
+    git@github.com:owner/dotfiles https://github.com/owner/dotfiles.git \
+    ssh://git@GitHub.com/owner/dotfiles.git/ https://github.com/owner/dotfiles/
+  [[ "${#lines[@]}" -eq 4 ]]
+  for line in "${lines[@]}"; do
+    [[ "${line}" == github.com/owner/dotfiles ]] || fail "repo_key printed ${line}"
+  done
+  # Another owner, another host and a local path stay different.
+  run -0 sh -c '. "$1" && shift && for u in "$@"; do repo_key "${u}"; done' sh "${script}" \
+    git@github.com:other/dotfiles https://example.com/owner/dotfiles /srv/owner/dotfiles.git
+  [[ "${output}" == $'github.com/other/dotfiles\nexample.com/owner/dotfiles\n/srv/owner/dotfiles.git' ]]
+  # A clone of another repository: refused, naming its URL, and nothing changes.
+  git --git-dir="${home}/.dotfiles" config remote.origin.url git@example.com:other/repo
+  before="$(cat "${home}/.dotfiles/config" && git --git-dir="${home}/.dotfiles" for-each-ref)"
+  DOTFILES_DRY_RUN=1 run -1 install_repo "${home}"
+  run -1 install_repo "${home}"
+  [[ "${output}" == *'git@example.com:other/repo'* && "${output}" == *DOTFILES_REPO* ]]
+  run -0 sh -c 'cat "$1/config" && git --git-dir="$1" for-each-ref' sh "${home}/.dotfiles"
+  [[ "${output}" == "${before}" ]]
+}
+
 # login_shell <os> <shell> [dry]: runs the install script's set_login_shell as if on <os>
 # (Linux or Darwin) for a user tester whose login shell is <shell>, with id, getent, dscl and
 # sudo stubbed: sudo only logs its arguments to ${BATS_TEST_TMPDIR}/sudo.log. The script reads

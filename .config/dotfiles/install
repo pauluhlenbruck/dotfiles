@@ -2,9 +2,10 @@
 # Set up a machine with the dotfiles in one command (REPO-034, D-050):
 #   curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh
 # Installs the system packages (MISE-001), makes bash the login shell, clones the bare repo
-# ~/.dotfiles, configures and checks it out (moving what is in its way, the files it would
-# leave untracked, and Claude Code's old ~/.claude but child-logs/, into
-# ~/.dotfiles-backup/<timestamp>/, D-081), installs mise and every tool in mise.lock, runs
+# ~/.dotfiles or fetches the one that is there, configures it and checks out the remote's
+# commit (moving what is in its way, changed tracked files, the files it would leave untracked,
+# and Claude Code's old ~/.claude but child-logs/, into ~/.dotfiles-backup/<timestamp>/, D-081,
+# D-091), installs mise and every tool in mise.lock, runs
 # mise doctor (D-049), and creates the machine-local files that are missing, empty (REPO-004).
 # Overrides, e.g. for CI: DOTFILES_REPO (clone URL), DOTFILES_REF (branch, tag or commit),
 # DOTFILES_ALLOW_ROOT=1 (run as root through sudo), DOTFILES_DRY_RUN=1 (list the packages and
@@ -282,12 +283,33 @@ planned() {
   return 1
 }
 
-# Plans, in ${plan}, what to move before the checkout of ${ref} (D-081): every path it would
-# replace; every folder on a tracked file's path that is a symlink or a file, as itself; every
+# Exits 0 when ${1} is a tracked file of the checked-out tree without changes: one of
+# ${tracked} and none of ${changed}. Both are empty before the first checkout.
+kept() {
+  case "
+${tracked}
+" in
+    *"
+${1}
+"*) ;;
+    *) return 1 ;;
+  esac
+  case "
+${changed}
+" in
+    *"
+${1}
+"*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+# Plans, in ${plan}, what to move before the checkout of ${target} (D-081): every path it would
+# replace, but a tracked file without changes (D-091); every changed tracked file; every folder on a tracked file's path that is a symlink or a file, as itself; every
 # file that `status` would list as untracked after it; ~/.gitconfig; and everything in ~/.claude
 # but child-logs/. The temporary index and allowlist go into the temporary folder ${tmp}.
 plan_moves() {
-  paths=$(git -c core.quotePath=false --git-dir="${git_dir}" ls-tree -r --name-only "${ref}") \
+  paths=$(git -c core.quotePath=false --git-dir="${git_dir}" ls-tree -r --name-only "${target}") \
     || die "cannot list the files of ${ref}; move ${git_dir} aside, then re-run"
   plan=''
   # One path per line, taken literally: split on newlines only, no globbing.
@@ -315,16 +337,22 @@ plan_moves() {
     done
     [ -z "${blocked}" ] || continue
     if [ -e "${HOME}/${p}" ] || [ -L "${HOME}/${p}" ]; then
-      plan_add "${p}"
+      kept "${p}" || plan_add "${p}"
+    fi
+  done
+  # Also a changed file that ${target} no longer tracks: the checkout would delete it.
+  for p in ${changed}; do
+    if [ -e "${HOME}/${p}" ] || [ -L "${HOME}/${p}" ]; then
+      planned "${p}" || plan_add "${p}"
     fi
   done
 
   # Leftovers: files the ref's allowlist and .gitignore files open but the ref does not track.
   # A ref without the allowlist opens nothing to compare with, so nothing is a leftover.
-  if git --git-dir="${git_dir}" cat-file -e "${ref}:.config/dotfiles/gitignore" 2>/dev/null; then
-    git --git-dir="${git_dir}" show "${ref}:.config/dotfiles/gitignore" >"${tmp}/exclude" \
+  if git --git-dir="${git_dir}" cat-file -e "${target}:.config/dotfiles/gitignore" 2>/dev/null; then
+    git --git-dir="${git_dir}" show "${target}:.config/dotfiles/gitignore" >"${tmp}/exclude" \
       || die "cannot read the allowlist of ${ref}; check that ${tmp} is writable, then re-run"
-    GIT_INDEX_FILE="${tmp}/index" git --git-dir="${git_dir}" read-tree "${ref}" \
+    GIT_INDEX_FILE="${tmp}/index" git --git-dir="${git_dir}" read-tree "${target}" \
       || die "cannot read ${ref} into a temporary index; check that ${tmp} is writable, then re-run"
     # skip-worktree: git reads these from the index, also where the machine has none yet.
     for p in ${paths}; do
@@ -342,7 +370,8 @@ plan_moves() {
       ls-files --others --exclude-standard --full-name) \
       || die "cannot list the files the checkout would leave untracked; fix the error above, then re-run"
     for p in ${others}; do
-      planned "${p}" || plan_add "${p}"
+      # A tracked file without changes that ${target} dropped: the checkout removes it.
+      planned "${p}" || kept "${p}" || plan_add "${p}"
     done
   fi
 
@@ -403,37 +432,64 @@ move_planned() {
   say "moved into ${backup}:${listing}"
 }
 
-# A bare clone records no upstream and no remote-tracking branch, so `pull` would stop with
-# "no tracking information". When ${ref} is a branch, it gets origin/${ref} as its upstream,
-# fetched; a tag or commit gets none (REPO-034). An upstream already set is the user's and
-# stays; on a machine set up earlier, this gives the branch the upstream it lacks. A second
-# run finds both and changes nothing.
+# A bare clone records no upstream, so `pull` would stop with "no tracking information". The
+# local branch ${ref} gets origin/${ref} as its upstream (REPO-034). An upstream already set is
+# the user's and stays; on a machine set up earlier, this gives the branch the upstream it
+# lacks. A second run changes nothing.
 set_upstream() {
   git --git-dir="${git_dir}" rev-parse --quiet --verify "refs/heads/${ref}" >/dev/null || return 0
-  if ! git --git-dir="${git_dir}" config --get "branch.${ref}.remote" >/dev/null; then
-    git --git-dir="${git_dir}" config "branch.${ref}.remote" origin
-    git --git-dir="${git_dir}" config "branch.${ref}.merge" "refs/heads/${ref}"
-  fi
-  git --git-dir="${git_dir}" rev-parse --quiet --verify "refs/remotes/origin/${ref}" >/dev/null \
-    && return 0
-  say "fetching origin, so ${ref} has its upstream origin/${ref}"
-  git --git-dir="${git_dir}" fetch --quiet origin </dev/null \
-    || die "git fetch origin failed; check the network and ${repo}, then re-run"
+  git --git-dir="${git_dir}" config --get "branch.${ref}.remote" >/dev/null && return 0
+  git --git-dir="${git_dir}" config "branch.${ref}.remote" origin
+  git --git-dir="${git_dir}" config "branch.${ref}.merge" "refs/heads/${ref}"
 }
 
-# The same values on every run: setting them again changes nothing.
+# Prints the clone URL ${1} as host/path, so that one repository given in two ways compares
+# equal: over SSH (git@host:path, ssh://git@host/path) or HTTPS, with or without .git or a
+# trailing slash. A local path, and anything else, is printed as it is.
+repo_key() {
+  case "${1}" in
+    ssh://* | https://* | http://* | git://*)
+      key_path="${1#*://}"
+      key_host="${key_path%%/*}"
+      key_path="${key_path#"${key_host}"}"
+      ;;
+    */*:* | *://* | /* | *@*@*)
+      printf '%s\n' "${1}"
+      return 0
+      ;;
+    *@*:*)
+      key_host="${1%%:*}"
+      key_path="${1#*:}"
+      ;;
+    *)
+      printf '%s\n' "${1}"
+      return 0
+      ;;
+  esac
+  key_host=$(printf '%s' "${key_host##*@}" | tr '[:upper:]' '[:lower:]')
+  key_path="${key_path#/}"
+  while [ "${key_path%/}" != "${key_path}" ]; do key_path="${key_path%/}"; done
+  printf '%s/%s\n' "${key_host}" "${key_path%.git}"
+}
+
+# The same values on every run: setting them again changes nothing. Then it fetches.
 configure_repo() {
   # shellcheck disable=SC2088 # the tilde is stored literally; git expands it when reading
   git --git-dir="${git_dir}" config core.excludesFile '~/.config/dotfiles/gitignore'
   git --git-dir="${git_dir}" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
   # shellcheck disable=SC2088 # as above
   git --git-dir="${git_dir}" config core.hooksPath '~/.config/dotfiles/hooks'
-  set_upstream
+  # A bare clone has no remote-tracking branch, and an older one is behind (D-091).
+  say "fetching origin into ${git_dir}"
+  git --git-dir="${git_dir}" fetch --quiet origin </dev/null \
+    || die "git fetch origin failed; check the network and ${repo}, then re-run"
 }
 
-# With DOTFILES_DRY_RUN=1 it changes nothing: a missing ~/.dotfiles is cloned into a temporary
-# folder, only to plan the moves. It works in ${HOME}, so no git call resolves a path against
-# the folder the script was started in.
+# Brings ~/.dotfiles and the home folder to the remote's ${ref}, whatever was there (D-091): a
+# missing ~/.dotfiles is cloned, an existing one fetched, also one checked out long ago. Local
+# commits the remote lacks stop it after the fetch, before anything moves. With DOTFILES_DRY_RUN=1 it changes
+# nothing: the remote is cloned into a temporary folder, only to plan the moves. It works in
+# ${HOME}, so no git call resolves a path against the folder the script was started in.
 set_up_repo() {
   cd "${HOME}" || die "cannot cd to ${HOME}; check that it exists, then re-run"
   repo="${DOTFILES_REPO:-${DEFAULT_REPO}}"
@@ -444,45 +500,120 @@ set_up_repo() {
     die "git is missing, so the dry run cannot list what would move; install git, then re-run"
   fi
 
+  existing=''
+  checked_out=''
   if [ -e "${git_dir}" ] || [ -L "${git_dir}" ]; then
+    existing=1
     bare=$(git --git-dir="${git_dir}" config --get core.bare 2>/dev/null) || bare=''
     url=$(git --git-dir="${git_dir}" config --get remote.origin.url 2>/dev/null) || url=''
-    [ "${bare}" = true ] && [ "${url}" = "${repo}" ] \
-      || die "${git_dir} exists but is not a bare clone of ${repo}; move it aside and re-run"
-    # An index means an earlier run checked out; from then on the tree is the user's.
-    if [ -e "${git_dir}/index" ]; then
-      if [ "${dry}" = 1 ]; then
-        say "${git_dir} is checked out already: would move nothing"
-      else
-        configure_repo
-      fi
-      return 0
+    [ "${bare}" = true ] \
+      || die "${git_dir} exists but is not a bare git repository; move it aside, then re-run"
+    found=$(repo_key "${url}") || die "cannot read the origin URL of ${git_dir}; move it aside, then re-run"
+    wanted=$(repo_key "${repo}") || die "cannot read DOTFILES_REPO; set it to a clone URL, then re-run"
+    [ "${found}" = "${wanted}" ] \
+      || die "${git_dir} is a clone of ${url:-no origin}, not of ${repo}; set DOTFILES_REPO to its URL to keep it, or move it aside, then re-run"
+    # An index and a commit mean an earlier run checked out.
+    if [ -e "${git_dir}/index" ] \
+      && git --git-dir="${git_dir}" rev-parse --quiet --verify 'HEAD^{commit}' >/dev/null; then
+      checked_out=1
     fi
   fi
 
   tmp=$(mktemp -d) || die "mktemp -d failed; check that the temporary directory is writable, then re-run"
   trap 'rm -rf "${tmp}"' EXIT
-  if [ ! -e "${git_dir}" ] && [ ! -L "${git_dir}" ]; then
+  # Where the remote's branches are: fetched into ${git_dir}, or in a dry run's temporary clone.
+  remote_dir="${git_dir}"
+  remote_refs=refs/remotes/origin
+  if [ -z "${existing}" ]; then
     if [ "${dry}" = 1 ]; then
       say "would clone ${repo} into ${git_dir}; cloning it into a temporary folder to plan"
       git_dir="${tmp}/dotfiles.git"
+      remote_dir="${git_dir}"
     else
       say "cloning ${repo} into ${git_dir}"
     fi
     git clone --bare --quiet "${repo}" "${git_dir}" </dev/null || die "git clone failed; check the network and ${repo}, then re-run"
+  elif [ "${dry}" = 1 ]; then
+    say "would fetch ${url} into ${git_dir}; cloning it into a temporary folder to plan"
+    remote_dir="${tmp}/dotfiles.git"
+    remote_refs=refs/heads
+    git clone --bare --quiet "${url}" "${remote_dir}" </dev/null || die "git clone failed; check the network and ${url}, then re-run"
+    # ${git_dir} reads the remote's new commits from the temporary clone.
+    GIT_ALTERNATE_OBJECT_DIRECTORIES="${remote_dir}/objects"
+    export GIT_ALTERNATE_OBJECT_DIRECTORIES
   fi
   [ "${dry}" = 1 ] || configure_repo
 
-  git --git-dir="${git_dir}" rev-parse --quiet --verify "${ref}^{commit}" >/dev/null \
-    || die "${ref} is not a branch, tag or commit of ${repo}; set DOTFILES_REF to one, then re-run"
+  # The commit to check out: the remote's branch ${ref}, or else the tag or commit ${ref}.
+  branch=1
+  target=$(git --git-dir="${remote_dir}" rev-parse --quiet --verify "${remote_refs}/${ref}^{commit}") || {
+    branch=''
+    target=$(git --git-dir="${remote_dir}" rev-parse --quiet --verify "${ref}^{commit}") \
+      || die "${ref} is not a branch, tag or commit of ${repo}; set DOTFILES_REF to one, then re-run"
+  }
+
+  # What the checkout would move: HEAD and the local branch ${ref}. Commits only they hold
+  # cannot go into the backup folder, so they stop the run.
+  if [ -n "${existing}" ]; then
+    revs="^${target}"
+    for mine in HEAD "refs/heads/${ref}"; do
+      if mine=$(git --git-dir="${git_dir}" rev-parse --quiet --verify "${mine}^{commit}"); then
+        revs="${revs}
+${mine}"
+      fi
+    done
+    theirs=$(git --git-dir="${remote_dir}" for-each-ref --format='^%(objectname)' "${remote_refs}") \
+      || die "cannot list the branches of ${repo}; check ${git_dir}, then re-run"
+    printf '%s\n' "${revs}" ${theirs:+"${theirs}"} >"${tmp}/revs" \
+      || die "cannot write to ${tmp}; check that it is writable, then re-run"
+    ahead=$(git --git-dir="${git_dir}" rev-list --count --stdin <"${tmp}/revs") \
+      || die "cannot compare ${git_dir} with ${ref}; move it aside, then re-run"
+    [ "${ahead}" = 0 ] \
+      || die "${git_dir} has ${ahead} commit(s) that its origin lacks; push them, or move it aside, then re-run"
+  fi
+
+  # A checked-out tree keeps its tracked files without changes: the checkout updates those
+  # itself. Files with changes, staged or not, are planned to move like any other.
+  tracked=''
+  changed=''
+  if [ -n "${checked_out}" ]; then
+    tracked=$(git -c core.quotePath=false --git-dir="${git_dir}" --work-tree="${HOME}" ls-files) \
+      || die "cannot list the tracked files of ${git_dir}; move it aside, then re-run"
+    # GIT_OPTIONAL_LOCKS=0: diff must not refresh the index in a dry run.
+    changed=$(GIT_OPTIONAL_LOCKS=0 git -c core.quotePath=false --git-dir="${git_dir}" \
+      --work-tree="${HOME}" diff --no-ext-diff --no-renames --name-only HEAD) \
+      || die "cannot list the changed files of ${git_dir}; move it aside, then re-run"
+    head=$(git --git-dir="${git_dir}" rev-parse --verify HEAD) \
+      || die "cannot read HEAD of ${git_dir}; move it aside, then re-run"
+    if [ "${head}" = "${target}" ]; then
+      say "${git_dir} is at ${ref} already"
+    elif [ "${dry}" = 1 ]; then
+      say "would update ${git_dir} from ${head} to ${ref} (${target})"
+    else
+      say "updating ${git_dir} from ${head} to ${ref} (${target})"
+    fi
+  fi
+
   plan_moves
   move_planned
   rm -rf "${tmp}"
   trap - EXIT
   [ "${dry}" != 1 ] || return 0
+  # The changed files are in the backup now: the tracked files go back to HEAD, so the checkout
+  # switches a clean tree and still refuses to overwrite a file the plan missed.
+  if [ -n "${checked_out}" ]; then
+    git --git-dir="${git_dir}" --work-tree="${HOME}" reset --hard --quiet </dev/null \
+      || die "git reset failed; fix the error above, then re-run"
+  fi
   say "checking out ${ref}"
-  git --git-dir="${git_dir}" --work-tree="${HOME}" checkout --quiet "${ref}" </dev/null \
-    || die "git checkout ${ref} failed; fix the error above, remove ${git_dir}, then re-run"
+  if [ -n "${branch}" ]; then
+    git --git-dir="${git_dir}" --work-tree="${HOME}" checkout --quiet -B "${ref}" "${target}" </dev/null \
+      || die "git checkout ${ref} failed; fix the error above, then re-run"
+    set_upstream
+  else
+    git --git-dir="${git_dir}" --work-tree="${HOME}" checkout --quiet --detach "${target}" </dev/null \
+      || die "git checkout ${ref} failed; fix the error above, then re-run"
+  fi
 }
 
 # Prints the sha256 of the file ${1}, or nothing on an error. macOS has shasum, and may lack

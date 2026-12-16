@@ -1519,3 +1519,23 @@ nothing until the commit); leaving it an instruction.
 Costs: the first stop after an edit, a pull or a new worktree waits for a whole `check`. A
 session started in a subfolder, or outside the checkout, gets no hook.
 Affects: AGENT-022
+
+## D-091 · 2026-12-16 · Every install run brings the machine to the remote's commit
+`.config/dotfiles/install` treats a `~/.dotfiles` that is already checked out like a new
+machine: it fetches, plans the moves against the remote's commit, moves them into the backup
+folder and checks that commit out. A tracked file without changes is not moved, since the
+checkout updates it; one with changes, staged or not, is. Commits that only the local clone
+holds stop the run after the fetch, before anything moves. The clone's origin is compared with
+`$DOTFILES_REPO` as host and path, so the SSH and the HTTPS form of one repository match.
+Why: on a machine set up before the script existed, the script refused the clone for its SSH
+URL, and with a matching URL it would have left the old commit in place and installed the new
+tools against it. The one command should give the same result on every machine. Changed files
+can go into the backup folder; commits cannot, and moving a branch off them would hide them in
+the reflog.
+Rejected: leaving a checked-out tree alone and naming `pull` as the next step (a pull does not
+install packages or tools, and stops on files the new commit tracks); keeping unpushed commits
+under a backup ref (easy to forget); comparing the URLs as strings (refuses the owner's own
+clone).
+Costs: running the install on a machine with work in progress moves that work into the backup
+folder. A dry run clones the remote again to plan, since it may not fetch into `~/.dotfiles`.
+Affects: REPO-034
