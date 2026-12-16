@@ -237,3 +237,27 @@ skill_links_are() {
     }
   done
 }
+
+# bats test_tags=AGENT-021
+@test "AGENT-021: the instructions, descriptions and skills stay within their caps" {
+  local file desc size bad=0
+  local LC_ALL=C # ${#desc} counts bytes, as wc -c does
+  size="$(wc -c <.config/agents/AGENTS.md)"
+  if ((size > 2000)); then
+    echo ".config/agents/AGENTS.md: ${size} bytes, more than 2000"
+    bad=1
+  fi
+  for file in "${SKILLS_DIR}"/*/SKILL.md; do
+    size="$(wc -c <"${file}")"
+    if ((size > 7000)); then
+      echo "${file}: ${size} bytes, more than 7000"
+      bad=1
+    fi
+    desc="$(yq --front-matter=extract '.description // ""' "${file}")" || return 1
+    if ((${#desc} > 450)); then
+      echo "${file}: description has ${#desc} bytes, more than 450"
+      bad=1
+    fi
+  done
+  ((! bad))
+}

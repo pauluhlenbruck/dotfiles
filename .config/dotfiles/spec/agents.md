@@ -108,3 +108,5 @@ Prefix: `AGENT`
   `disable-model-invocation` to true. (→ D-089)
 - **AGENT-020** Only the user starts the `dotfiles-drift` and `dotfiles-docs` skills: the front
   matter of each sets `disable-model-invocation` to true. (→ D-089)
+- **AGENT-021** `~/.config/agents/AGENTS.md` is at most 2000 bytes, each skill's `description`
+  at most 450 bytes and each `SKILL.md` at most 7000 bytes.
