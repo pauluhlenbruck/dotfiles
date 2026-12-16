@@ -859,7 +859,8 @@ signal_check() {
 
 # install_repo <home> [<ref>]: runs the install script's set_up_repo with HOME=<home> on the
 # clone of $origin, without the network and without the user's git config. The script's last
-# line, the call of main, is left out, so sourcing it only defines its functions.
+# line, the call of main, is left out, so sourcing it only defines its functions. With $from set,
+# the script starts in that folder instead of the current one.
 install_repo() {
   local -r script="${BATS_TEST_TMPDIR:?}/install.sh"
   local last
@@ -867,7 +868,8 @@ install_repo() {
   [[ "${last}" == 'main "$@"' ]] || fail 'the last line of install is not main "$@"'
   sed '$d' .config/dotfiles/install >"${script}"
   HOME="$1" DOTFILES_REPO="${origin:?}" DOTFILES_REF="${2:-main}" GIT_CONFIG_GLOBAL=/dev/null \
-    GIT_CONFIG_NOSYSTEM=1 sh -c '. "$1" && set_up_repo' install "${script}"
+    GIT_CONFIG_NOSYSTEM=1 sh -c 'cd "$2" && . "$1" && set_up_repo' install "${script}" \
+    "${from:-${PWD}}"
 }
 
 # bats test_tags=REPO-034
@@ -919,6 +921,8 @@ install_repo() {
 @test "REPO-034: install moves a linked folder, leftovers and ~/.claude, keeps state, dry-runs" {
   local -r origin="${BATS_TEST_TMPDIR:?}/origin" home="${BATS_TEST_TMPDIR:?}/home"
   local -r other="${BATS_TEST_TMPDIR:?}/other" tmp="${BATS_TEST_TMPDIR:?}/tmp"
+  # The script starts in a subfolder of the home folder, as when piped from curl there.
+  local -r from="${home}/Work"
   local before backup
   local -a git_home=(git --git-dir="${home}/.dotfiles" --work-tree="${home}")
   # Every path below the home folder, with what a link points to: what a dry run must keep.
@@ -951,7 +955,7 @@ install_repo() {
   # A machine with its own config: nvim linked into another repo, a leftover mise file, a
   # machine-local file, Claude Code's state, a ~/.gitconfig, and an old ~/.claude with a login,
   # a hidden folder and the bridge's child-logs/.
-  mkdir -p "${other}/nvim/after" "${home}"/.config/{mise/conf.d,claude} "${tmp}" \
+  mkdir -p "${other}/nvim/after" "${home}"/.config/{mise/conf.d,claude} "${tmp}" "${from}" \
     "${home}"/.claude/{child-logs,.hidden,projects}
   printf 'o\n' | tee "${other}/nvim/init.lua" "${other}/nvim/after/x.lua" \
     "${home}/.config/mise/config.toml" "${home}/.config/mise/conf.d/x.toml" \
