@@ -39,7 +39,6 @@ yq = "latest" # YAML queries in the bats tests (D-071)
 shellcheck = "latest"
 shfmt = "latest"
 bats = "latest" # test runner for the dotfiles checks (project "Checks with bats")
-rush = "latest" # runs bats' tests in parallel (bats --jobs)
 
 # Secret scanning: the dotfiles' pre-commit hook (REPO-037) and REPO-005's history check
 gitleaks = "latest"
