@@ -525,6 +525,45 @@ tombstones() {
   [[ "${output}" == *"ok 1 GIT-001: kept"* && "${output}" == *"left out 2 test(s)"* ]]
 }
 
+# bats test_tags=REPO-010
+@test "REPO-010: check runs one file's tests in parallel and the test files one after another" {
+  local w cores
+  local -r dir="${BATS_TEST_TMPDIR:?}"
+  cores="$(getconf _NPROCESSORS_ONLN)"
+  ((cores > 1)) || skip "one core: check runs the tests serially"
+  w="$(check_worktree)"
+  # Each test of the pair passes only while the other one runs: it waits for the other's mark.
+  # shellcheck disable=SC2016 # the planted test expands ${theirs}, not this one
+  local -r meet='for ((i = 0; i < 300; i++)); do [[ ! -e "${theirs}" ]] || return 0; sleep 0.1; done; false'
+  {
+    printf 'load helpers\n\n'
+    printf '# bats test_tags=GIT-001\n@test "GIT-001: first" {\n'
+    printf '  local i theirs=%q\n  : >%q\n  %s\n}\n\n' "${dir}/second" "${dir}/first" "${meet}"
+    printf '# bats test_tags=GIT-001\n@test "GIT-001: second" {\n'
+    printf '  local i theirs=%q\n  : >%q\n  %s\n}\n' "${dir}/first" "${dir}/second" "${meet}"
+  } >"${w}/.config/dotfiles/tests/git.bats"
+  run "${w}/.config/dotfiles/check" git
+  echo "${output}"
+  [[ "${status}" -eq 0 ]]
+  [[ "${output}" == *"ok 1 GIT-001: first"* && "${output}" == *"ok 2 GIT-001: second"* ]]
+  # A test file's tests end before the next file's start: git.bats's test holds a mark for two
+  # seconds, and the test of multiplexers.bats, the next file, looks for it after one. Side by
+  # side, the two would start together and the mark would be there.
+  rm -f "${w}/.config/dotfiles/tests/"*.bats
+  {
+    printf 'load helpers\n\n# bats test_tags=GIT-001\n@test "GIT-001: slow" {\n'
+    printf '  : >%q\n  sleep 2\n  rm %q\n}\n' "${dir}/busy" "${dir}/busy"
+  } >"${w}/.config/dotfiles/tests/git.bats"
+  {
+    printf 'load helpers\n\n# bats test_tags=MUX-002\n@test "MUX-002: next file" {\n'
+    printf '  sleep 1\n  [[ ! -e %q ]]\n}\n' "${dir}/busy"
+  } >"${w}/.config/dotfiles/tests/multiplexers.bats"
+  run "${w}/.config/dotfiles/check"
+  echo "${output}"
+  [[ "${status}" -eq 0 ]]
+  [[ "${output}" == *"ok 1 GIT-001: slow"* && "${output}" == *"ok 2 MUX-002: next file"* ]]
+}
+
 # signal_check <worktree> <signal>: starts the worktree's `check git` in a process group of its
 # own, as a terminal runs a foreground job, waits until its planted test has added a worktree,
 # sends <signal> to the whole group, and fails unless, once check has ended, the worktree is

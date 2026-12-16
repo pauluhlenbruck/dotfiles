@@ -3,6 +3,9 @@
 # Runs the bats tests .config/dotfiles/tests/*.bats, or only tests/<spec>.bats, with bats' own
 # output, and exits with bats' exit code. A warning bats prints (BW02, ...) is a failure too:
 # bats exits 0 after one.
+# The tests of one test file run in parallel, as many at once as the system has cores; the test
+# files run one after another. bats does that itself (job control), with no GNU parallel or rush:
+# it needs one of them only to run test files side by side.
 # Tests tagged `network` or `slow` run only when --network and --slow ask for them; those and the
 # tests with an --exclude tag are counted and the count is printed (D-074).
 # The root is the checkout this script lies in, two folders above it (D-021): $HOME with the
@@ -109,9 +112,12 @@ if ((${#excluded[@]} > 0)); then
   )"
   filter=(--filter-tags "${joined}")
 fi
-all="$(bats --count "${tests[@]}")" || die "bats cannot count the tests"
-kept="$(bats --count "${filter[@]}" "${tests[@]}")" || die "bats cannot count the tests"
-left_out=$((all - kept))
+# One job per core (REPO-010). With one core bats runs serially: it refuses the option without
+# --jobs 2 or more.
+jobs="$(getconf _NPROCESSORS_ONLN)" || die "getconf cannot count the cores"
+[[ "${jobs}" =~ ^[1-9][0-9]*$ ]] || die "getconf gave no core count: ${jobs}"
+parallel=()
+((jobs == 1)) || parallel=(--jobs "${jobs}" --no-parallelize-across-files)
 
 # The root's git command, for the worktrees of the run.
 if [[ "${root}" == "${HOME}" ]]; then
@@ -139,30 +145,41 @@ remove_run_tmp() {
   "${git[@]}" worktree prune || true
 }
 
+# bats runs in a folder of its own, so that the worktrees its tests add can be found and
+# removed when check exits, however it exits (REPO-010, D-076). The path is the physical
+# one: git registers worktrees by it.
+run_tmp="$(mktemp -d)" || die "mktemp failed"
+run_tmp="$(cd "${run_tmp}" && pwd -P)" || die "cannot enter ${run_tmp}"
+trap remove_run_tmp EXIT
+trap 'exit 130' INT
+trap 'exit 129' HUP
+trap 'exit 143' TERM
+export TMPDIR="${run_tmp}"
+# bats counts all tests, and those the filter keeps, while the tests run: each count takes
+# about two seconds (D-074).
+bats --count "${tests[@]}" >"${run_tmp}/all" &
+all_pid=$!
+bats --count "${filter[@]}" "${tests[@]}" >"${run_tmp}/kept" &
+kept_pid=$!
 bats_rc=0
-warnings=""
-if ((kept > 0)); then
-  # bats runs in a folder of its own, so that the worktrees its tests add can be found and
-  # removed when check exits, however it exits (REPO-010, D-076). The path is the physical
-  # one: git registers worktrees by it.
-  run_tmp="$(mktemp -d)" || die "mktemp failed"
-  run_tmp="$(cd "${run_tmp}" && pwd -P)" || die "cannot enter ${run_tmp}"
-  trap remove_run_tmp EXIT
-  trap 'exit 130' INT
-  trap 'exit 129' HUP
-  trap 'exit 143' TERM
-  export TMPDIR="${run_tmp}"
-  stderr="${run_tmp}/stderr"
-  # bats' stderr goes on to the terminal and into a file: bats exits 0 after a warning and
-  # writes it only there (REPO-010). With pipefail, a failing bats sets bats_rc.
-  { bats "${filter[@]}" "${tests[@]}" 2>&1 >&3 3>&- | tee "${stderr}" >&2; } 3>&1 || bats_rc=$?
-  # bats lists its warnings (BW01, BW02, ...) after this header line; each counts as one.
-  warnings="$(awk '
-    /^The following warnings were encountered during tests:$/ { on = 1; next }
-    on && match($0, /^BW[0-9]+:/) { n++; c = substr($0, 1, RLENGTH - 1)
-      if (!(c in seen)) { seen[c] = 1; codes = codes (codes == "" ? "" : ", ") c } }
-    END { if (n) print n ": " codes }' "${stderr}")" || die "cannot read bats' stderr"
-fi
+stderr="${run_tmp}/stderr"
+# bats' stderr goes on to the terminal and into a file: bats exits 0 after a warning and
+# writes it only there (REPO-010). With pipefail, a failing bats sets bats_rc. A filter that
+# keeps no test is no failure.
+{ bats --allow-empty-suite "${parallel[@]}" "${filter[@]}" "${tests[@]}" 2>&1 >&3 3>&- \
+  | tee "${stderr}" >&2; } 3>&1 || bats_rc=$?
+# bats lists its warnings (BW01, BW02, ...) after this header line; each counts as one.
+warnings="$(awk '
+  /^The following warnings were encountered during tests:$/ { on = 1; next }
+  on && match($0, /^BW[0-9]+:/) { n++; c = substr($0, 1, RLENGTH - 1)
+    if (!(c in seen)) { seen[c] = 1; codes = codes (codes == "" ? "" : ", ") c } }
+  END { if (n) print n ": " codes }' "${stderr}")" || die "cannot read bats' stderr"
+wait "${all_pid}" || die "bats cannot count the tests"
+wait "${kept_pid}" || die "bats cannot count the tests"
+all="$(<"${run_tmp}/all")"
+kept="$(<"${run_tmp}/kept")"
+[[ "${all}" =~ ^[0-9]+$ && "${kept}" =~ ^[0-9]+$ ]] || die "bats cannot count the tests"
+left_out=$((all - kept))
 
 if ((left_out > 0)); then
   printf 'left out %d test(s) tagged network or slow, or excluded with --exclude\n' "${left_out}"
