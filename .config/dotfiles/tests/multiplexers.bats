@@ -156,6 +156,16 @@ tmux_keys() {
   [[ "${output}" == *' new-window -c "#{pane_current_path}"' ]]
 }
 
+# bats test_tags=MUX-004
+@test "MUX-004: a new tmux split opens in the current pane's directory" {
+  run -0 tmux_conf list-keys -T prefix %
+  echo "${output}"
+  [[ "${output}" == *' split-window -h -c "#{pane_current_path}"' ]]
+  run -0 tmux_conf list-keys -T prefix '"'
+  echo "${output}"
+  [[ "${output}" == *' split-window -c "#{pane_current_path}"' ]]
+}
+
 # bats test_tags=MUX-005
 @test "MUX-005: tmux.conf loads without errors" {
   run -0 tmux_conf

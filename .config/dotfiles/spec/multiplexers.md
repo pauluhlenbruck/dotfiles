@@ -8,7 +8,7 @@ Prefix: `MUX`
 - **MUX-003** tmux passes 24-bit colour, clipboard writes (OSC 52), focus events and extended
   keys through to programs, and passes programs' passthrough escape sequences through to the
   outer terminal.
-- **MUX-004** A new tmux window opens in the current pane's directory.
+- **MUX-004** A new tmux window or split opens in the current pane's directory.
 - **MUX-005** `tmux.conf` loads without errors.
 - **MUX-006** herdr uses tmux's default bindings (prefix `C-b`) wherever tmux has an equivalent,
   and new panes and tabs open in the current directory. No herdr action without a tmux
