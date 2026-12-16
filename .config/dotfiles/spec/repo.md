@@ -45,10 +45,12 @@ Prefix: `REPO`
 - **REPO-010** `~/.config/dotfiles/check` runs the bats tests `.config/dotfiles/tests/*.bats`
   (REPO-042) of the checkout it lies in, `$HOME` or a worktree or clone, and fails when a test
   fails or bats prints a warning, naming it; a live test that skips outside `$HOME` (REPO-043)
-  does not fail it. It leaves out the tests tagged `network` or `slow`, and those an
-  `--exclude <tag>` names, and says how many; `--network` and `--slow` run them. Given a spec
-  name such as `agents`, it runs only that spec's tests. A usage error or a missing tool exits
-  2. However it ends, signals included, it leaves no temporary folder or worktree.
+  does not fail it. It runs the tests of one test file in parallel, as many at once as the
+  system has cores, and the test files one after another. It leaves out the tests tagged
+  `network` or `slow`, and those an `--exclude <tag>` names, and says how many; `--network`
+  and `--slow` run them. Given a spec name such as `agents`, it runs only that spec's tests.
+  A usage error or a missing tool exits 2. However it ends, signals included, it leaves no
+  temporary folder or worktree.
   (→ D-012, D-021, D-072, D-074, D-076)
 - **REPO-012** The bare repo's own config sets `core.hooksPath` to `~/.config/dotfiles/hooks`;
   `~/.config/git/config` does not set it, so project repos keep their own hooks.
