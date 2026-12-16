@@ -943,25 +943,29 @@ install_repo() {
     LC_ALL=C sort <<<"${found}"
   }
   # The dotfiles in small: an allowlist that opens nvim and mise whole, and claude through its
-  # own allowlist.
-  mkdir -p "${origin}"/.config/{dotfiles,nvim,mise} "${origin}/.claude"
+  # own allowlist, which opens only the dotfiles' skill links in skills/.
+  mkdir -p "${origin}"/.config/{dotfiles,nvim,mise} "${origin}/.claude/skills"
   printf '%s\n' '/*' '!/.config/' '/.config/*' '!/.config/nvim/' '!/.config/mise/' \
     '!/.claude/' '*.local' '*.local.*' >"${origin}/.config/dotfiles/gitignore"
-  printf '%s\n' '*' '!.gitignore' '!settings.json' >"${origin}/.claude/.gitignore"
+  printf '%s\n' '*' '!.gitignore' '!settings.json' '!skills/' 'skills/*' '!skills/dotfiles-*' \
+    >"${origin}/.claude/.gitignore"
+  ln -s ../../.config/nvim "${origin}/.claude/skills/dotfiles-x"
   printf 'x\n' | tee "${origin}/.claude/settings.json" "${origin}/.config/nvim/init.lua" \
     "${origin}/.config/mise/config.toml" >/dev/null
   git init -q -b main "${origin}"
   commit_in "${origin}" first
   # A machine with its own config: nvim linked into another repo, a leftover mise file, a
   # machine-local file, a ~/.gitconfig, state in the old ~/.config/claude, and a ~/.claude in
-  # use: a login, its own settings.json, a hidden folder and sessions.
+  # use: a login, its own settings.json, a hidden folder, sessions, a plugin and a skill that
+  # another tool linked there.
   mkdir -p "${other}/nvim/after" "${home}"/.config/{mise/conf.d,claude} "${tmp}" "${from}" \
-    "${home}"/.claude/{.hidden,projects}
+    "${home}"/.claude/{.hidden,projects,plugins/p,skills}
   printf 'o\n' | tee "${other}/nvim/init.lua" "${other}/nvim/after/x.lua" \
     "${home}/.config/mise/config.toml" "${home}/.config/mise/conf.d/x.toml" \
     "${home}/.config/mise/config.local.toml" "${home}/.config/claude/state.json" \
     "${home}/.gitconfig" "${home}/.claude/.credentials.json" "${home}/.claude/settings.json" \
-    "${home}/.claude/projects/p.jsonl" >/dev/null
+    "${home}/.claude/projects/p.jsonl" "${home}/.claude/plugins/p/plugin.json" >/dev/null
+  ln -s "${other}/nvim" "${home}/.claude/skills/foreign"
   chmod 600 "${home}/.claude/.credentials.json"
   ln -s "${other}/nvim" "${home}/.config/nvim"
   export TMPDIR="${tmp}"
@@ -975,7 +979,8 @@ install_repo() {
     [[ "${output}" == *"~/${p}"* ]] || fail "the dry run does not list ~/${p}"
   done
   [[ "${output}" != *state.json* && "${output}" != *config.local.toml* ]]
-  [[ "${output}" != *credentials* && "${output}" != *.hidden* && "${output}" != *p.jsonl* ]] \
+  [[ "${output}" != *credentials* && "${output}" != *.hidden* && "${output}" != *p.jsonl*
+    && "${output}" != *plugin* && "${output}" != *foreign* ]] \
     || fail "the dry run lists Claude Code's state"
   run -0 home_state
   [[ "${output}" == "${before}" ]]
@@ -997,6 +1002,9 @@ install_repo() {
   run -0 cat "${home}/.claude/settings.json"
   [[ "${output}" == x ]]
   [[ -d "${home}/.claude/.hidden" && -f "${home}/.claude/projects/p.jsonl" ]]
+  [[ -f "${home}/.claude/plugins/p/plugin.json" && -L "${home}/.claude/skills/dotfiles-x" ]]
+  run -0 readlink "${home}/.claude/skills/foreign"
+  [[ "${output}" == "${other}/nvim" ]]
   run -0 file_mode "${home}/.claude/.credentials.json"
   [[ "${output}" == 600 ]]
   run -0 env HOME="${home}" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
