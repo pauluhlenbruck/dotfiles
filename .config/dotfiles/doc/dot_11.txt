@@ -39,12 +39,13 @@ Pull request: in the issue's own worktree, with Linear's branch name: >sh
     .config/dotfiles/check
     git add <path>...
     git commit
-    git push -u origin <branch>
-    gh pr create --base main --fill
+    .config/dotfiles/worktree submit DEV-N '<title>' <body-file>
 <
-The pull request's title and description become the commit on `main`
-(|REPO-024|): the title in the commit format, `Closes DEV-N` in the
-description. Then see |dotfiles-pull-requests|, and |dotfiles-check-branch|
+`submit` rebases the branch on `origin/main`, runs `check`, pushes and opens
+the pull request (|REPO-028|); run it again, with no title, after a later
+commit. The pull request's title and description become the commit on `main`
+(|REPO-024|): the title in the commit format, `Closes DEV-N` in the body
+file. Then see |dotfiles-pull-requests|, and |dotfiles-check-branch|
 to try the branch first.
 
 Which checks ~

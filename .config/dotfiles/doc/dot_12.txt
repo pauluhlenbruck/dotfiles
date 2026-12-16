@@ -9,11 +9,9 @@ that CI tests: it runs the install script on a clean system, then every test
 there, the slow ones too (|REPO-035|, |REPO-029|). The job summary names the
 tests that failed.
 
-GitHub merges a pull request only when those jobs passed on a branch up to
-date with `main` (|REPO-030|): after another merge, click "Update branch" and
-wait for them again; if one fails, ask the issue's session to fix it. You
-review and merge it (squash); as admin you can still push to `main`. Then
-deploy from `$HOME`: >sh
+Wait for those jobs to pass on a branch up to date with `main` (|REPO-025|);
+if one fails, ask the issue's session to fix it. You review and merge it
+(squash). Then deploy from `$HOME`: >sh
     dotfiles pull --ff-only
     ~/.config/dotfiles/check
     ~/.config/dotfiles/worktree finish DEV-N

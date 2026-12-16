@@ -231,7 +231,7 @@ straight to `main` (nothing tests them there).
 Costs: GitHub writes the squash commit, so the `commit-msg` hook never sees its message; the
 pull request title and description must carry it. A clean-machine change goes live only after
 the CI jobs pass and the user merges it; a system outside the job matrix stays untested.
-Affects: REPO-022, REPO-023, REPO-024, REPO-030, REPO-046, AGENT-005, AGENT-011
+Affects: REPO-022, REPO-023, REPO-024, REPO-046, AGENT-005, AGENT-011
 
 ## D-021 · 2026-12-11 · `check` checks the checkout it lies in; live-only tests skip
 `check` takes its root from its own location: `<root>/.config/dotfiles/check` checks `<root>`.
@@ -416,28 +416,7 @@ Affects: TMPL-016, TMPL-017
 Superseded by D-088.
 
 ## D-031 · 2026-12-12 · A ruleset blocks merging a stale or red pull request; admins bypass it
-A ruleset on `main` requires the `check` job to pass on a branch up to date with `main`, and
-pull requests merged by squash only. The Repository admin role bypasses it in mode `always`.
-The user brings an out-of-date pull request up to date with GitHub's "Update branch" right
-before merging it; if `check` then fails, the issue's session rebases and fixes it
-(REPO-025).
-Why: merging one pull request leaves the green check of the others tested against an older
-`main`, and two branches can merge cleanly in git and still break `main` together, for
-example with the same rule ID. Requiring an up-to-date branch makes GitHub rerun `check` on
-what the merge will produce. Direct commits are pushed to `main` with no
-check status, so they need a bypass; GitHub has no bypass for pushes only, and in mode
-`always` the merge button stays blocked unless the admin chooses to bypass. The user knows
-which pull request merges next, so only that one is updated, and an idle session has nothing
-that tells it `main` moved. The merge commit "Update branch" adds disappears in the squash.
-Rejected: a merge queue (GitHub offers it only to repositories owned by an organization);
-the issue's session rebasing every open pull request after each merge (nothing starts it, and
-CI would rerun on branches not merged yet); an Action that updates every open pull request
-(code to keep, CI runs for nothing); bypass mode `exempt` (it would unblock the merge button
-silently).
-Costs: each merge but the first in a row waits for one more `check` run. A branch updated on
-GitHub is ahead of its worktree: a session sent back to it pulls or rebases before pushing.
-`check` sees the ruleset only through `gh api`, so it is a live-only line.
-Affects: REPO-024, REPO-025, REPO-030
+Withdrawn.
 
 ## D-032 · 2026-12-12 · A folder with its own allowlist may be opened whole
 The allowlist may open a whole folder that another tool also writes to, if the folder tracks
@@ -544,7 +523,7 @@ The workflows meet it this way:
   failing command before a pipe fails the step (`cargo metadata | jq` in the Rust template hid
   one).
 - Every `if:` is wrapped in `${{ }}`. Every job's `name:` is its ID: the name is the status
-  check that rulesets require (`check` in REPO-030), so another name would break them.
+  check that rulesets require, so another name would break them.
 - Jobs run on `ubuntu-26.04`, the image `ubuntu-latest` already pointed to. jactionlint's
   `deprecated-runner-label` reports the label once GitHub announces its retirement, so a
   `mise up` that brings a newer jactionlint makes `check` fail before the image goes away.
@@ -575,7 +554,7 @@ but they need the GitHub API and a token, and the dotfiles use SSH locally and k
 token there. `--no-online` is needed because jactionlint goes online whenever
 `JACTIONLINT_ONLINE` is set, and then takes `gh`'s token. `strict` makes a skipped lookup fail
 instead of passing silently. The step is in a job that runs `check`, not a job of its own, so a
-required status check (REPO-030) covers it and TMPL-016 keeps it the same in every template.
+required status check covers it and TMPL-016 keeps it the same in every template.
 `--select` leaves the offline rules to `check` and to projects' `scripts/check` (D-042);
 `--profile pedantic` turns on `unpinnable-action`'s pedantic checks
 (TMPL-018, REPO-031). The templates use the `jdx/jactionlint` action, which downloads the version
@@ -785,7 +764,7 @@ Affects: REPO-022, REPO-034
 
 ## D-051 · 2026-12-12 · CI runs on every pull request and weekly
 `.github/workflows/ci.yml` runs on every pull request to `main`, every push to `main`, once a
-week on `main`, and by hand. Its jobs are required checks.
+week on `main`, and by hand.
 Why: that tests every change on a clean machine, including changes to the install script itself
 (D-020). A filter on paths would have to list everything the install reads (packages, the shell
 files, mise, `check` itself) and would need an extra always-reporting job, because a skipped
@@ -793,10 +772,8 @@ required check stays pending. The weekly run catches `latest` tools and images b
 install between changes.
 Rejected: only pull requests that touch certain paths or carry a label (the list of paths drifts, and a required check needs a gate job); only on `main` (a breaking
 change is found after the merge).
-Costs: GitHub turns a scheduled workflow off after 60 days without repository activity. The
-jobs' names carry the image (`ci (ubuntu:latest)`), so adding a system changes the list of
-required checks.
-Affects: REPO-035, REPO-030
+Costs: GitHub turns a scheduled workflow off after 60 days without repository activity.
+Affects: REPO-035
 
 ## D-052 · 2026-12-13 · Clean-machine changes go through a pull request
 Superseded by D-020.
@@ -1143,8 +1120,7 @@ path, link or reference resolves. It never searches prose or script source for w
 Rules about what an agent's skill says, and rules whose behavior only a slow test shows (the
 install script in `ci.yml`), have no test or keep only their lint part; the
 `dotfiles-drift` review judges them. Every test can run in CI (D-088): a rule about something
-CI cannot reach, the GitHub ruleset that only an admin's `gh` login can read (REPO-030), has no
-test either, and the review reads the ruleset itself. Workflows are config: their tests query them with yq, and
+CI cannot reach has no test either. Workflows are config: their tests query them with yq, and
 the steps they look for carry an `id:`; a step's `run:` script can be run with stand-ins for
 the commands it calls.
 Why: a grep for a phrase passes while the behavior is broken and fails when a sentence is
@@ -1161,7 +1137,7 @@ so a list is joined and compared in the shell, and its `|` binds tighter than `a
 `and` after a pipe needs parentheses. Options inside a `run:` script are still found by
 substring.
 Affects: AGENT-005, AGENT-007, AGENT-008, AGENT-009, AGENT-010, AGENT-011, AGENT-012,
-AGENT-013, REPO-003, REPO-019, REPO-029, REPO-030, REPO-033, REPO-034, REPO-035, REPO-036, REPO-041,
+AGENT-013, REPO-003, REPO-019, REPO-029, REPO-033, REPO-034, REPO-035, REPO-036, REPO-041,
 MISE-001, MISE-010, MISE-015, MISE-016, TMPL-006, TMPL-014, TMPL-015, TMPL-016, TMPL-017,
 TMPL-018, TMPL-019, TMPL-020, TMPL-022
 
@@ -1354,8 +1330,8 @@ Claude Code's global settings deny the Bash commands that break a prohibition an
 under (AGENT-017), and a `pre-push` hook refuses a push to `main` from a worktree (REPO-047).
 The prohibitions stay in the instructions: the deny rules match command text and catch a slip,
 not `sh -c` or a full path to git.
-Why: Claude Code runs in mode `auto` (`permissions.defaultMode` in its settings) and the owner's role bypasses the ruleset
-(REPO-030), so nothing else stops a slip; deny rules hold in every mode, `auto` included.
+Why: Claude Code runs in mode `auto` (`permissions.defaultMode` in its settings), so nothing
+else stops a slip; deny rules hold in every mode, `auto` included.
 They are settings, not hooks, so AGENT-004 holds. A push to `main` is wrong only from a
 worktree, which a command pattern cannot see; the hook sees it, and holds for every agent.
 Rejected: a global PreToolUse hook (AGENT-004); denying `git push … main` (it also stops the
@@ -1422,7 +1398,7 @@ automated); an optional issue line on direct commits (the guard would rest on th
 alone).
 Costs: nothing records ahead of time which issues may run in parallel; the user decides when
 starting one. A direct change is checked by CI only once it is on `main`.
-Affects: REPO-019, REPO-022, REPO-023, REPO-026, REPO-030, REPO-040, REPO-046, AGENT-009,
+Affects: REPO-019, REPO-022, REPO-023, REPO-026, REPO-040, REPO-046, AGENT-009,
 AGENT-012, AGENT-013
 
 ## D-086 · 2026-12-15 · macOS on Apple silicon, with the Homebrew the user installed
@@ -1454,7 +1430,7 @@ must avoid the GNU-only options of `sed`, `date`, `stat`, `readlink`, `find`, `t
 and `mktemp`, and the GNU-only tools `timeout`, `setsid` and `sha256sum`; the macOS CI job
 catches them. It runs the current macOS: once that is newer than macOS 26, nothing tests the
 oldest release supported.
-Affects: MISE-007, REPO-029, REPO-030, REPO-034, REPO-035, REPO-039
+Affects: MISE-007, REPO-029, REPO-034, REPO-035, REPO-039
 
 ## D-087 · 2026-12-15 · On macOS the shell runs Homebrew's bash, ahead of the system's
 `~/.bash_profile` puts `~/.local/bin`, then Homebrew's `bin` and `sbin` first on `PATH` itself,
@@ -1496,7 +1472,7 @@ plugins, the parsers and a Rust toolchain on each system, and a failure is one l
 longer runs `check` in a plain clone, the worktree case; each worktree session does. `mise
 install` brings the extras too, so CI no longer shows that no tracked file needs one
 (MISE-018). Raising `min_version` means a new pin and installer sha256 in `install`.
-Affects: REPO-029, REPO-030, REPO-035, MISE-013
+Affects: REPO-029, REPO-035, MISE-013
 
 ## D-089 · 2026-12-16 · A skill only the user starts says so in a Claude Code field
 A skill that is a review the user asks for by name sets `disable-model-invocation: true` in its

@@ -678,10 +678,13 @@ signal_check() {
   run -2 "${w}" finish
   run -2 "${w}" start --no-agent
   run -2 "${w}" start --no-agent DEV-1
+  run -2 "${w}" submit
+  run -2 "${w}" submit dev-1
+  run -2 "${w}" submit DEV-1 'a title'
 }
 
 # bats test_tags=REPO-028
-@test "REPO-028: worktree start and finish leave the state the rule names" {
+@test "REPO-028: worktree start, finish and submit leave the state the rule names" {
   .config/dotfiles/worktree-test
 }
 

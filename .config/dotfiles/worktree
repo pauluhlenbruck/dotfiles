@@ -5,13 +5,20 @@
 # Claude Code in its .config with the issue as its task and TMPDIR set to the issue's own
 # temp folder /tmp/wt/dev-N; with --no-agent it leaves herdr and Claude Code out. `finish`
 # removes all of that after the pull request merges, and herdr's part only if herdr answers.
+# `submit` takes the issue's commits to GitHub: it rebases the branch on origin/main, runs the
+# worktree's own `check`, pushes, and opens the pull request, or updates the open one when a
+# title and body are given. It prints the pull request's URL last. Nothing is pushed when the
+# worktree has uncommitted changes, the rebase stops or `check` fails.
 # Works on the bare repo ~/.dotfiles, wherever this script lies. $WORKTREE_TMP_ROOT replaces
 # /tmp/wt, for worktree-test only.
 # Usage: worktree [--session <name>] start [--no-agent] DEV-N <branch> [<title>]
 #        worktree [--session <name>] finish [--force] DEV-N
+#        worktree submit DEV-N [<title> <body-file>]
 #   --session  the herdr session to drive (default: the running one)
 #   --no-agent only the worktree, mise's ignore and the temp folder; no herdr, no Claude Code
 #   --force    finish without a merged pull request, dropping uncommitted changes
+#   <title>    the pull request's title, in the commit format (REPO-024)
+#   <body-file> its description, with the line `Closes DEV-N`; both are needed to open it
 # What follows needs bash 5; macOS's own /bin/bash is 3.2 (D-086).
 if ((BASH_VERSINFO[0] < 5)); then
   printf '%s: needs bash 5 or newer, not %s: put Homebrew'"'"'s bash first on PATH\n' \
@@ -22,7 +29,8 @@ set -euo pipefail
 shopt -s inherit_errexit
 
 readonly USAGE='usage: worktree [--session <name>] start [--no-agent] DEV-N <branch> [<title>]
-       worktree [--session <name>] finish [--force] DEV-N'
+       worktree [--session <name>] finish [--force] DEV-N
+       worktree submit DEV-N [<title> <body-file>]'
 readonly REPO="${HOME}/.dotfiles"
 readonly WT_ROOT="${HOME}/wt"
 readonly TMP_ROOT="${WORKTREE_TMP_ROOT:-/tmp/wt}"
@@ -332,6 +340,53 @@ cmd_finish() {
   printf 'worktree: finished %s%s\n' "${issue}" "${branch:+ (${branch})}"
 }
 
+cmd_submit() {
+  (($# == 1 || $# == 3)) || usage 'submit takes DEV-N and, to open or retitle, a title and a body file'
+  local issue="$1" title="${2:-}" body="${3:-}"
+  [[ "${issue}" =~ ^DEV-[0-9]+$ ]] || usage "not an issue id: ${issue}"
+  if (($# == 3)); then
+    [[ -n "${title}" ]] || usage 'the title is empty'
+    [[ -f "${body}" ]] || usage "no such body file: ${body}"
+    grep -qxF "Closes ${issue}" "${body}" \
+      || usage "${body} has no line \"Closes ${issue}\" (REPO-024)"
+  fi
+  local path="${WT_ROOT}/${issue,,}"
+  local branch
+  branch="$(worktree_branch "${path}")"
+  [[ -n "${branch}" ]] \
+    || die "${path} is no worktree with a branch checked out (a rebase left unfinished?)"
+
+  # The pull request of the branch, if it has one: its state and URL.
+  local repo pr state='' url=''
+  repo="$(github_repo)"
+  pr="$(gh pr view "${branch}" --repo "${repo}" --json state,url \
+    -q '.state + " " + .url' 2>/dev/null || true)"
+  read -r state url <<<"${pr}"
+  [[ "${state}" != MERGED ]] || die "the pull request of ${branch} is merged already: ${url}"
+  if [[ "${state}" != OPEN ]] && (($# == 1)); then
+    usage "${branch} has no open pull request: give a title and a body file"
+  fi
+
+  local dirty
+  dirty="$(command git -C "${path}" status --porcelain)"
+  [[ -z "${dirty}" ]] || die "${path} has uncommitted changes; commit or remove them first:
+${dirty}"
+  command git -C "${path}" fetch --quiet origin
+  command git -C "${path}" rebase --quiet origin/main >&2 \
+    || die "the rebase on origin/main stopped; finish it in ${path}, then run submit again"
+  "${path}/.config/dotfiles/check" >&2 || die "check failed in ${path}; nothing was pushed"
+  command git -C "${path}" push --quiet --force-with-lease -u origin "${branch}"
+
+  if [[ "${state}" != OPEN ]]; then
+    url="$(gh pr create --repo "${repo}" --base main --head "${branch}" --title "${title}" \
+      --body-file "${body}" | tail -n 1)"
+    [[ -n "${url}" ]] || die "gh opened no pull request for ${branch}"
+  elif (($# == 3)); then
+    gh pr edit "${branch}" --repo "${repo}" --title "${title}" --body-file "${body}" >/dev/null
+  fi
+  printf 'worktree: %s is pushed; its pull request:\n%s\n' "${branch}" "${url}"
+}
+
 main() {
   if [[ "${1:-}" == --session ]]; then
     (($# >= 2)) || usage '--session needs a name'
@@ -344,6 +399,7 @@ main() {
   case "${cmd}" in
     start) cmd_start "$@" ;;
     finish) cmd_finish "$@" ;;
+    submit) cmd_submit "$@" ;;
     *) usage "unknown command: ${cmd}" ;;
   esac
 }
