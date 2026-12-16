@@ -3,6 +3,7 @@
     "defaultMode": "auto",
     "deny": [
       "Bash(* --no-verify*)",
+      "Bash(* commit -n*)",
       "Bash(* add -A*)",
       "Bash(* add --all*)",
       "Bash(* add .)",
