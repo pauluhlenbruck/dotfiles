@@ -8,7 +8,7 @@ What					How ~
 Base system packages (git, curl, a C	The system package manager
 toolchain; the full list per package
 manager is in `.config/dotfiles/install`)
-Optional system tools (MISE-015),	The system package manager, on
+Optional system tools (|MISE-015|),	The system package manager, on
 e.g. Podman				machines that use them
 mise					Updates itself, or `mise self-update`
 Every other user-level tool		`mise up`, then commit `mise.lock`
@@ -33,7 +33,7 @@ A project's dependencies and dev tools	Its package manager, e.g.
   `~/.config/mise/config.toml` to have it on every machine, or in the
   untracked `~/.config/mise/config.local.toml` for this machine only. An
   extra needs no reason, and nothing tracked may rely on one. The tools above
-  `# Extras` are the core the dotfiles need (MISE-017).
+  `# Extras` are the core the dotfiles need (|MISE-017|).
 
 Next: |dot_06.txt|  Contents: |dotfiles|
 

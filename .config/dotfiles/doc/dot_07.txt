@@ -4,14 +4,8 @@
 
 How it fits together                                 *dotfiles-fits-together*
 
-mise installs every user-level tool from `~/.config/mise/config.toml`, and
-`mise.lock` keeps machines on the same versions. Extras for one machine only
-come from the untracked `config.local.toml` (see |dotfiles-upgrading|). Each
-project pins its own toolchain, dependencies and lint configs, so it works
-without mise or `~/.config`.
-
-The two diagrams below show the model at a glance. Where they and the spec
-disagree, the spec holds.
+The two diagrams below show the model of |dotfiles-approach| at a glance.
+Where they and the spec disagree, the spec holds.
 
 ------------------------------------------------------------------------------
 Layers and scopes                                           *dotfiles-layers*
@@ -66,13 +60,12 @@ always there; the dashed one is optional. >
   │  toolchain pins, lockfiles                    configs, scripts, CI       │
   └──────────────────────────────────────────────────────────────────────────┘
 <
-The language managers are uv, pnpm and rustup; mise installs rustup the first
-time a repository needs Rust, and from then on it updates itself. The setup
-script is `~/.config/dev-templates/<language>/setup-project.sh`. A project
-created by hand, an existing one, or one you only contribute to works the
-same without it. The script starts a new project; it does not update one.
-Later template changes reach a project only when you port them by hand.
-An agent asked for a new project follows the `dotfiles-new-project` skill.
+The language managers are uv, pnpm and rustup. The setup script is
+`~/.config/dev-templates/<language>/setup-project.sh`. A project created by
+hand, an existing one, or one you only contribute to works the same without
+it. The script starts a new project; it does not update one. Later template
+changes reach a project only when you port them by hand. An agent asked for
+a new project follows the `dotfiles-new-project` skill.
 
 ------------------------------------------------------------------------------
 Known limitations                                  *dotfiles-limitations*
@@ -81,15 +74,13 @@ Known limitations                                  *dotfiles-limitations*
   per-repository versions are not available locally.
 - ruff and ty are not installed outside repositories; the editor runs them
   through `uvx` from cache.
-- `cargo` is unavailable outside a Rust repository, so a new project needs its
-  pin first (see |dotfiles-python-rust|). Rust CLIs come from mise as prebuilt
-  binaries rather than `cargo install`.
+- `cargo` is unavailable outside a Rust repository, so a new project starts
+  through `mise exec` (see |dotfiles-python-rust|). Rust CLIs come from mise
+  as prebuilt binaries rather than `cargo install`.
 - `claude doctor` reports Claude Code as a non-native install.
 - On macOS, a program that starts the system's `/bin/bash` (bash 3.2) as an
   interactive shell gets a broken setup: the dotfiles need bash 5.1 or
   later, which on a Mac only Homebrew provides.
-- On FreeBSD and musl-based distros, some mise tools may lack prebuilt
-  binaries.
 
 Contents: |dotfiles|
 

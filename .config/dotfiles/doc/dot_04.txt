@@ -7,8 +7,8 @@ Day to day                                            *dotfiles-day-to-day*
 - `dotfiles` is git for the dotfiles: `dotfiles status`, `dotfiles diff`,
   `dotfiles log`.
 - Add files by explicit path only: `dotfiles add <file>`. Never
-  `dotfiles add .` or `-A`, which would sweep in all of `$HOME`. Check a file
-  is portable before adding it.
+  `dotfiles add .`, `add -A` or `commit -a`, which would sweep in all of
+  `$HOME`. Check a file is portable before adding it.
 - `dotfiles status` lists untracked files in opened folders: add or delete
   them (see |dotfiles-whats-tracked|).
 - After a change, run `~/.config/dotfiles/check`;
@@ -16,9 +16,7 @@ Day to day                                            *dotfiles-day-to-day*
   `dotfiles commit` and `dotfiles push`.
 - On another machine, `dotfiles pull` brings the change, and the hooks run
   `mise install`.
-- `dotfiles help` opens this manual from the shell, `dotfiles help {topic}`
-  one topic; in Neovim, `:help dotfiles`. Git's own help is `git help`.
-  `:help REPO-038` opens a spec rule, `:help D-062` a decision.
+- Help: see |dotfiles|. Git's own help is `git help`.
 - Git in every repository: the first `git push` of a branch sets its
   upstream, and `git fetch` drops branches deleted on the remote. Conflict
   markers show the merge base, and git replays a conflict resolution you

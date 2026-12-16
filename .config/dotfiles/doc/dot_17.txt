@@ -6,11 +6,10 @@ In a fork                                                 *dotfiles-in-a-fork*
 
 A fork without Linear keeps working, but the `commit-msg` hook rejects every
 commit without a `DEV-N` line. Either export `DOTFILES_NO_ISSUE=1`, or delete
-`hooks/commit-msg` together with the spec rules that require it (REPO-020,
-REPO-021, REPO-027) and the issue steps in `.config/AGENTS.md` and the
-skills. Keep the other hooks: `pre-commit` keeps secrets out of commits,
-`pre-push` keeps a worktree from pushing to `main`, and the rest run
-`mise install` after a pull.
+`hooks/commit-msg` together with the spec rules that require it (|REPO-020|,
+|REPO-021|, |REPO-027|) and the issue steps in `.config/AGENTS.md` and the
+skills. Keep the other hooks (|dotfiles-installation|); `pre-push` also keeps
+a worktree from pushing to `main`.
 
 The install script's default clone URL names the owner's repository
 `pauluhlenbruck/dotfiles`. Point it at your fork.

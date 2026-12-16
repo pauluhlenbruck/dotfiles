@@ -6,10 +6,10 @@ Checking a branch                                  *dotfiles-check-branch*
 
 In a worktree or a clone, run that checkout's own `.config/dotfiles/check`:
 it checks the checkout's files and skips, as `live`, the tests only `$HOME`
-can answer. A skip still exits 0. `check repo` runs only the tests of
-`spec/repo.md`. `check` leaves out the tests tagged `network` or `slow` and
-says how many; `check --network --slow` runs them too; which changes need
-them: |dotfiles-by-hand|. How the tests are written: |REPO-042|, |REPO-043|.
+can answer. A skip still exits 0. `check` leaves out the tests tagged
+`network` or `slow` and says how many; `check --network --slow` runs them
+too; which changes need them: |dotfiles-by-hand|. How the tests are written:
+|REPO-042|, |REPO-043|.
 
 To try a branch before it is merged, run `.config/dotfiles/try nvim` (or
 `tmux`, `herdr`, `bash`) in its worktree, with any arguments for the tool

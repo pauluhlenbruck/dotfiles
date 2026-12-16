@@ -32,9 +32,10 @@ native install (`~/.local/bin/claude`, `~/.local/share/claude`) so it does not
 shadow mise's.
 
 On a machine that already used Claude Code, the install moved its old
-`~/.claude` into `~/.dotfiles-backup/<timestamp>/`, login included (REPO-034):
-log in again, and take from the backup what is worth keeping. The same goes
-for any other agent that was logged in before: it may ask for a new login.
+`~/.claude` into `~/.dotfiles-backup/<timestamp>/`, login included
+(|REPO-034|): log in again, and take from the backup what is worth keeping.
+The same goes for any other agent that was logged in before: it may ask for
+a new login.
 
 ------------------------------------------------------------------------------
 Python and Rust                                   *dotfiles-python-rust*

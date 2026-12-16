@@ -3,7 +3,7 @@
                     DOTFILES MANUAL - TABLE OF CONTENTS            *dotfiles*
 
 The dotfiles configure the shell, git, Neovim, the terminal multiplexers, mise
-and the coding agents, the same way on every Linux machine. This help is
+and the coding agents, the same way on every supported system. This help is
 their manual: `dotfiles help` opens it from the shell, `dotfiles help {topic}`
 one topic. See |help.txt| for moving around in help: CTRL-] follows a
 link, CTRL-O jumps back and `gO` shows an outline.
@@ -32,9 +32,8 @@ Maintenance guide                                       *dotfiles-maintaining*
 
 How the owner changes these dotfiles: issues, commits, branches, upgrades. It
 gives the steps you take by hand and links the spec rules behind them instead
-of repeating them. Using them is in the |dotfiles-user-manual|, and
-`~/.github/README.md` is the front page; the rules are in
-`~/.config/dotfiles/spec/README.md`, the reasons in
+of repeating them. Using them is in the |dotfiles-user-manual|; the rules
+are in `~/.config/dotfiles/spec/README.md`, the reasons in
 `~/.config/dotfiles/decisions.md`. In a fork, keep what fits your own way of
 working and drop the rest (see |dotfiles-in-a-fork|).
 

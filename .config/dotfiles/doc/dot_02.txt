@@ -5,10 +5,10 @@
 Installation                                        *dotfiles-installation*
 
 Install with the command in the README (`~/.github/README.md`), which also
-lists the supported systems. You need one of them, `curl`, and a user that
-may use `sudo`. On macOS, install Homebrew in `/opt/homebrew` first: without
-it the script stops and prints Homebrew's install command. Homebrew also
-brings the Xcode Command Line Tools, with `git`.
+lists the supported systems and what you need. On macOS, install Homebrew in
+`/opt/homebrew` first: without it the script stops and prints Homebrew's
+install command. Homebrew also brings the Xcode Command Line Tools, with
+`git`.
 
 The install script installs the system packages the tools need, clones the
 repository bare into `~/.dotfiles`, checks it out, and installs mise and every
@@ -42,9 +42,8 @@ The dotfiles are the owner's personal setup. Installed as they are, they
 change a machine like this:
 
 - `~/.dotfiles` follows the owner's `main`: `dotfiles pull` brings whatever
-  is there, the hooks included, and the hooks then run `mise install` on the
-  pulled lockfile. Some changes to the hooks and the tool list reach `main`
-  without a review.
+  is there, the hooks and the tool list included. Some changes to them reach
+  `main` without a review.
 - Claude Code runs in permission mode `auto` with model `opus` in every
   project, and its folder is `~/.config/claude` (|dotfiles-claude-code|).
 - `~/.gitconfig` moves into the backup.
@@ -67,7 +66,7 @@ script at your fork, with `<you>` your GitHub account: >sh
 	  DOTFILES_REPO=https://github.com/<you>/dotfiles.git sh
 <
 |dotfiles-in-a-fork| in the maintenance guide says what to change there: the
-issue hook and the rules that name the owner's repository.
+issue hook and the install script's clone URL.
 
 Next: |dot_03.txt|  Contents: |dotfiles|
 

@@ -8,11 +8,10 @@ To change something yourself rather than through Claude, answer three
 questions: which issue, which route, which checks.
 
 Which issue ~
-A small change, such as an alias, a typo or a setting, that touches no spec
-rule or decision, adds no file and leaves the install script and `.github/`
-alone goes to the open `Housekeeping` issue (|REPO-040|). Anything else gets
-an issue of its own (|dotfiles-issues|); a change in what the dotfiles should
-do changes its spec rule first.
+A small change, such as an alias, a typo or a setting, goes to the open
+`Housekeeping` issue; |REPO-040| says what counts as small. Anything else
+gets an issue of its own (|dotfiles-issues|); a change in what the dotfiles
+should do changes its spec rule first.
 
 Which route ~
 A change reaches `main` one of two ways (|REPO-022|). Direct is the default.
@@ -28,10 +27,10 @@ Direct: in `$HOME`, with nothing else uncommitted: >sh
     dotfiles commit
     dotfiles push
 <
-Name each path: `dotfiles add -A`, `add .` and `commit -a` would sweep in all
-of `$HOME`. The message is `<component>: <what changed> (<RULE-IDs>)`, then a
-blank line and `Part of DEV-N` or `Closes DEV-N` (|REPO-020|). A `Closes`
-commit pushed to `main` sets the issue to Done (|REPO-027|).
+Name each path (|dotfiles-day-to-day|). The message is
+`<component>: <what changed> (<RULE-IDs>)`, then a blank line and
+`Part of DEV-N` or `Closes DEV-N` (|REPO-020|). A `Closes` commit pushed to
+`main` sets the issue to Done (|REPO-027|).
 
 Pull request: in the issue's own worktree, with Linear's branch name: >sh
     ~/.config/dotfiles/worktree start --no-agent DEV-N <branch>
@@ -57,9 +56,8 @@ Which checks ~
   upgrade the tools, see |dotfiles-upgrades|.
 - `.config/nvim/`: `check --network --slow editor` (|NVIM-007|).
 - `.config/dev-templates/`: `check --network --slow templates`.
-- A new file: open its place in the allowlist `~/.config/dotfiles/gitignore`
-  (|REPO-016|). It must fall in a Scope listed in `spec/README.md` and work
-  on every supported system (|REPO-003|).
+- A new file: see |dotfiles-whats-tracked| and |dotfiles-changing-rules|; it
+  must work on every supported system (|REPO-003|).
 - What you do day to day changed: update the user manual, `doc/dot_0N.txt`.
 
 Next: |dot_12.txt|  Contents: |dotfiles|
