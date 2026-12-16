@@ -247,12 +247,10 @@ jsonc_is() {
 }
 
 # bats test_tags=TMPL-021
-@test "TMPL-021: the templates guide and the new-project skill exist, the global instructions name the skill" {
+@test "TMPL-021: the templates guide and the new-project skill exist" {
   local skill=dotfiles-new-project
   [[ -f "${TEMPLATES}/AGENTS.md" ]] || fail "no ${TEMPLATES}/AGENTS.md"
   [[ -f ".config/agents/skills/${skill}/SKILL.md" ]] || fail "no skill ${skill}"
-  grep -qF "\`${skill}\` skill" .config/agents/AGENTS.md \
-    || fail ".config/agents/AGENTS.md does not point to the ${skill} skill"
 }
 
 # bats test_tags=TMPL-022

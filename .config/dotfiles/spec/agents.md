@@ -71,9 +71,7 @@ Prefix: `AGENT`
   user's request to commit there also covers rebasing the branch on `origin/main`, running the
   worktree's `check` (exit 0), pushing the branch and opening its pull request with
   `gh pr create` (REPO-024). An agent never pushes to `main` from a worktree and never merges a
-  pull request. After the user merges it, `$HOME` pulls `main` (`--ff-only`), `check` runs
-  there, and then `worktree finish` cleans up. `dotfiles-change` and `dotfiles-worktree` hold
-  these steps. (→ D-027)
+  pull request. (→ D-027)
 - **AGENT-015** `~/.config/agents/AGENTS.md` tells an agent to delete only paths its own
   session created, each by its exact path, and never to delete with a glob over a location
   other sessions share, such as `/tmp`, `~/wt` or the bare repo's `worktrees/`.
@@ -89,9 +87,7 @@ Prefix: `AGENT`
   that break an agent prohibition: any with ` --no-verify` (it skips the hooks of REPO-021,
   REPO-037 and REPO-047), `add -A`, `add --all`, `add .`, `commit -a` and `commit --all`
   (`~/.config/AGENTS.md`); any that names `DOTFILES_NO_ISSUE` (REPO-020); and
-  `gh pr merge` (AGENT-013). The rules match command text, so they catch a slip, not a
-  workaround such as `sh -c` or a full path to git; the prohibitions stay in the instructions.
-  (→ D-082)
+  `gh pr merge` (AGENT-013). The prohibitions stay in the instructions. (→ D-082)
 - **AGENT-018** Each skill's `SKILL.md` starts with YAML front matter that a strict YAML
   parser reads, holding a `name` equal to the skill's folder name, of 1 to 64 characters from
   `a-z`, `0-9` and single hyphens, with no hyphen at either end, and a `description` of 1 to

@@ -10,8 +10,8 @@ Prefix: `MISE`
   package that is not in its variable. (→ D-057)
 - **MISE-015** Besides MISE-001's packages, only these optional system tools come from the OS
   package manager, and only on machines that use them: Podman, the rootless container engine
-  (apt: `podman`, `uidmap`, `passt`). Each tool's reason is in the linked decision. None is a
-  user-level binary in MISE-004's sense, and `.config/dotfiles/install` installs none of them.
+  (apt: `podman`, `uidmap`, `passt`). None is a user-level binary in MISE-004's sense, and
+  `.config/dotfiles/install` installs none of them.
   (→ D-053)
 - **MISE-004** Every user-level binary (base tools of each language, editor and its language
   servers, CLI utilities, check tools, multiplexers, coding agents) is declared in

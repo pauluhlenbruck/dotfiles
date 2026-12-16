@@ -21,6 +21,3 @@
   `cargo install` or `uv tool install`; propose an entry there instead. Python versions are the exception: uv owns them, pinned per project.
 - Configs live in `~/.config`, tracked in a bare dotfiles repo. Read `~/.config/AGENTS.md`
   before changing anything there.
-
-## See also
-- The `dotfiles-new-project` skill: setting up a new Python, Rust or TypeScript project.

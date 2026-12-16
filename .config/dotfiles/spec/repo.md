@@ -95,8 +95,7 @@ Prefix: `REPO`
   and settings in an external service (Linear, GitHub). (→ D-020, D-085)
 - **REPO-023** `$HOME` has `main` checked out. A change on the pull request route (REPO-022)
   is built on its issue's own branch, named by Linear's `gitBranchName`, in its own git
-  worktree at `~/wt/dev-N`, which the allowlist ignores, and reaches `main` only through a
-  GitHub pull request. (→ D-020, D-026)
+  worktree at `~/wt/dev-N`, which the allowlist ignores. (→ D-020, D-026)
 - **REPO-024** A pull request is squash-merged, and GitHub deletes its branch on merge. Its
   title follows the commit format (`<component>: <what> (<RULE-IDs>)`) and its description has
   the REPO-020 line; together they are the commit message on `main`. (→ D-020, D-026)
@@ -104,7 +103,7 @@ Prefix: `REPO`
   free `D-NNN`, counted on the branch's base. Before a pull request merges, its branch is
   rebased on `main` and `check` runs; an ID that `main` has taken since is renumbered to the
   next free one on `main`, together with every reference to it in the branch and the pull
-  request title. IDs on `main` are never renumbered or reused. (→ D-022)
+  request title. (→ D-022)
 - **REPO-026** `.config/dotfiles/try <tool> [<arg>...]` starts `nvim`, `tmux`, `herdr` or `bash`
   with the configs of the checkout it lies in, without changing `$HOME` or running servers; in
   `$HOME` it exits 2. Every tool uses the live mise. `nvim` reads `<root>/.config` and keeps
@@ -189,7 +188,7 @@ Prefix: `REPO`
   and agent skills that govern them. The README links `doc/dotfiles.txt`, the chapter with the
   tag `dotfiles-installation`, which lists what the install changes on a machine, and the
   chapter with the tag `dotfiles-after-installing`; every relative link in the README, `.txt` targets
-  included, names a path in the checkout. Which chapter holds what is not a rule.
+  included, names a path in the checkout.
   (→ D-061, D-062)
 - **REPO-037** The `pre-commit` hook in `~/.config/dotfiles/hooks/` runs gitleaks on the staged
   changes with redacted output and rejects the commit when it finds a secret. A missing
