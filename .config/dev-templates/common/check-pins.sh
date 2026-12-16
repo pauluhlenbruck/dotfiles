@@ -2,8 +2,9 @@
 # Fails if the pins in the CI workflow templates drift: every tool@version they install, and
 # setup-uv's and jdx/jactionlint's version, must match the global mise lockfile, and each
 # action must be pinned to the same commit in every template. The global mise config asks for
-# "latest", so run this after every `mise up`. Toolchains are pinned only in each project (rust-toolchain.toml,
-# .python-version, .node-version, packageManager).
+# "latest", so run this after every `mise up`, and after updating the templates' actions with
+# `jactionlint update --apply`. Toolchains are pinned only in each project
+# (rust-toolchain.toml, .python-version, .node-version, packageManager).
 set -euo pipefail
 shopt -s inherit_errexit
 templates=$(readlink -f "${BASH_SOURCE[0]}")

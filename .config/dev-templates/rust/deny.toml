@@ -1,6 +1,7 @@
 # Copy to the project root. `cargo deny check` (run by scripts/rust/lint) checks advisories,
-# licences, duplicate/banned crates and sources. Keys checked against cargo-deny 0.22.3;
-# `cargo deny init` writes the fully commented reference version.
+# licences, duplicate/banned crates and sources. Keys checked against cargo-deny 0.22.3: an
+# unknown key is an error, so use only keys the installed version knows. `cargo deny init`
+# writes the fully commented reference version.
 
 [graph]
 all-features = true # check feature-gated dependencies too
