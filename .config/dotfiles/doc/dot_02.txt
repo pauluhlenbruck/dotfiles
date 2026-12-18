@@ -45,6 +45,16 @@ the old sessions, move them first, where `~/.claude` has none of its own: >
 Then delete `~/.config/claude`.
 
 ------------------------------------------------------------------------------
+Rio on Windows                                    *dotfiles-rio-windows*
+
+On a WSL2 system, Rio runs on Windows and reads the tracked
+`~/.config/rio/config.toml` from WSL, which starts WSL as its shell
+(|TERM-001|, |D-093|). Point Windows Rio at it once per machine: in
+Windows, set the user environment variable `RIO_CONFIG_HOME` to
+`\\wsl.localhost\<distro>\home\<user>\.config\rio`, then start Rio. If
+Rio opens PowerShell instead of WSL, it could not read that path.
+
+------------------------------------------------------------------------------
 Python and Rust                                   *dotfiles-python-rust*
 
 No Python or Rust toolchain is installed globally: uv installs each project's

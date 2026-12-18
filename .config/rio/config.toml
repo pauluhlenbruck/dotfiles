@@ -1,0 +1,8 @@
+# Rio terminal. One file for every supported system (TERM-001): a setting for one platform
+# goes under [platform]. On a Windows host, Windows Rio reads this file from WSL through
+# RIO_CONFIG_HOME (D-093).
+
+[platform]
+# Windows Rio opens the default WSL distro in its Linux home directory.
+windows.shell.program = "wsl.exe"
+windows.shell.args = ["~"]

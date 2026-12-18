@@ -1561,3 +1561,17 @@ treat a tracked path behind a link).
 Costs: the tracked Claude files no longer sit with the other configs in `~/.config`. A machine
 set up before moves its state from `~/.config/claude` by hand, or logs in again.
 Affects: AGENT-002, AGENT-003, SHELL-003, REPO-034
+
+## D-093 · 2026-12-18 · Windows Rio reads the tracked config from WSL
+On a supported Linux system in WSL2, Rio runs on Windows. It reads the tracked
+`~/.config/rio/config.toml` in place: the Windows user environment variable `RIO_CONFIG_HOME`
+points at `\\wsl.localhost\<distro>\home\<user>\.config\rio`, set by hand once per machine and
+never tracked. The tracked file starts WSL as Windows Rio's shell under `[platform]`.
+Why: one file to edit and track, with no copy to go stale. The variable needs no admin rights
+and shows in Windows' settings.
+Rejected: copying the file to `%LOCALAPPDATA%\rio` in the install script (the copy goes stale,
+and the install has no Windows side); a Windows symlink to the WSL file (needs admin rights or
+Developer Mode, reads the same path, and is easy to lose without notice).
+Costs: Windows Rio may not notice edits until it restarts, and falls back to its defaults when
+the WSL path cannot be read.
+Affects: TERM-001

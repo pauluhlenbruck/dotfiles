@@ -3,7 +3,7 @@
 [![ci](https://github.com/pauluhlenbruck/dotfiles/actions/workflows/ci.yml/badge.svg)](https://github.com/pauluhlenbruck/dotfiles/actions/workflows/ci.yml)
 
 Portable configs for the supported systems below, for Python, Rust and TypeScript work in
-Neovim, terminal multiplexers and coding agents. A bare git repo tracks them in place, mise
+Neovim, the Rio terminal, terminal multiplexers and coding agents. A bare git repo tracks them in place, mise
 installs every tool at a locked version, and a `check` script tests the files against
 numbered rules.
 
