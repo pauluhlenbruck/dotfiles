@@ -50,15 +50,24 @@ if [[ -f /etc/bashrc ]] && ! shopt -oq posix; then
   # shellcheck source=/dev/null
   . /etc/bashrc
 fi
-# Fedora's /etc/bashrc puts a terminal-title command first in PROMPT_COMMAND;
-# the title is the prompt's (SHELL-009), so it goes. Other entries stay (D-080).
-case "${PROMPT_COMMAND[0]-}" in
-  'printf "\033]0;%s@%s:%s\007" '* | 'printf "\033k%s@%s:%s\033'* | \
-    /etc/sysconfig/bash-prompt-xterm | /etc/sysconfig/bash-prompt-screen)
-    PROMPT_COMMAND=("${PROMPT_COMMAND[@]:1}")
-    ;;
-  *) ;;
-esac
+# Fedora's /etc/bashrc and Arch Linux's /etc/bash.bashrc put a terminal-title
+# command in PROMPT_COMMAND: first, or behind /etc/profile.d's entries in an
+# Arch login shell. The title is the prompt's (SHELL-009), so it goes. Other
+# entries stay (D-080).
+for prompt_index in "${!PROMPT_COMMAND[@]}"; do
+  case "${PROMPT_COMMAND[prompt_index]}" in
+    'printf "\033]0;%s@%s:%s\007" '* | 'printf "\033k%s@%s:%s\033'* | \
+      'printf "\033_%s@%s:%s\033'* | \
+      /etc/sysconfig/bash-prompt-xterm | /etc/sysconfig/bash-prompt-screen)
+      unset 'PROMPT_COMMAND[prompt_index]'
+      # Without gaps, so that the first entry is index 0 again.
+      PROMPT_COMMAND=("${PROMPT_COMMAND[@]}")
+      break
+      ;;
+    *) ;;
+  esac
+done
+unset prompt_index
 
 # A TERM without a terminfo entry here (e.g. tmux-256color over ssh to an older
 # host) breaks clear, less and vim: fall back to the closest entry every host

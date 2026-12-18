@@ -492,33 +492,76 @@ EOF
   [[ "${lines[-1]}" == *'"\C-i"'* ]]
 }
 
-# bats test_tags=SHELL-014
-@test "SHELL-014: Fedora's title hook leaves PROMPT_COMMAND, other entries stay" {
-  local home path commands="${BATS_TEST_TMPDIR:?}/commands"
-  home="$(fake_home)"
-  path="$(starship_path)"
-  # As /etc/bashrc leaves it: its guard set and its title hook first. A login shell has both
-  # from /etc/profile before ~/.bashrc runs.
-  # shellcheck disable=SC2016 # the commands are for the shell under test
+# kept_commands <home> <PATH> <command>...: prints the commands an interactive shell keeps of a
+# PROMPT_COMMAND that held <command>... before ~/.bashrc ran, one a line, sorted, without the
+# prompt's own.
+kept_commands() {
+  local home="$1" path="$2" commands="${BATS_TEST_TMPDIR:?}/commands"
+  shift 2
+  # As the system's bashrc leaves it: its guard set and its hooks in PROMPT_COMMAND. A login
+  # shell has both from /etc/profile before ~/.bashrc runs.
   # With starship on PATH, as where it is a system package (Omarchy), to see that its hooks and
   # the prompt's title keep the other entries.
-  run --separate-stderr clean "${home}" TERM=xterm-256color PATH="${path}" \
-    bash --norc -ic '
+  # shellcheck disable=SC2016 # the commands are for the shell under test
+  clean "${home}" TERM=xterm-256color PATH="${path}" bash --norc -ic '
     BASHRCSOURCED=Y
-    PROMPT_COMMAND=("printf \"\\033]0;%s@%s:%s\\007\" \"\${USER}\" \"\${HOSTNAME%%.*}\"" keep)
+    PROMPT_COMMAND=("$@")
     . ~/.bashrc
-    printf "%s\n" "${PROMPT_COMMAND[@]}"'
-  ran_ok
-  # One command a line, sorted, without the prompt's own entries: the title (SHELL-009),
-  # Starship's hooks around the first entry, and the prompt hook that `mise activate` adds where
-  # mise is a system package (Omarchy): the clean shell finds it, and the entry is mise's own.
+    printf "%s\n" "${PROMPT_COMMAND[@]}"' kept "$@" >"${commands}.all" || return 1
+  # Not the prompt's own entries: the title (SHELL-009), Starship's hooks around the first
+  # entry, and the prompt hook that `mise activate` adds where mise is a system package
+  # (Omarchy): the clean shell finds it, and the entry is mise's own.
   # shellcheck disable=SC2016 # the title entry as prompt.bash writes it
-  grep -vxF 'PS1="\[\e]0;\u@\h: \w\a\]${PS1}"' <<<"${output}" >"${commands}.entries"
+  grep -vxF 'PS1="\[\e]0;\u@\h: \w\a\]${PS1}"' "${commands}.all" >"${commands}.entries"
   tr ';' '\n' <"${commands}.entries" >"${commands}"
   grep -vx -e _mise_hook_prompt_command -e starship_precmd_pre -e starship_precmd_post -e '' \
     "${commands}" >"${commands}.kept"
-  run --separate-stderr env LC_ALL=C sort "${commands}.kept"
-  output_is $'history -a\nkeep'
+  LC_ALL=C sort "${commands}.kept"
+}
+
+# bats test_tags=SHELL-014
+@test "SHELL-014: the system's title hook leaves PROMPT_COMMAND, other entries stay" {
+  local home path hook
+  # The hooks of Fedora's /etc/bashrc and Arch Linux's /etc/bash.bashrc: both write the xterm
+  # title with the first; inside screen Fedora has the second and Arch the third.
+  # shellcheck disable=SC2016 # the commands are for the shell under test
+  local -a hooks=(
+    'printf "\033]0;%s@%s:%s\007" "${USER}" "${HOSTNAME%%.*}" "${PWD/#$HOME/\~}"'
+    'printf "\033k%s@%s:%s\033\\" "${USER}" "${HOSTNAME%%.*}" "${PWD/#$HOME/\~}"'
+    'printf "\033_%s@%s:%s\033\\" "${USER}" "${HOSTNAME%%.*}" "${PWD/#$HOME/\~}"'
+  )
+  home="$(fake_home)"
+  path="$(starship_path)"
+  for hook in "${hooks[@]}"; do
+    # First, as /etc/bashrc and a shell that is no login shell leave it.
+    run --separate-stderr kept_commands "${home}" "${path}" "${hook}" keep
+    ran_ok
+    output_is $'history -a\nkeep'
+    # Behind the entries of /etc/profile.d, as in an Arch Linux login shell.
+    run --separate-stderr kept_commands "${home}" "${path}" '' before "${hook}" keep
+    ran_ok
+    output_is $'before\nhistory -a\nkeep'
+  done
+}
+
+# bats test_tags=SHELL-014
+@test "SHELL-014: no PROMPT_COMMAND entry of the system writes a terminal title" {
+  local home term opts
+  home="$(fake_home)"
+  for term in xterm-256color screen-256color; do
+    for opts in -ic -lic; do
+      # What the entries print, with the system's own bashrc and profile read.
+      # shellcheck disable=SC2016 # the commands are for the shell under test
+      run --separate-stderr clean "${home}" TERM="${term}" bash "${opts}" \
+        'for c in "${PROMPT_COMMAND[@]}"; do eval "${c}"; done'
+      ran_ok
+      # The xterm title, the window name of screen and tmux, and screen's own message.
+      if [[ "${output}" == *$'\e]0;'* || "${output}" == *$'\ek'* || "${output}" == *$'\e_'* ]]; then
+        printf 'TERM=%s bash %s printed: %q\n' "${term}" "${opts}" "${output}"
+        return 1
+      fi
+    done
+  done
 }
 
 # bats test_tags=SHELL-014

@@ -42,6 +42,7 @@ Prefix: `SHELL`
   Ctrl-T files, Alt-C directories) and its `**` completion, after the system's bash-completion
   (SHELL-011). Tab keeps its SHELL-008 binding.
 - **SHELL-014** Interactive shells not in POSIX mode on a system with `/etc/bashrc` (Fedora)
-  run it once, before their own settings, then remove the terminal-title command it puts first
-  in `PROMPT_COMMAND`; the title is SHELL-009's. Every other `PROMPT_COMMAND` entry stays.
+  run it once, before their own settings. Interactive shells remove the terminal-title command
+  that Fedora's `/etc/bashrc` or Arch Linux's `/etc/bash.bashrc` puts in `PROMPT_COMMAND`,
+  wherever it stands there; the title is SHELL-009's. Every other `PROMPT_COMMAND` entry stays.
   (→ D-080)
