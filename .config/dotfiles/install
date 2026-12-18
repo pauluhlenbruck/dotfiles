@@ -41,9 +41,12 @@ readonly MISE_INSTALLER_SHA256='33116b1fc946c9d65427016d309d792b383d50fef900f79f
 #   bash (brew)                     the login shell (REPO-034): macOS ships only bash 3.2 (D-086)
 #   bash-completion /               programmable completion for bash, which ~/.bashrc loads
 #     bash-completion@2 (brew)      (SHELL-011); containers and Arch Linux's base lack it
-readonly APT_PACKAGES='git curl ca-certificates build-essential libssl-dev pkg-config bash-completion'
-readonly PACMAN_PACKAGES='git curl base-devel openssl bash-completion'
-readonly DNF_PACKAGES='git-core curl ca-certificates gcc gcc-c++ make openssl-devel pkgconf-pkg-config diffutils ncurses bash-completion'
+#   wl-clipboard (apt, pacman, dnf) wl-paste, the only way Neovim, tmux and bash read the
+#                                   clipboard on Linux (WSLg links it to Windows'); macOS ships
+#                                   pbpaste
+readonly APT_PACKAGES='git curl ca-certificates build-essential libssl-dev pkg-config bash-completion wl-clipboard'
+readonly PACMAN_PACKAGES='git curl base-devel openssl bash-completion wl-clipboard'
+readonly DNF_PACKAGES='git-core curl ca-certificates gcc gcc-c++ make openssl-devel pkgconf-pkg-config diffutils ncurses bash-completion wl-clipboard'
 readonly BREW_PACKAGES='bash bash-completion@2 openssl@3 pkgconf'
 # Homebrew's prefix on Apple silicon, the only one REPO-039 supports; the user installs it (D-086).
 readonly BREW_PREFIX='/opt/homebrew'
