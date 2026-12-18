@@ -6,3 +6,10 @@
 # Windows Rio opens the default WSL distro in its Linux home directory.
 windows.shell.program = "wsl.exe"
 windows.shell.args = ["~"]
+
+[fonts]
+# Sets regular, bold, italic and bold-italic. Where the font is not installed, Rio warns and
+# falls back to its built-in Cascadia Code Nerd Font, so Nerd Font icons still show.
+family = "JetBrainsMono Nerd Font"
+# No ligatures. JetBrains Mono draws its code ligatures through calt, not only liga.
+features = ["-liga", "-calt"]
