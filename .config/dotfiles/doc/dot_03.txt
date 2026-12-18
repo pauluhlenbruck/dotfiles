@@ -23,7 +23,8 @@ Day to day                                            *dotfiles-day-to-day*
   made before; `git rerere forget {path}` drops a wrong one.
 - bash, python, psql and other readline programs edit the command line with
   vi keys. Esc goes to normal mode; the cursor is a line in insert mode and a
-  block in normal mode.
+  block in normal mode. `v` there edits the line in Neovim, the editor git and
+  other programs open too.
 - fzf in bash: Ctrl-R searches the history, Ctrl-T inserts files, Alt-C
   changes into a directory below the current one. `**` then Tab picks paths
   for any command, e.g. `nvim **<Tab>`; plain Tab still cycles completions.

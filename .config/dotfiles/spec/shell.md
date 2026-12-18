@@ -9,9 +9,10 @@ Prefix: `SHELL`
 - **SHELL-002** Every shell that reads `~/.bashrc`, interactive or not, gets the mise shims on
   `PATH`; interactive shells also get full `mise activate bash`. A clean login shell finds the
   mise tools.
-- **SHELL-003** Every shell that reads `~/.bashrc` exports
-  `INPUTRC=$HOME/.config/readline/inputrc` and `MISE_GLOBAL_CONFIG_ROOT=$HOME/.config/mise`.
-  (→ D-056)
+- **SHELL-003** Programs started from a shell that reads `~/.bashrc`, interactive or not, find
+  the dotfiles' choices in their environment: readline programs read
+  `~/.config/readline/inputrc`, mise's global config root is `~/.config/mise`, and programs that
+  open an editor for you (git, readline's `v`, `crontab -e`) open Neovim. (→ D-056)
 - **SHELL-004** Interactive shells load `~/.config/bash/aliases.bash`, then
   `~/.config/bash/prompt.bash`, then `~/.bashrc.local` last if it exists.
 - **SHELL-005** The `dotfiles` function runs `git --git-dir=$HOME/.dotfiles --work-tree=$HOME`

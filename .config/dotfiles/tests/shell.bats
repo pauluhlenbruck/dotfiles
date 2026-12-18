@@ -155,13 +155,15 @@ path_after_login() {
 }
 
 # bats test_tags=SHELL-003
-@test "SHELL-003: login and interactive shells export the config locations" {
+@test "SHELL-003: login and interactive shells give programs the config locations and Neovim" {
   local home want
   home="$(fake_home)"
-  want="${home}/.config/readline/inputrc"$'\n'"${home}/.config/mise"
-  # One printenv per name: BSD printenv takes only one (D-086).
+  want="${home}/.config/readline/inputrc"$'\n'"${home}/.config/mise"$'\n'nvim
+  # One printenv per name: BSD printenv takes only one (D-086). git var prints the editor
+  # git would open, from the variables a program that opens an editor reads.
   # shellcheck disable=SC2016 # the commands are for the shell under test
-  local -r print='for v in INPUTRC MISE_GLOBAL_CONFIG_ROOT; do printenv "${v}"; done'
+  local -r print='for v in INPUTRC MISE_GLOBAL_CONFIG_ROOT; do printenv "${v}"; done
+    git var GIT_EDITOR'
   run --separate-stderr clean "${home}" bash -lc "${print}"
   output_is "${want}"
   run --separate-stderr clean "${home}" bash -ic "${print}"

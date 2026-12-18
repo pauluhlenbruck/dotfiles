@@ -7,6 +7,11 @@
 # Readline settings for every program that uses readline (bash, python, psql).
 export INPUTRC="${HOME}/.config/readline/inputrc"
 
+# Neovim for every program that opens an editor (git, readline's `v`, crontab).
+# Without these, they fall back to the distro's `editor`, often nano.
+export EDITOR=nvim
+export VISUAL=nvim
+
 # mise: the global config's root is its own folder, not $HOME, so a repository
 # under $HOME with only rust-toolchain.toml or .node-version never writes its
 # toolchain into the global mise.lock (D-056). mise reads it only from the
