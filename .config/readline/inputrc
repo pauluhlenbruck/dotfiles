@@ -4,9 +4,13 @@
 # is still emacs; vi mode gets the same keys from readline's own defaults.
 $include /etc/inputrc
 
-# vi editing mode; the prompt starts with (ins) or (cmd).
+# vi editing mode. The mode shows as the cursor's shape, not as text in the
+# prompt: a bar in insert mode, a block in normal mode (DECSCUSR 6 and 2;
+# \1 and \2 mark the codes as taking no width).
 set editing-mode vi
 set show-mode-in-prompt on
+set vi-ins-mode-string \1\e[6 q\2
+set vi-cmd-mode-string \1\e[2 q\2
 # Esc switches to normal mode after 10 ms instead of readline's default 500.
 set keyseq-timeout 10
 

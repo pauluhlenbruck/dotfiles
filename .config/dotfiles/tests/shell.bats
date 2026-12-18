@@ -252,13 +252,16 @@ EOF
 }
 
 # bats test_tags=SHELL-008
-@test "SHELL-008: readline uses vi editing mode and shows the mode in the prompt" {
+@test "SHELL-008: readline uses vi editing mode and shows it by the cursor's shape" {
   local home
   home="$(fake_home)"
   run --separate-stderr clean "${home}" bash -ic 'bind -v'
   ran_ok
   [[ "${output}" == *'set editing-mode vi'* ]]
   [[ "${output}" == *'set show-mode-in-prompt on'* ]]
+  # Only the cursor codes (bar, block), each between the markers of a code with no width.
+  [[ $'\n'"${output}"$'\n' == *$'\nset vi-ins-mode-string \001\e[6 q\002\n'* ]]
+  [[ $'\n'"${output}"$'\n' == *$'\nset vi-cmd-mode-string \001\e[2 q\002\n'* ]]
 }
 
 # bats test_tags=SHELL-008
