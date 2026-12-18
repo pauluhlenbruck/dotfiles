@@ -6,7 +6,7 @@ Step 2.2 of `dotfiles-change`. Run each that applies:
   yourself. Fix what it stops at, and act on each line under `review by hand`:
   raise `min_version` to `mise version` when the lock ran on a newer mise or the change
   relies on a newer feature, and pin the same version and its installer's sha256 in
-  `.config/dotfiles/install` (MISE-013).
+  `.config/dotfiles/install` (MISE-013, REPO-034).
 - `mise/config.toml` edited by hand (a tool added, removed or pinned), which `upgrade tools`
   does not cover: `mise install`, then `mise lock -g -p linux-x64,linux-arm64,macos-arm64`
   twice; the second run leaves `mise.lock` unchanged (MISE-007). Then

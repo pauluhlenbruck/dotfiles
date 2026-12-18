@@ -157,19 +157,6 @@ split_dotted_groups() {
 }
 
 # bats test_tags=MISE-013
-@test "MISE-013: install pins the mise that min_version names" {
-  local want got
-  local -r script="${BATS_TEST_TMPDIR:?}/install.sh"
-  want="$(toml "${CONFIG}" .min_version)"
-  # install without its last line, which calls main: sourced, it only sets its variables.
-  sed '$d' .config/dotfiles/install >"${script}"
-  # shellcheck disable=SC2016 # expanded by sh, not here
-  got="$(sh -c '. "$1" && printf "%s" "${MISE_PINNED_VERSION}"' _ "${script}")"
-  echo "min_version ${want}, install pins ${got}"
-  [[ -n "${got}" && "${got}" == "${want}" ]]
-}
-
-# bats test_tags=MISE-013
 @test "MISE-013: min_version is no newer than the running mise" {
   local want got newest
   require_live

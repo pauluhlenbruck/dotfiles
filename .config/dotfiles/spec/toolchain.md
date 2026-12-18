@@ -4,14 +4,10 @@ Scope: `.config/mise/**`
 Prefix: `MISE`
 
 - **MISE-001** On the system scope, mise is the only tool installed outside a package manager.
-  The OS package manager provides the packages that `.config/dotfiles/install` lists for it in
-  a variable `<MANAGER>_PACKAGES` (e.g. `APT_PACKAGES`), one per package manager of the
-  supported systems (REPO-039), and besides them only MISE-015's tools. The script installs no
-  package that is not in its variable. (→ D-057)
-- **MISE-015** Besides MISE-001's packages, only these optional system tools come from the OS
+  The OS package manager provides only REPO-048's packages and MISE-015's tools. (→ D-057)
+- **MISE-015** Besides REPO-048's packages, only these optional system tools come from the OS
   package manager, and only on machines that use them: Podman, the rootless container engine
-  (apt: `podman`, `uidmap`, `passt`). None is a user-level binary in MISE-004's sense, and
-  `.config/dotfiles/install` installs none of them.
+  (apt: `podman`, `uidmap`, `passt`). None is a user-level binary in MISE-004's sense.
   (→ D-053)
 - **MISE-004** Every user-level binary (base tools of each language, editor and its language
   servers, CLI utilities, check tools, multiplexers, coding agents) is declared in
@@ -48,8 +44,7 @@ Prefix: `MISE`
 - **MISE-012** `mise doctor` reports no problems.
 - **MISE-013** `config.toml` sets `min_version`, no newer than the running mise. When
   `mise.lock` is regenerated on a newer mise, or a change relies on a newer mise feature,
-  `min_version` is raised to the running mise's version. `.config/dotfiles/install` pins that
-  same version of mise (REPO-034), so CI (REPO-035) runs the `min_version`. (→ D-088)
+  `min_version` is raised to the running mise's version. (→ D-088)
 - **MISE-014** `mise up`, `mise install` and `mise lock` resolve `latest` and `lts` only to
   releases at least 7 days old, and mise updates itself only to such a release. A tool that
   needs a younger release (e.g. a security fix) MAY have its exact version, with a

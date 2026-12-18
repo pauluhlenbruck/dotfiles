@@ -780,7 +780,7 @@ Affects: REPO-035
 Superseded by D-020.
 
 ## D-053 · 2026-12-13 · Optional system tools are listed in MISE-015, not installed
-A tool mise cannot install, beyond MISE-001's base packages, may come from the OS package
+A tool mise cannot install, beyond REPO-048's base packages, may come from the OS package
 manager only once MISE-015 names it, with its packages; this decision records each one's
 reason. `.config/dotfiles/install` does not install them; a machine that uses one installs it
 by hand.
@@ -791,13 +791,13 @@ user-level installer can provide, so it is not a MISE-004 exception.
 Why: a tracked list keeps every machine's system tools and their reasons in one place, which
 the drift check can see. Not every machine needs a container engine, and setuid packages
 deserve a deliberate install, so the install script stays at what every machine needs.
-Rejected: widening MISE-001 and the install script's package lists (every machine, and CI's
+Rejected: widening REPO-048's package lists (every machine, and CI's
 clean containers, would get a container engine it may not use); recording them only in
 `AGENTS.local.md` (untracked, so nothing says which tools are allowed or why).
 Costs: an optional tool is installed and upgraded by hand, and nothing checks that a machine
 has it. Package names are recorded only for the package managers of machines that use the
 tool.
-Affects: MISE-001, MISE-004, MISE-015
+Affects: MISE-001, MISE-004, MISE-015, REPO-048
 
 ## D-054 · 2026-12-13 · The README is for users; the maintenance workflow is in maintaining.md
 Superseded by D-061.
@@ -838,26 +838,26 @@ can write a repository's toolchain into `mise.lock`; `{{config_root}}` in `confi
 mean `~/.config/mise` (none is used).
 Affects: SHELL-003, MISE-016, REPO-035
 
-## D-057 · 2026-12-13 · MISE-001's packages are the install script's lists
-MISE-001 names no packages. The OS package manager provides exactly what
-`.config/dotfiles/install` lists in one `<MANAGER>_PACKAGES` variable per supported package
-manager, and the script installs packages only from those variables. MISE-001 has no test: a
-test would have to search the script's source (D-071), so the `dotfiles-drift` review judges
-the rule from the script.
+## D-057 · 2026-12-13 · REPO-048's packages are the install script's lists
+REPO-048 names no packages, and MISE-001 points to it. The OS package manager provides
+exactly what `.config/dotfiles/install` lists in one `<MANAGER>_PACKAGES` variable per
+supported package manager, and the script installs packages only from those variables.
+REPO-048 has no test: a test would have to search the script's source (D-071), so the
+`dotfiles-drift` review judges the rule from the script.
 Why: the rule's old wording ("git, curl, make and a C toolchain with headers") left out
 `ca-certificates`, `pkg-config` and the OpenSSL headers the script installs, so nobody could
-tell whether they were allowed, and MISE-015 counts on MISE-001's list being exact (DEV-66).
+tell whether they were allowed, and MISE-015 counts on REPO-048's list being exact (DEV-66).
 D-050 already keeps the package list only in the script; a second copy in the spec would have
 to be kept in step per package manager. A rule that names no package manager still holds when
 another system is supported: it only needs a new variable in the same shape.
-Rejected: listing the packages verbatim in MISE-001 (two copies of every list); naming the
+Rejected: listing the packages verbatim in REPO-048 (two copies of every list); naming the
 package managers in the rule (each new system would change it).
-Costs: adding a package to a list widens MISE-001 without a spec change; the pull request
+Costs: adding a package to a list widens REPO-048 without a spec change; the pull request
 diff of `install` is where it is reviewed. Nothing mechanical stops the script from installing
 a package outside its variable; the review reads the loop of each package manager
 (`for p in ${<MANAGER>_PACKAGES}`, `missing="${missing} ${p}"`, an install of `${missing}`
 only), and a new package manager follows that pattern.
-Affects: MISE-001, MISE-015, REPO-034
+Affects: MISE-001, MISE-015, REPO-034, REPO-048
 
 ## D-058 · 2026-12-13 · The prompt keeps Debian's terminal title
 On `xterm*` and `rxvt*` terminals the prompt sets the terminal title to `user@host: dir`, the
@@ -1489,7 +1489,7 @@ plugins, the parsers and a Rust toolchain on each system, and a failure is one l
 longer runs `check` in a plain clone, the worktree case; each worktree session does. `mise
 install` brings the extras too, so CI no longer shows that no tracked file needs one
 (MISE-018). Raising `min_version` means a new pin and installer sha256 in `install`.
-Affects: REPO-029, REPO-035, MISE-013
+Affects: REPO-029, REPO-034, REPO-035, MISE-013
 
 ## D-089 · 2026-12-16 · A skill only the user starts says so in a Claude Code field
 A skill that is a review the user asks for by name sets `disable-model-invocation: true` in its
