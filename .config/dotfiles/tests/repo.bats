@@ -857,6 +857,19 @@ signal_check() {
   shfmt -i 2 -ci -bn -d "${f}"
 }
 
+# bats test_tags=REPO-034
+@test "REPO-034: install pins the mise that min_version names" {
+  local want got
+  local -r script="${BATS_TEST_TMPDIR:?}/install.sh"
+  want="$(yq -p toml -o tsv .min_version .config/mise/config.toml)"
+  # install without its last line, which calls main: sourced, it only sets its variables.
+  sed '$d' .config/dotfiles/install >"${script}"
+  # shellcheck disable=SC2016 # expanded by sh, not here
+  got="$(sh -c '. "$1" && printf "%s" "${MISE_PINNED_VERSION}"' _ "${script}")"
+  echo "min_version ${want}, install pins ${got}"
+  [[ -n "${got}" && "${got}" == "${want}" ]]
+}
+
 # install_repo <home> [<ref>]: runs the install script's set_up_repo with HOME=<home> on the
 # clone of $origin, without the network and without the user's git config. The script's last
 # line, the call of main, is left out, so sourcing it only defines its functions. With $from set,

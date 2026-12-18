@@ -149,20 +149,26 @@ Prefix: `REPO`
   (REPO-039) with the one command the README gives (REPO-036). It is POSIX sh and asks nothing
   but `sudo`'s password. On any other system, on any failure and on a signal it exits non-zero,
   names the next step and leaves no temporary file. Run as root through `sudo`, it refuses
-  unless `DOTFILES_ALLOW_ROOT=1`. When it succeeds, MISE-001's packages are installed;
+  unless `DOTFILES_ALLOW_ROOT=1`. When it succeeds, REPO-048's packages are installed;
   the user's login shell is bash;
   `~/.dotfiles` is a bare clone of `$DOTFILES_REPO` configured as REPO-002 and REPO-012 say,
   with the remote's `$DOTFILES_REF` checked out, also where an earlier run checked out an older
   commit, and, when that is a branch, tracking `origin/<branch>`;
   whatever stood in the checkout's way and every tracked file with changes is moved, all or nothing, into a new `~/.dotfiles-backup/<timestamp>/`, so
-  `status` lists no untracked file; mise comes from a pinned release whose installer matched a
-  pinned sha256, and `mise install` and `mise doctor` passed; REPO-004's machine-local files
+  `status` lists no untracked file; mise comes from the release that `config.toml`'s
+  `min_version` names (MISE-013), whose installer matched a pinned sha256, so CI (REPO-035)
+  runs that version, and `mise install` and `mise doctor` passed; REPO-004's machine-local files
   exist; and with no git identity set, it prints the commands that set one. It changes nothing
   when `~/.dotfiles` is a clone of another repo, and only fetches when it holds commits its
   origin lacks; one repo's URL over SSH and over HTTPS, with or without `.git`, is the same
   repo. A run on a
   machine already in that state changes no file. With `DOTFILES_DRY_RUN=1` it changes nothing and lists the
-  packages and paths it would install and move. (→ D-049, D-050, D-060, D-065, D-081, D-086, D-091)
+  packages and paths it would install and move.
+  (→ D-049, D-050, D-060, D-065, D-081, D-086, D-088, D-091)
+- **REPO-048** `.config/dotfiles/install` installs from the OS package manager exactly the
+  packages it lists in a variable `<MANAGER>_PACKAGES` (e.g. `APT_PACKAGES`), one per package
+  manager of the supported systems (REPO-039), and no other package, none of MISE-015's tools
+  included. (→ D-053, D-057)
 - **REPO-035** `.github/workflows/ci.yml` is the only workflow. It runs on pull requests and
   pushes to `main`, weekly and by hand: one job `ci (<system>)` per system of its matrix, with
   no checkout and no action. A Linux job runs in a container of the system's image, as a new

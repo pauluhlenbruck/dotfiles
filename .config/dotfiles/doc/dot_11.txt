@@ -17,7 +17,7 @@ left to review. It never commits.
     request route, |REPO-022|) and run it again;
   - raise `min_version` in `config.toml` to `mise version` when the summary
     asks and mise itself changed, and pin the same version and the sha256 of
-    its `install.sh` in `.config/dotfiles/install` (|MISE-013|);
+    its `install.sh` in `.config/dotfiles/install` (|MISE-013|, |REPO-034|);
   - commit what changed under `.config/mise/` together (|dotfiles-by-hand|).
 - GitHub Actions: in a worktree, run >sh
     .config/dotfiles/upgrade actions

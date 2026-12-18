@@ -1,7 +1,7 @@
 #!/bin/sh
 # Set up a machine with the dotfiles in one command (REPO-034, D-050):
 #   curl -fsSL https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/main/.config/dotfiles/install | sh
-# Installs the system packages (MISE-001), makes bash the login shell, clones the bare repo
+# Installs the system packages (REPO-048), makes bash the login shell, clones the bare repo
 # ~/.dotfiles or fetches the one that is there, configures it and checks out the remote's
 # commit (moving what is in its way, changed tracked files and the files it would leave
 # untracked into ~/.dotfiles-backup/<timestamp>/, D-081, D-091), installs mise and every tool in mise.lock, runs
@@ -20,11 +20,11 @@ readonly INSTALL_URL='https://raw.githubusercontent.com/pauluhlenbruck/dotfiles/
 # The README's list of the supported systems (REPO-039), named in every refusal.
 readonly SUPPORTED_URL='https://github.com/pauluhlenbruck/dotfiles#supported-systems'
 # Only bootstraps mise: self_update.auto then lifts it to the latest release (D-060). It is
-# config.toml's min_version, so CI runs that version (MISE-013). A new version needs the sha256
+# config.toml's min_version, so CI runs that version (REPO-034, MISE-013). A new version needs the sha256
 # of its release's install.sh, compared with the digest GitHub lists.
 readonly MISE_PINNED_VERSION='2026.12.6' # pin: bootstrap only; mise updates itself (D-060)
 readonly MISE_INSTALLER_SHA256='33116b1fc946c9d65427016d309d792b383d50fef900f79f149d865e0caabe19'
-# MISE-001: the only system packages, one <MANAGER>_PACKAGES per supported package manager.
+# REPO-048: the only system packages, one <MANAGER>_PACKAGES per supported package manager.
 # Packages are installed only from these variables, through ${missing}.
 # Why each is needed (apt / pacman / dnf / brew):
 #   git (git-core on dnf), curl     fetch the dotfiles repo and mise (macOS ships curl, and git
@@ -179,7 +179,7 @@ install_packages() {
       return 0
     fi
     say "installing with dnf:${missing}"
-    # No weak dependencies: only what DNF_PACKAGES lists and what it requires (MISE-001).
+    # No weak dependencies: only what DNF_PACKAGES lists and what it requires (REPO-048).
     # shellcheck disable=SC2086 # word splitting is the point: one argument per package
     as_root dnf install -y --setopt=install_weak_deps=False ${missing} </dev/null \
       || die "dnf install failed; fix the error above, then re-run"
