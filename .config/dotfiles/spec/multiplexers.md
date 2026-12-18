@@ -17,3 +17,6 @@ Prefix: `MUX`
   best effort. (→ D-070)
 - **MUX-007** tmux numbers windows from 1 and renumbers them without gaps when one closes, so
   `prefix+1..9` selects the same window in tmux as the same tab in herdr. (→ D-070)
+- **MUX-008** In tmux, `prefix ]` pastes the system clipboard (Wayland's, or macOS's) when the
+  session is attached outside SSH and that clipboard can be read; otherwise it pastes tmux's
+  newest buffer.

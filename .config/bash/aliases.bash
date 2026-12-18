@@ -39,3 +39,47 @@ unset git_completion
 if declare -F __git_complete >/dev/null; then
   __git_complete dotfiles __git_main
 fi
+
+# System clipboard in vi normal mode (SHELL-015). `Y` copies the whole line
+# through the terminal (OSC 52), which reaches the clipboard of the machine with
+# the terminal, in tmux and over SSH too. Only `Y`: readline's `y` takes a motion,
+# and a binding on it would lose the motions.
+clipboard_copy_line() {
+  local encoded
+  encoded="$(printf '%s' "${READLINE_LINE}" | base64)" || return 0
+  # GNU base64 wraps its output.
+  printf '\e]52;c;%s\a' "${encoded//$'\n'/}"
+  # OSC 52 arrives a moment later; the direct write lets a `p` right after read it.
+  if [[ -z "${SSH_CONNECTION-}${SSH_TTY-}" ]]; then
+    if [[ -n "${WAYLAND_DISPLAY-}" ]] && command -v wl-copy >/dev/null 2>&1; then
+      printf '%s' "${READLINE_LINE}" | wl-copy >/dev/null 2>&1
+    elif command -v pbcopy >/dev/null 2>&1; then
+      printf '%s' "${READLINE_LINE}" | pbcopy >/dev/null 2>&1
+    fi
+  fi
+}
+
+# clipboard_paste <offset>: inserts the system clipboard into the line, <offset>
+# characters right of the cursor (1 for `p`, 0 for `P`), and leaves the cursor on
+# its last character, as vi does.
+clipboard_paste() {
+  local text at
+  text="$(wl-paste --no-newline 2>/dev/null || pbpaste 2>/dev/null)" || return 0
+  [[ -n "${text}" ]] || return 0
+  at=$((READLINE_POINT + $1))
+  if ((at > ${#READLINE_LINE})); then
+    at=${#READLINE_LINE}
+  fi
+  READLINE_LINE="${READLINE_LINE:0:at}${text}${READLINE_LINE:at}"
+  READLINE_POINT=$((at + ${#text} - 1))
+}
+
+bind -m vi-command -x '"Y": clipboard_copy_line'
+# Over SSH these tools would read the remote machine's clipboard, and without
+# them there is none to read: `p` and `P` stay readline's own there.
+if [[ -z "${SSH_CONNECTION-}${SSH_TTY-}" ]] \
+  && { { [[ -n "${WAYLAND_DISPLAY-}" ]] && command -v wl-paste >/dev/null 2>&1; } \
+    || command -v pbpaste >/dev/null 2>&1; }; then
+  bind -m vi-command -x '"p": clipboard_paste 1'
+  bind -m vi-command -x '"P": clipboard_paste 0'
+fi

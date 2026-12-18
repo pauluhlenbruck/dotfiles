@@ -243,3 +243,56 @@ tmux_keys() {
 @test "MUX-007: tmux numbers windows from 1 and renumbers them" {
   tmux_options_are base-index=1 renumber-windows=on
 }
+
+# prefix_paste <clipboard> <ssh>: prints what `prefix ]` of the tracked tmux.conf pastes into a
+# pane, in a session whose SSH_CONNECTION is <ssh> (empty: attached outside SSH), with tmux's
+# newest buffer holding "tmux" and a wl-paste on PATH that prints <clipboard>, or fails when
+# <clipboard> is empty. The binding's command runs from a file, as a key press would run it:
+# send-keys cannot press a prefix key without a client.
+prefix_paste() {
+  local socket bin="${BATS_TEST_TMPDIR:?}/bin" out="${BATS_TEST_TMPDIR}/pasted" i
+  local binding="${BATS_TEST_TMPDIR}/binding.conf" keys
+  socket="$(tmux_socket)" || return 1
+  mkdir -p "${bin}"
+  printf '#!/bin/sh\n[ -n "%s" ] && printf %%s "%s"\n' "$1" "$1" >"${bin}/wl-paste"
+  chmod +x "${bin}/wl-paste"
+  : >"${out}"
+  PATH="${bin}:${PATH}" tmux -S "${socket}" -f "${TMUX_CONF}" new-session -d -s paste \
+    "cat >'${out}'" || return 1
+  tmux -S "${socket}" set-buffer tmux || return 1
+  if [[ -n "$2" ]]; then
+    tmux -S "${socket}" set-environment -t paste SSH_CONNECTION "$2" || return 1
+  else
+    tmux -S "${socket}" set-environment -t paste -r SSH_CONNECTION || return 1
+  fi
+  keys="$(tmux -S "${socket}" list-keys -T prefix ']')" || return 1
+  printf '%s\n' "${keys#bind-key*-T prefix \] }" >"${binding}"
+  tmux -S "${socket}" source-file -t paste "${binding}" || return 1
+  for ((i = 0; i < 50; i++)); do
+    tmux -S "${socket}" send-keys -t paste Enter
+    [[ ! -s "${out}" ]] || break
+    sleep 0.1
+  done
+  head -n 1 "${out}"
+}
+
+# bats test_tags=MUX-008
+@test "MUX-008: outside SSH, prefix ] pastes the system clipboard" {
+  run -0 prefix_paste system ''
+  echo "${output}"
+  [[ "${output}" == system ]]
+}
+
+# bats test_tags=MUX-008
+@test "MUX-008: over SSH, prefix ] pastes tmux's newest buffer" {
+  run -0 prefix_paste system '192.0.2.1 50000 192.0.2.2 22'
+  echo "${output}"
+  [[ "${output}" == tmux ]]
+}
+
+# bats test_tags=MUX-008
+@test "MUX-008: with no readable clipboard, prefix ] pastes tmux's newest buffer" {
+  run -0 prefix_paste '' ''
+  echo "${output}"
+  [[ "${output}" == tmux ]]
+}

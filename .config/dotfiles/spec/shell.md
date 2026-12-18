@@ -46,3 +46,10 @@ Prefix: `SHELL`
   that Fedora's `/etc/bashrc` or Arch Linux's `/etc/bash.bashrc` puts in `PROMPT_COMMAND`,
   wherever it stands there; the title is SHELL-009's. Every other `PROMPT_COMMAND` entry stays.
   (→ D-080)
+- **SHELL-015** In bash's vi normal mode, `Y` copies the whole line to the system clipboard
+  through the terminal (OSC 52). Outside SSH, where the system clipboard can be read
+  (`wl-paste`, `pbpaste`), `p` and `P` paste it after and before the cursor; otherwise they keep
+  readline's own paste.
+- **SHELL-016** On WSL, when `WAYLAND_DISPLAY` names a socket that does not exist and WSLg's
+  socket `/mnt/wslg/runtime-dir/wayland-0` does, every shell that reads `~/.bashrc` sets
+  `WAYLAND_DISPLAY` to that path, so Wayland programs (`wl-paste`, `wl-copy`) reach WSLg.

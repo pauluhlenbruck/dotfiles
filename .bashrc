@@ -12,6 +12,15 @@ export INPUTRC="${HOME}/.config/readline/inputrc"
 export EDITOR=nvim
 export VISUAL=nvim
 
+# WSL: systemd sets XDG_RUNTIME_DIR to /run/user/<uid>, but WSLg's Wayland socket
+# is in /mnt/wslg/runtime-dir, so the name in WAYLAND_DISPLAY finds no socket and
+# wl-paste and wl-copy fail. Wayland also takes a full path (SHELL-016).
+if [[ -n "${WAYLAND_DISPLAY-}" && "${WAYLAND_DISPLAY}" != /*
+  && ! -S "${XDG_RUNTIME_DIR-}/${WAYLAND_DISPLAY}"
+  && -S /mnt/wslg/runtime-dir/wayland-0 ]]; then
+  export WAYLAND_DISPLAY=/mnt/wslg/runtime-dir/wayland-0
+fi
+
 # mise: the global config's root is its own folder, not $HOME, so a repository
 # under $HOME with only rust-toolchain.toml or .node-version never writes its
 # toolchain into the global mise.lock (D-056). mise reads it only from the

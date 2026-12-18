@@ -1,67 +1,30 @@
--- Copies reach the local clipboard (Wayland, or macOS's outside SSH) and attached
--- terminals. Reads use the local clipboard or tmux's buffer, falling back to this
--- Neovim's last copy. Never query the terminal with OSC 52: support for writes
--- does not imply permission to read, and an unanswered query blocks ordinary
--- paste for ten seconds. To insert new text from the host when no readable
--- clipboard exists, use terminal paste.
+-- Copies go out through the terminal (OSC 52), so they reach the clipboard of the
+-- machine with the terminal: locally, in tmux and over SSH alike; outside SSH
+-- they are also written to that clipboard directly (NVIM-005).
+-- Outside SSH, reads use that machine's clipboard (wl-paste, pbpaste); otherwise
+-- tmux's buffer, falling back to this Neovim's last copy (NVIM-010). Never query
+-- the terminal with OSC 52: support for writes does not imply permission to
+-- read, and an unanswered query blocks ordinary paste for ten seconds. To insert
+-- new text from the host over SSH, use terminal paste.
 local M = {}
-
--- Without /proc (macOS) readfile fails and the lookup finds no ancestor; herdr is
--- then detected by HERDR_PANE_ID alone.
-local function proc_lines(pid, file)
-  local ok, lines = pcall(vim.fn.readfile, "/proc/" .. pid .. "/" .. file)
-  return ok and lines or {}
-end
-
-local function proc_ppid(pid)
-  for _, line in ipairs(proc_lines(pid, "status")) do
-    local ppid = line:match("^PPid:%s+(%d+)")
-    if ppid then
-      return tonumber(ppid)
-    end
-  end
-end
-
-local function ancestor_process_named(name)
-  local pid = vim.fn.getpid()
-
-  for _ = 1, 16 do
-    local ppid = proc_ppid(pid)
-    if not ppid or ppid <= 1 then
-      return false
-    end
-
-    local comm = proc_lines(ppid, "comm")[1] or ""
-    if comm:find(name, 1, true) then
-      return true
-    end
-
-    pid = ppid
-  end
-
-  return false
-end
 
 function M.setup()
   local in_tmux = vim.env.TMUX ~= nil
   local in_ssh = vim.env.SSH_TTY ~= nil or vim.env.SSH_CONNECTION ~= nil
-  local in_herdr = vim.env.HERDR_PANE_ID ~= nil or ancestor_process_named("herdr")
-
-  if not (in_tmux or in_ssh or in_herdr) then
-    return
-  end
 
   local osc52 = require("vim.ui.clipboard.osc52")
-  local has_wayland = vim.env.WAYLAND_DISPLAY ~= nil
+  -- Over SSH, these tools would reach the remote machine's clipboard, not the
+  -- user's.
+  local has_wayland = not in_ssh
+    and vim.env.WAYLAND_DISPLAY ~= nil
     and vim.fn.executable("wl-copy") == 1
     and vim.fn.executable("wl-paste") == 1
-  -- Over SSH, pbcopy would reach the remote Mac's clipboard, not the user's.
+  -- macOS has no primary selection: + and * share its one clipboard.
   local has_macos = not has_wayland
     and not in_ssh
     and vim.fn.has("mac") == 1
     and vim.fn.executable("pbcopy") == 1
     and vim.fn.executable("pbpaste") == 1
-  -- macOS has no primary selection: + and * share its one clipboard.
   local has_local = has_wayland or has_macos
 
   local has_tmux = in_tmux and vim.fn.executable("tmux") == 1
@@ -78,6 +41,8 @@ function M.setup()
     return function(lines, regtype)
       last_copy[register] = { vim.deepcopy(lines), regtype }
 
+      -- OSC 52 reaches the clipboard a moment later; the direct write lets a
+      -- paste right after the copy (yyp, ddp) read it.
       if has_wayland then
         local cmd = { "wl-copy", "--sensitive", "--type", "text/plain" }
         if register == "*" then
@@ -117,9 +82,8 @@ function M.setup()
   local function paste(register)
     return function()
       local cmd
-      -- tmux's buffer is shared between Neovim instances on the server. Over
-      -- SSH, prefer it to the remote machine's unrelated graphical clipboard.
-      if has_tmux and register == "+" and (in_ssh or not has_local) and vim.g.remote_clipboard_osc52 ~= false then
+      -- tmux's buffer is shared between Neovim instances on the server.
+      if has_tmux and register == "+" and not has_local and vim.g.remote_clipboard_osc52 ~= false then
         local buffers =
           vim.fn.systemlist({ "tmux", "display-message", "-p", "#{buffer_name}\n#{@nvim-cleared-buffer}" })
         if vim.v.shell_error ~= 0 then

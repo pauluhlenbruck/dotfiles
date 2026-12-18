@@ -581,3 +581,86 @@ kept_commands() {
     done
   done
 }
+
+# fake_clipboard: creates a folder with a wl-paste that prints "clip" and a wl-copy that
+# writes to the file $FAKE_CLIPBOARD, and prints its path.
+fake_clipboard() {
+  local bin="${BATS_TEST_TMPDIR:?}/clipboard-bin"
+  mkdir -p "${bin}" || return 1
+  printf '#!/bin/sh\nprintf clip\n' >"${bin}/wl-paste"
+  # shellcheck disable=SC2016 # expanded by the fake command, not here
+  printf '#!/bin/sh\ncat >"$FAKE_CLIPBOARD"\n' >"${bin}/wl-copy"
+  chmod +x "${bin}/wl-paste" "${bin}/wl-copy" || return 1
+  echo "${bin}"
+}
+
+# bats test_tags=SHELL-015
+@test "SHELL-015: Y sends the whole line to the terminal as an OSC 52 copy" {
+  local home bin
+  home="$(fake_home)"
+  bin="$(fake_clipboard)"
+  run --separate-stderr clean "${home}" PATH="${bin}:${CLEAN_PATH}" SSH_CONNECTION='1 2 3 4' \
+    FAKE_CLIPBOARD="${BATS_TEST_TMPDIR}/copied" bash -ic \
+    'bind -m vi-command -X; READLINE_LINE="echo one two"; READLINE_POINT=3; clipboard_copy_line'
+  ran_ok
+  bound '"Y"' clipboard_copy_line
+  # base64 of "echo one two".
+  [[ "${lines[-1]}" == *$'\e]52;c;ZWNobyBvbmUgdHdv\a' ]]
+  # Over SSH nothing is written to the remote machine's clipboard.
+  [[ ! -e "${BATS_TEST_TMPDIR}/copied" ]]
+}
+
+# bats test_tags=SHELL-015
+@test "SHELL-015: outside SSH, p and P paste the system clipboard after and before the cursor" {
+  local home bin
+  home="$(fake_home)"
+  bin="$(fake_clipboard)"
+  # shellcheck disable=SC2016 # expanded by the shell under test
+  run --separate-stderr clean "${home}" PATH="${bin}:${CLEAN_PATH}" WAYLAND_DISPLAY=wayland-test \
+    bash -ic 'bind -m vi-command -X
+      READLINE_LINE=ab; READLINE_POINT=0; clipboard_paste 1
+      echo "${READLINE_LINE} ${READLINE_POINT}"
+      READLINE_LINE=ab; READLINE_POINT=0; clipboard_paste 0
+      echo "${READLINE_LINE} ${READLINE_POINT}"'
+  ran_ok
+  bound '"p"' 'clipboard_paste 1'
+  bound '"P"' 'clipboard_paste 0'
+  [[ "${lines[-2]}" == 'aclipb 4' && "${lines[-1]}" == 'clipab 3' ]]
+}
+
+# bats test_tags=SHELL-015
+@test "SHELL-015: over SSH, p and P stay readline's own" {
+  local home bin
+  home="$(fake_home)"
+  bin="$(fake_clipboard)"
+  run --separate-stderr clean "${home}" PATH="${bin}:${CLEAN_PATH}" WAYLAND_DISPLAY=wayland-test \
+    SSH_TTY=/dev/pts/0 bash -ic 'bind -m vi-command -X; bind -m vi-command -q vi-put'
+  ran_ok
+  echo "${output}"
+  [[ "${output}" != *clipboard_paste* && "${lines[-1]}" == *'"P"'*'"p"'* ]]
+}
+
+# bats test_tags=SHELL-016
+@test "SHELL-016: a WAYLAND_DISPLAY whose socket exists stays as it is" {
+  local home socket runtime="${BATS_TEST_TMPDIR:?}/runtime"
+  home="$(fake_home)"
+  socket="$(tmux_socket)"
+  tmux -S "${socket}" -f /dev/null new-session -d
+  mkdir -p "${runtime}"
+  ln -s "${socket}" "${runtime}/wayland-test"
+  # shellcheck disable=SC2016 # expanded by the shell under test
+  run --separate-stderr clean "${home}" WAYLAND_DISPLAY=wayland-test \
+    XDG_RUNTIME_DIR="${runtime}" bash -c '. ~/.bashrc; echo "${WAYLAND_DISPLAY}"'
+  output_is wayland-test
+}
+
+# bats test_tags=SHELL-016
+@test "SHELL-016: on WSL, a WAYLAND_DISPLAY without a socket becomes WSLg's socket" {
+  local home
+  [[ -S /mnt/wslg/runtime-dir/wayland-0 ]] || skip "no WSLg socket"
+  home="$(fake_home)"
+  # shellcheck disable=SC2016 # expanded by the shell under test
+  run --separate-stderr clean "${home}" WAYLAND_DISPLAY=wayland-test \
+    XDG_RUNTIME_DIR="${BATS_TEST_TMPDIR:?}" bash -c '. ~/.bashrc; echo "${WAYLAND_DISPLAY}"'
+  output_is /mnt/wslg/runtime-dir/wayland-0
+}
