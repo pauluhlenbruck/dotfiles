@@ -252,29 +252,40 @@ EOF
 }
 
 # bats test_tags=SHELL-008
-@test "SHELL-008: Tab and Shift-Tab cycle through completions" {
+@test "SHELL-008: readline uses vi editing mode and shows the mode in the prompt" {
   local home
   home="$(fake_home)"
-  run --separate-stderr clean "${home}" bash -ic 'bind -q menu-complete; bind -q menu-complete-backward'
+  run --separate-stderr clean "${home}" bash -ic 'bind -v'
+  ran_ok
+  [[ "${output}" == *'set editing-mode vi'* ]]
+  [[ "${output}" == *'set show-mode-in-prompt on'* ]]
+}
+
+# bats test_tags=SHELL-008
+@test "SHELL-008: Tab and Shift-Tab cycle through completions in vi insert mode" {
+  local home
+  home="$(fake_home)"
+  run --separate-stderr clean "${home}" bash -ic \
+    'bind -m vi-insert -q menu-complete; bind -m vi-insert -q menu-complete-backward'
   ran_ok
   [[ "${lines[0]}" == *'"\C-i"'* ]]
   [[ "${lines[1]}" == *'"\M-[Z"'* || "${lines[1]}" == *'"\e[Z"'* ]]
 }
 
 # bats test_tags=SHELL-008
-@test "SHELL-008: the bindings of /etc/inputrc stay, but for Tab" {
+@test "SHELL-008: the bindings of /etc/inputrc stay in the emacs keymap" {
   local home distro="${BATS_TEST_TMPDIR:?}/distro" ours="${BATS_TEST_TMPDIR}/ours"
-  local want='"\C-i": complete'
+  local want=''
   [[ -f /etc/inputrc ]] || skip "no /etc/inputrc"
   # Where fzf is a system package (Omarchy), the clean shell finds it and loads its key
   # bindings (SHELL-013), which take these three keys from readline's defaults.
   if PATH="${CLEAN_PATH:?}" command -v fzf >/dev/null; then
-    want+=$'\n"\\C-r": reverse-search-history\n"\\C-t": transpose-chars'
+    want+=$'"\\C-r": reverse-search-history\n"\\C-t": transpose-chars'
     want+=$'\n"\\ec": capitalize-word'
   fi
   home="$(fake_home)"
   clean "${home}" INPUTRC=/etc/inputrc bash --norc -ic 'bind -p' >"${distro}" 2>/dev/null
-  clean "${home}" bash -ic 'bind -p' >"${ours}" 2>/dev/null
+  clean "${home}" bash -ic 'bind -m emacs -p' >"${ours}" 2>/dev/null
   # Without the lines starting with #, which name the functions that are not bound.
   sed '/^#/d' "${distro}" >"${distro}.sorted"
   sed '/^#/d' "${ours}" >"${ours}.sorted"
@@ -355,12 +366,15 @@ EOF
   local home dir
   home="$(fake_home)"
   dir="$(tool_dir fzf)"
+  # In vi mode (SHELL-008), fzf binds Alt-C to a macro: Ctrl-Z switches to the emacs keymap,
+  # where Alt-C runs __fzf_cd__, and back.
   run --separate-stderr clean "${home}" PATH="${CLEAN_PATH}:${dir}" bash -ic \
-    'bind -X; bind -s; declare -F _fzf_path_completion; bind -q menu-complete'
+    'bind -X; bind -s; bind -m emacs -s; declare -F _fzf_path_completion; bind -q menu-complete'
   ran_ok
   echo "${output}"
   bound '"\C-r"' __fzf_history__
   bound '"\C-t"' fzf-file-widget
+  bound '"\ec"' '\C-z\ec\C-z'
   bound '"\ec"' __fzf_cd__
   [[ "${output}" == *$'\n_fzf_path_completion\n'* ]]
   [[ "${lines[-1]}" == *'"\C-i"'* ]]

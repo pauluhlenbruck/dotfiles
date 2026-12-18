@@ -21,8 +21,9 @@ Prefix: `SHELL`
   with a space, to `~/.bash_history` as soon as it finishes, with a timestamp.
 - **SHELL-007** A `TERM` without a terminfo entry falls back to `screen-256color` (for `tmux*`
   and `screen*`) or `xterm-256color`.
-- **SHELL-008** In every readline program, Tab cycles through completions and Shift-Tab cycles
-  back; the distro's `/etc/inputrc` bindings stay in effect.
+- **SHELL-008** Readline uses vi editing mode and shows the mode in the prompt. In every readline
+  program, Tab cycles through completions and Shift-Tab cycles back in vi insert mode; the
+  distro's `/etc/inputrc` bindings stay in effect in the emacs keymap.
 - **SHELL-009** The prompt shows `user@host:dir`, the git branch (short hash when detached), and
   `$` on its own line. On `xterm*` and `rxvt*` terminals it also sets the terminal title to
   `user@host: dir`, as Debian's default `~/.bashrc` does. (→ D-058)

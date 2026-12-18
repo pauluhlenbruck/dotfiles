@@ -21,6 +21,8 @@ Day to day                                            *dotfiles-day-to-day*
   upstream, and `git fetch` drops branches deleted on the remote. Conflict
   markers show the merge base, and git replays a conflict resolution you
   made before; `git rerere forget {path}` drops a wrong one.
+- bash, python, psql and other readline programs edit the command line with
+  vi keys; the prompt starts with `(ins)` or `(cmd)`. Esc goes to normal mode.
 - fzf in bash: Ctrl-R searches the history, Ctrl-T inserts files, Alt-C
   changes into a directory below the current one. `**` then Tab picks paths
   for any command, e.g. `nvim **<Tab>`; plain Tab still cycles completions.

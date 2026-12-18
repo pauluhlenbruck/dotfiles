@@ -1,8 +1,17 @@
 # Readline settings (bash, python, psql, ...). Used through INPUTRC, set in
-# ~/.bashrc. Keep the distro's key bindings (Home/End, Ctrl-arrows).
+# ~/.bashrc. Keep the distro's key bindings (Home/End, Ctrl-arrows). Its bindings
+# sit under `$if mode=emacs`, so it is read before vi mode is set, while the mode
+# is still emacs; vi mode gets the same keys from readline's own defaults.
 $include /etc/inputrc
 
-# Tab cycles through the candidates, Shift-Tab goes back.
+# vi editing mode; the prompt starts with (ins) or (cmd).
+set editing-mode vi
+set show-mode-in-prompt on
+# Esc switches to normal mode after 10 ms instead of readline's default 500.
+set keyseq-timeout 10
+
+# Tab cycles through the candidates, Shift-Tab goes back. Set after vi mode, so
+# they land in the vi insert keymap.
 set show-all-if-ambiguous on
 "\C-i": menu-complete
 "\e[Z": menu-complete-backward
