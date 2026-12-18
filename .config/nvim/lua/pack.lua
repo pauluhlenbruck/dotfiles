@@ -24,6 +24,9 @@ vim.pack.add({
   -- Syntax
   { src = "https://github.com/nvim-treesitter/nvim-treesitter", version = "main" },
 
+  -- Icons (used by render-markdown for code block language icons)
+  "https://github.com/nvim-mini/mini.icons",
+
   -- Markdown rendering
   "https://github.com/MeanderingProgrammer/render-markdown.nvim",
 
@@ -83,10 +86,12 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
--- Markdown: rendered except on the cursor line. No icon plugin and no latex parser here,
--- so code blocks get no language icon and latex blocks stay as text.
+-- Icons: render-markdown finds mini.icons only after setup() defines the MiniIcons global.
+-- Glyphs need a Nerd Font in the local terminal (over SSH too); without one they show as boxes.
+require("mini.icons").setup()
+
+-- Markdown: rendered except on the cursor line. No latex parser here, so latex blocks stay as text.
 require("render-markdown").setup({
-  code = { language_icon = false },
   latex = { enabled = false },
 })
 
