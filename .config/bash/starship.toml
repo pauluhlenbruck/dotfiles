@@ -1,0 +1,52 @@
+# Starship prompt for interactive bash (SHELL-009, D-094). prompt.bash points
+# STARSHIP_CONFIG here. Settings: https://starship.rs/config/
+"$schema" = 'https://starship.rs/config-schema.json'
+
+# user@host:dir (branch), then the version of each runtime the project uses,
+# then $ on its own line (\$ is # for root, as in bash). The modules are named
+# instead of $all, which would add git status, command duration, cloud contexts
+# and more. The runtimes are every module whose default format shows a version,
+# except package (the project's own version), in alphabetical order;
+# tests/shell.bats fails when a Starship release adds one that is missing here.
+# ( ... ) shows nothing outside a project.
+format = """
+$username[@](bold green)$hostname:$directory$git_branch$git_commit\
+( $buf$bun$c$cmake$cobol$cpp$crystal$daml$dart$deno$dotnet$elixir$elm$erlang\
+$fennel$fortran$gleam$golang$gradle$haskell$haxe$helm$java$julia$kotlin$lua\
+$maven$mojo$nim$nodejs$ocaml$odin$opa$perl$php$pixi$purescript$python$quarto\
+$raku$red$rlang$ruby$rust$scala$solidity$swift$typst$vagrant$vlang$xmake$zig)
+\\$ """
+add_newline = false
+
+# user@host, always (Starship's default shows them only over SSH or as root).
+[username]
+show_always = true
+format = "[$user]($style)"
+style_user = "bold green"
+style_root = "bold green"
+
+[hostname]
+ssh_only = false
+format = "[$hostname]($style)"
+style = "bold green"
+
+# The whole path with ~ for $HOME, like bash's \w: never shortened, not even
+# to the repository's root, and no lock symbol for read-only folders.
+[directory]
+format = "[$path]($style)"
+style = "bold blue"
+truncation_length = 0
+truncate_to_repo = false
+read_only = ""
+
+# " (branch)", or " (hash)" when HEAD is detached.
+[git_branch]
+only_attached = true
+format = "[ \\($branch\\)]($style)"
+style = "yellow"
+
+[git_commit]
+only_detached = true
+tag_disabled = true
+format = "[ \\($hash\\)]($style)"
+style = "yellow"

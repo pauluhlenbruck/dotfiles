@@ -28,6 +28,10 @@ Day to day                                            *dotfiles-day-to-day*
 - fzf in bash: Ctrl-R searches the history, Ctrl-T inserts files, Alt-C
   changes into a directory below the current one. `**` then Tab picks paths
   for any command, e.g. `nvim **<Tab>`; plain Tab still cycles completions.
+- The prompt (Starship, |SHELL-009|) shows the version of each runtime a
+  project uses, as mise or uv sets it, but only in the folder with the
+  project's files (`pyproject.toml`, `package.json`, `Cargo.toml`, ...).
+  Change its look in `~/.config/bash/starship.toml`.
 - herdr for running several agents, tmux for manual work or a single Claude
   Code tab; both take tmux's default keys (prefix `C-b`). Start tmux over ssh
   from a plain terminal: inside a herdr pane, `C-b` never reaches it. herdr's

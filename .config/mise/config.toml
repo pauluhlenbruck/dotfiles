@@ -16,7 +16,7 @@
 # Oldest mise that may read this config and mise.lock: older ones could ignore newer keys
 # (e.g. idiomatic_version_file_enable_tools) without a word. Raise it to the running version
 # when regenerating mise.lock or relying on a newer feature.
-min_version = "2026.12.5"
+min_version = "2026.12.6"
 
 [tools]
 # Runtimes. Python and Rust are deliberately absent: uv installs the Python a repository's
@@ -39,6 +39,7 @@ yq = "latest" # YAML queries in the bats tests (D-071)
 shellcheck = "latest"
 shfmt = "latest"
 bats = "latest" # test runner for the dotfiles checks (project "Checks with bats")
+starship = "latest" # the bash prompt (SHELL-009)
 
 # Secret scanning: the dotfiles' pre-commit hook (REPO-037) and REPO-005's history check
 gitleaks = "latest"

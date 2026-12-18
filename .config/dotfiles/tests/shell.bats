@@ -300,17 +300,33 @@ EOF
   output_is "${want}"
 }
 
+# prompt_at <home> <TERM> <PATH> <dir>: prints the prompt an interactive shell shows in <dir>:
+# its PROMPT_COMMAND run (where Starship sets PS1), then PS1 expanded.
+prompt_at() {
+  # shellcheck disable=SC2016 # the commands are for the shell under test
+  clean "$1" TERM="$2" PATH="$3" bash -ic \
+    'cd "$1" && for c in "${PROMPT_COMMAND[@]}"; do eval "${c}"; done; printf "%s" "${PS1@P}"' \
+    prompt "$4"
+}
+
+# starship_path: prints a clean PATH with mise's starship first.
+starship_path() {
+  local dir
+  dir="$(tool_dir starship)" || return 1
+  printf '%s:%s\n' "${dir}" "${CLEAN_PATH}"
+}
+
 # bats test_tags=SHELL-009
 @test "SHELL-009: the prompt shows user@host:dir, the branch and \$ on its own line" {
-  local home user host visible hash
+  local home path user host visible hash
   home="$(fake_home)"
+  path="$(starship_path)"
   user="$(id -un)"
   host="$(uname -n)"
   host="${host%%.*}"
   git init -q -b trunk "${home}/r"
   # \001 and \002 enclose what does not print: colours and the title.
-  run --separate-stderr clean "${home}" TERM=screen-256color bash -ic \
-    'cd ~/r && printf "%s" "${PS1@P}"'
+  run --separate-stderr prompt_at "${home}" screen-256color "${path}" "${home}/r"
   ran_ok
   visible="$(visible "${output}")"
   [[ "${visible}" == "${user}@${host}:~/r (trunk)"$'\n$ ' ]]
@@ -319,12 +335,103 @@ EOF
   git -C "${home}/r" -c user.name=t -c user.email=t@t commit -q --allow-empty -m t
   git -C "${home}/r" checkout -q --detach
   hash="$(git -C "${home}/r" rev-parse --short HEAD)"
-  run --separate-stderr clean "${home}" TERM=xterm-256color bash -ic \
-    'cd ~/r && printf "%s" "${PS1@P}"'
+  run --separate-stderr prompt_at "${home}" xterm-256color "${path}" "${home}/r"
   ran_ok
   visible="$(visible "${output}")"
   [[ "${visible}" == "${user}@${host}:~/r (${hash})"$'\n$ ' ]]
   [[ "${output}" == $'\001\e]0;'"${user}@${host}: ~/r"$'\a\002'* ]]
+
+  run --separate-stderr prompt_at "${home}" screen-256color "${path}" /
+  ran_ok
+  visible="$(visible "${output}")"
+  [[ "${visible}" == "${user}@${host}:/"$'\n$ ' ]]
+}
+
+# bats test_tags=SHELL-009
+@test "SHELL-009: inside a project the prompt shows its runtimes' versions from PATH" {
+  local home bin path visible
+  home="$(fake_home)"
+  bin="${BATS_TEST_TMPDIR:?}/bin"
+  mkdir -p "${bin}" "${home}/p" "${home}/p/sub"
+  # Stand-ins for the runtimes, each answering its version command as the real one does.
+  printf '#!/bin/sh\necho "Python 3.13.1"\n' >"${bin}/python"
+  printf '#!/bin/sh\necho v22.1.0\n' >"${bin}/node"
+  # Starship runs `rustc -Vv` and needs its host and release lines.
+  cat >"${bin}/rustc" <<'EOF'
+#!/bin/sh
+echo "rustc 1.90.0 (1159e78c4 2026-09-14)"
+echo "host: x86_64-unknown-linux-gnu"
+echo "release: 1.90.0"
+EOF
+  printf '#!/bin/sh\necho "go version go1.24.2 linux/amd64"\n' >"${bin}/go"
+  chmod +x "${bin}"/*
+  touch "${home}/p/pyproject.toml" "${home}/p/package.json" "${home}/p/Cargo.toml" \
+    "${home}/p/go.mod"
+  path="${bin}:$(starship_path)"
+
+  run --separate-stderr prompt_at "${home}" screen-256color "${path}" "${home}/p"
+  ran_ok
+  visible="$(visible "${output}")"
+  # In the format's order: golang, nodejs, python, rust.
+  if [[ "${visible}" != *v1.24.2*v22.1.0*v3.13.1*v1.90.0*$'\n$ ' ]]; then
+    printf 'got: %s\n' "${visible}"
+    return 1
+  fi
+  [[ "${visible}" != *v3.13.1*v3.13.1* ]]
+
+  # A folder without a project's files shows no version.
+  run --separate-stderr prompt_at "${home}" screen-256color "${path}" "${home}/p/sub"
+  ran_ok
+  visible="$(visible "${output}")"
+  if [[ "${visible}" != *":~/p/sub"$'\n$ ' ]]; then
+    printf 'got: %s\n' "${visible}"
+    return 1
+  fi
+}
+
+# bats test_tags=SHELL-009
+@test "SHELL-009: starship.toml names every Starship module that shows a version, but package" {
+  local bin dir="${BATS_TEST_TMPDIR:?}" module
+  bin="$(tool_dir starship)/starship"
+  # `module --list` prints a header, then one module a line.
+  "${bin}" module --list >"${dir}/modules"
+  : >"${dir}/want"
+  while read -r module; do
+    [[ "${module}" =~ ^[a-z_]+$ && "${module}" != package ]] || continue
+    "${bin}" print-config --default "${module}" >"${dir}/default"
+    if grep -q '^format = .*version' "${dir}/default"; then
+      echo "${module}" >>"${dir}/want"
+    fi
+  done <"${dir}/modules"
+  [[ -s "${dir}/want" ]]
+  # The runtime modules are the format's variables after the prompt's fixed ones. Before
+  # `format` the output has comments that name variables too.
+  STARSHIP_CONFIG="${DOTFILES_ROOT:?}/.config/bash/starship.toml" \
+    "${bin}" print-config format >"${dir}/config"
+  sed -n '/^format/,$p' "${dir}/config" >"${dir}/format"
+  grep -o '[$][a-z_][a-z_]*' "${dir}/format" >"${dir}/vars"
+  tr -d '$' <"${dir}/vars" >"${dir}/names"
+  grep -vx -e username -e hostname -e directory -e git_branch -e git_commit \
+    "${dir}/names" >"${dir}/got"
+  LC_ALL=C sort -o "${dir}/want" "${dir}/want"
+  LC_ALL=C sort -o "${dir}/got" "${dir}/got"
+  run --separate-stderr diff "${dir}/want" "${dir}/got"
+  ran_ok
+}
+
+# bats test_tags=SHELL-009
+@test "SHELL-009: without starship the shell warns and shows user@host:dir and \$" {
+  local home user host visible
+  ! PATH="${CLEAN_PATH}" command -v starship >/dev/null || skip "starship is a system package here"
+  home="$(fake_home)"
+  user="$(id -un)"
+  host="$(uname -n)"
+  host="${host%%.*}"
+  run --separate-stderr prompt_at "${home}" screen-256color "${CLEAN_PATH}" /
+  ran_ok
+  visible="$(visible "${output}")"
+  [[ "${visible}" == "${user}@${host}:/"$'\n$ ' ]]
+  [[ "${stderr}" == *'starship is missing'* ]]
 }
 
 # bats test_tags=SHELL-010
@@ -387,21 +494,29 @@ EOF
 
 # bats test_tags=SHELL-014
 @test "SHELL-014: Fedora's title hook leaves PROMPT_COMMAND, other entries stay" {
-  local home commands="${BATS_TEST_TMPDIR:?}/commands"
+  local home path commands="${BATS_TEST_TMPDIR:?}/commands"
   home="$(fake_home)"
+  path="$(starship_path)"
   # As /etc/bashrc leaves it: its guard set and its title hook first. A login shell has both
   # from /etc/profile before ~/.bashrc runs.
   # shellcheck disable=SC2016 # the commands are for the shell under test
-  run --separate-stderr clean "${home}" TERM=xterm-256color bash --norc -ic '
+  # With starship on PATH, as where it is a system package (Omarchy), to see that its hooks and
+  # the prompt's title keep the other entries.
+  run --separate-stderr clean "${home}" TERM=xterm-256color PATH="${path}" \
+    bash --norc -ic '
     BASHRCSOURCED=Y
     PROMPT_COMMAND=("printf \"\\033]0;%s@%s:%s\\007\" \"\${USER}\" \"\${HOSTNAME%%.*}\"" keep)
     . ~/.bashrc
     printf "%s\n" "${PROMPT_COMMAND[@]}"'
   ran_ok
-  # One command a line, sorted, without the prompt hook that `mise activate` adds where mise
-  # is a system package (Omarchy): the clean shell finds it, and the entry is mise's own.
-  tr ';' '\n' <<<"${output}" >"${commands}"
-  grep -vx _mise_hook_prompt_command "${commands}" >"${commands}.kept"
+  # One command a line, sorted, without the prompt's own entries: the title (SHELL-009),
+  # Starship's hooks around the first entry, and the prompt hook that `mise activate` adds where
+  # mise is a system package (Omarchy): the clean shell finds it, and the entry is mise's own.
+  # shellcheck disable=SC2016 # the title entry as prompt.bash writes it
+  grep -vxF 'PS1="\[\e]0;\u@\h: \w\a\]${PS1}"' <<<"${output}" >"${commands}.entries"
+  tr ';' '\n' <"${commands}.entries" >"${commands}"
+  grep -vx -e _mise_hook_prompt_command -e starship_precmd_pre -e starship_precmd_post -e '' \
+    "${commands}" >"${commands}.kept"
   run --separate-stderr env LC_ALL=C sort "${commands}.kept"
   output_is $'history -a\nkeep'
 }

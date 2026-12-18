@@ -25,9 +25,13 @@ Prefix: `SHELL`
 - **SHELL-008** Readline uses vi editing mode; the cursor is a bar in vi insert mode and a block
   in normal mode, and the prompt shows no mode text. In every readline program, Tab cycles through completions and Shift-Tab cycles back in vi insert mode; the
   distro's `/etc/inputrc` bindings stay in effect in the emacs keymap.
-- **SHELL-009** The prompt shows `user@host:dir`, the git branch (short hash when detached), and
-  `$` on its own line. On `xterm*` and `rxvt*` terminals it also sets the terminal title to
-  `user@host: dir`, as Debian's default `~/.bashrc` does. (→ D-058)
+- **SHELL-009** Starship draws the prompt from `~/.config/bash/starship.toml`: `user@host:dir`,
+  the git branch (short hash when detached), inside a project the version of each runtime
+  Starship finds for it, and `$` on its own line. Its runtimes are every Starship module whose
+  default format shows a version, except `package`. On `xterm*` and `rxvt*` terminals the
+  prompt also sets the terminal title to `user@host: dir`, as Debian's default `~/.bashrc`
+  does. Without `starship` on `PATH`, the shell warns on stderr and the prompt is
+  `user@host:dir` and `$` on its own line. (→ D-058, D-094)
 - **SHELL-010** Bash dotfiles follow the Google Shell Style Guide.
 - **SHELL-011** Interactive shells not in POSIX mode load the system's bash-completion
   (`/usr/share/bash-completion/bash_completion`, else `/etc/bash_completion`, else

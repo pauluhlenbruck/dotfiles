@@ -1575,3 +1575,26 @@ Developer Mode, reads the same path, and is easy to lose without notice).
 Costs: Windows Rio may not notice edits until it restarts, and falls back to its defaults when
 the WSL path cannot be read.
 Affects: TERM-001
+
+## D-094 · 2026-12-18 · Starship draws the prompt; its config names the runtime modules
+Starship draws the bash prompt. `~/.config/bash/starship.toml` (found through
+`STARSHIP_CONFIG`) keeps the look of the hand-written prompt it replaced and names its modules
+in `format` instead of using `$all`: user, host, directory and git branch or commit, then every
+module whose default format shows a version except `package`, with their default settings.
+The symbols stay Starship's defaults: some are Nerd Font icons, which Rio always has (its
+tracked config falls back to the built-in Nerd Font).
+Why: Starship finds a project's runtimes by its files and asks the tool on `PATH` for its
+version, which mise and uv set per project, so the prompt shows the version actually used, for
+every runtime Starship knows (Go included) with no config of its own. Naming the modules keeps
+out what the old prompt never showed (git status, command duration, cloud contexts, jobs,
+battery); a test asks Starship which modules show a version, so one that a release adds fails
+the check until it is named. Inside `~/.config/bash/` the file stays in SHELL's Scope.
+Rejected: `$all` (adds the extras, and drops the `@` and `:` between modules); `$all` with
+every other module disabled (each module a release adds would appear unasked); a script that
+asks `mise current` for the whole repository (Python comes from uv, not mise, and mise also
+reports the global tools); the plain-text-symbols preset (87 tables for what Rio renders
+anyway); `~/.config/starship.toml` (in no Scope).
+Costs: versions show only where the current folder has a project's files (Starship looks in no
+parent folder); in a project each prompt runs the runtimes' version commands (about 80 ms for
+Python and Node). A terminal without a Nerd Font shows some symbols as boxes.
+Affects: SHELL-009
