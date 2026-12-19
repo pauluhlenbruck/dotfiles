@@ -20,7 +20,7 @@ Check: >sh
 	mise ls                    # every tool installed, none missing
 	nvim                       # first start installs plugins and
 	                           # tree-sitter parsers; :checkhealth
-	~/.config/dotfiles/check   # the files match their rules
+	dotfiles check             # the files match their rules
 <
 ------------------------------------------------------------------------------
 Claude Code                                       *dotfiles-claude-code*

@@ -21,7 +21,7 @@ alongside other issues. Changes to the hooks, the allowlist, the agents and
 mise are always direct.
 
 Direct: in `$HOME`, with nothing else uncommitted: >sh
-    ~/.config/dotfiles/check
+    dotfiles check
     dotfiles add <path>...
     dotfiles diff --cached
     dotfiles commit

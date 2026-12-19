@@ -11,8 +11,8 @@ Day to day                                            *dotfiles-day-to-day*
   `$HOME`. Check a file is portable before adding it.
 - `dotfiles status` lists untracked files in opened folders: add or delete
   them (see |dotfiles-whats-tracked|).
-- After a change, run `~/.config/dotfiles/check`;
-  `~/.config/dotfiles/check git` runs only the checks of one spec file. Then
+- After a change, run `dotfiles check`;
+  `dotfiles check git` runs only the checks of one spec file. Then
   `dotfiles commit` and `dotfiles push`.
 - On another machine, `dotfiles pull` brings the change, and the hooks run
   `mise install`.

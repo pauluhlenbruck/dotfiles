@@ -40,7 +40,7 @@ Wait for those jobs to pass on a branch up to date with `main` (|REPO-025|);
 if one fails, ask the issue's session to fix it. You review and merge it
 (squash). Then deploy from `$HOME`: >sh
     dotfiles pull --ff-only
-    ~/.config/dotfiles/check
+    dotfiles check
     ~/.config/dotfiles/worktree finish N
 <
 Or ask Claude to finish the issue. `finish` closes the workspace and removes

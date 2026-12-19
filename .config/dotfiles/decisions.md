@@ -1004,18 +1004,20 @@ Costs: the tags are only as fresh as the last start of Neovim; a rule's tag find
 `**ID**` in its file, which is the rule itself (REPO-009).
 Affects: REPO-038, NVIM-014
 
-## D-064 · 2026-12-13 · `dotfiles help` opens the manual; git's help is `git help`
+## D-064 · 2026-12-13 · `dotfiles help` opens the manual, `dotfiles check` runs the checks
 The `dotfiles` alias becomes a shell function. `dotfiles help [topic]` opens the dotfiles'
-Neovim help (D-062) as the only window; every other call passes its arguments to the bare
-repo's git, and completion stays git's.
-Why: the manual is found from where the dotfiles are used, under the name already typed for
-them, without starting Neovim first. A function can branch on its first argument; an alias
-cannot.
+Neovim help (D-062) as the only window, and `dotfiles check` runs `$HOME`'s `check` script;
+every other call passes its arguments to the bare repo's git, and completion stays git's.
+Why: the manual and the checks are found from where the dotfiles are used, under the name
+already typed for them, without starting Neovim or remembering a path first. A function can
+branch on its first argument; an alias cannot.
 Rejected: a separate command such as `dotfiles-help` (one more name to remember); a git alias
 or script on `PATH` (would need a tracked file outside the bash Scope and still not shadow
-`git help`).
-Costs: `dotfiles help <command>` no longer shows git's help; `git help <command>` does.
-Affects: SHELL-005, SHELL-012
+`git help`); completing `check` (a wrapper around git's completion for one word).
+Costs: `dotfiles help <command>` no longer shows git's help; `git help <command>` does. A
+git command named `check`, should git add one, would be out of reach of `dotfiles`. `check`
+and its arguments do not complete.
+Affects: SHELL-005, SHELL-012, SHELL-017
 
 ## D-065 · 2026-12-14 · Spec rules state contracts; steps live in code and tests
 The rules for `worktree` (REPO-028), `install` (REPO-034), `ci.yml` (REPO-035) and the
