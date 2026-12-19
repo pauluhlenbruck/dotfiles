@@ -15,6 +15,13 @@
   created, each by its exact path. Never delete with a glob over a location other sessions
   share (`/tmp`, `~/wt`, the bare dotfiles repo's `worktrees/`).
 
+## Writing
+- Code comments: only what the code cannot say (a constraint, a non-obvious reason), in one
+  line where possible. Never restate the code, describe how it came to be, or explain a
+  choice the reader would not question.
+- Replies: as short as possible, as long as necessary. Necessary is the answer, what the user
+  has to decide, and anything that failed, was skipped or will surprise them.
+
 ## Tools and configs
 - CLI tools and runtimes come from mise, declared as `latest` in `~/.config/mise/config.toml`.
   Never install them with apt, `npm -g`, `pip`,
