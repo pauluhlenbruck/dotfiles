@@ -63,3 +63,6 @@ cycle_pane_previous = "prefix+shift+o"
 mouse_capture = true
 # tmux.conf: x and & kill without confirm-before
 confirm_close = false
+# Rio's real cursor instead of herdr's drawn one (the WSL default), so the
+# cursor keeps its colour and readline's vi-mode shape (SHELL-008).
+host_cursor = "native"
