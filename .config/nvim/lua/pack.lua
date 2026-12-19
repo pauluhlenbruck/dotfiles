@@ -121,6 +121,21 @@ require("render-markdown").setup({
 })
 
 -- Jupyter notebooks: an .ipynb opens as cells with their outputs; its keys exist only there.
+-- jupynvim draws pictures only for terminals that name themselves Ghostty or kitty, and has no
+-- option for others. Rio speaks the same graphics protocol, so it counts as one of them.
+local jupynvim_term = require("jupynvim.notebook.image_term")
+local jupynvim_of_name = jupynvim_term.of_name
+jupynvim_term.of_name = function(name)
+  if type(name) == "string" and name:lower():match("^%s*rio[%s(]") then
+    return "kitty", name
+  end
+  return jupynvim_of_name(name)
+end
+-- In tmux, Rio's answers to jupynvim's graphics queries reach Neovim as typed keys (an endless
+-- column of `K`s). Without answers jupynvim works as on Neovim 0.11 and asks for none.
+if vim.env.TMUX then
+  require("jupynvim.notebook.image")._apc_answers = false
+end
 require("jupynvim").setup({})
 
 -- Debugging
