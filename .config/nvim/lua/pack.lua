@@ -43,15 +43,30 @@ vim.pack.add({
   "https://github.com/rcarriga/nvim-dap-ui",
   "https://github.com/mfussenegger/nvim-dap-python",
   "https://github.com/mfussenegger/nvim-dap",
+
+  -- Jupyter notebooks. Follows release tags, betas included, so the plugin matches the helper
+  -- programs it downloads (signed, checked with ssh-keygen) the first time a notebook opens.
+  { src = "https://github.com/sheng-tse/jupynvim", version = vim.version.range("*") },
 })
 
 -- Colorscheme
 require("kanagawa").setup({
   transparent = true,
   colors = { theme = { all = { ui = { bg_gutter = "none" } } } },
+  -- `transparent` clears only the editor's background. Floating windows and their borders keep
+  -- theirs, and so does every plugin group that links to them (jupynvim's cell borders link to
+  -- FloatBorder), which shows as dark bands. Clear those too.
+  overrides = function()
+    return {
+      NormalFloat = { bg = "none" },
+      FloatBorder = { bg = "none" },
+      FloatTitle = { bg = "none" },
+      FloatFooter = { bg = "none" },
+      TelescopeBorder = { bg = "none" },
+    }
+  end,
 })
 vim.cmd("colorscheme kanagawa-wave")
-vim.cmd("highlight TelescopeBorder guibg=none")
 
 -- Fuzzy finder: native fzf sorter (built by the PackChanged hook above; needs make and a C compiler)
 require("telescope").load_extension("fzf")
@@ -100,10 +115,13 @@ require("mini.icons").setup()
 -- Markdown: rendered except on the cursor line. No latex parser here, so latex blocks stay as text.
 require("render-markdown").setup({
   latex = { enabled = false },
+  -- Floating windows (LSP hover, diagnostics) are transparent, so there a code block keeps its
+  -- language label and loses its background, which would fill most of a hover window.
+  overrides = { buftype = { nofile = { code = { style = "language", highlight_border = false } } } },
 })
 
--- LSP
-require("lsp")
+-- Jupyter notebooks: an .ipynb opens as cells with their outputs; its keys exist only there.
+require("jupynvim").setup({})
 
 -- Debugging
 local dap = require("dap")

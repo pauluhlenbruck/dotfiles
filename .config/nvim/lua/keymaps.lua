@@ -1,32 +1,31 @@
--- Debugging
-local dap = require("dap")
-vim.keymap.set("n", "<leader>dc", dap.continue, { desc = "Debug: continue" })
-vim.keymap.set("n", "<leader>do", dap.step_over, { desc = "Debug: step over" })
-vim.keymap.set("n", "<leader>di", dap.step_into, { desc = "Debug: step into" })
-vim.keymap.set("n", "<leader>dO", dap.step_out, { desc = "Debug: step out" })
-vim.keymap.set("n", "<leader>dt", dap.terminate, { desc = "Debug: terminate" })
-vim.keymap.set("n", "<leader>db", dap.toggle_breakpoint, { desc = "Debug: toggle breakpoint" })
+-- ---------------------------------------------------------------------------------------------
+-- Custom keys
+-- ---------------------------------------------------------------------------------------------
+vim.keymap.set("n", "<leader>?", require("helpers.keymap_finder").open, { desc = "Keymaps (via telescope.nvim)" })
+vim.keymap.set("n", "<leader>fc", require("helpers.dotfiles_finder").open, { desc = "Dotfiles (via telescope.nvim)" })
 vim.keymap.set("n", "<leader>dB", function()
-  dap.set_breakpoint(vim.fn.input("Breakpoint condition: "))
-end, { desc = "Debug: conditional breakpoint" })
+  require("dap").set_breakpoint(vim.fn.input("Breakpoint condition: "))
+end, { desc = "Conditional breakpoint (via nvim-dap)" })
 
--- Telescope
-local builtin = require("telescope.builtin")
-vim.keymap.set("n", "<leader>ff", builtin.find_files, { desc = "Telescope: Find files" })
-vim.keymap.set("n", "<leader>fg", builtin.live_grep, { desc = "Telescope: Live grep" })
-vim.keymap.set("n", "<leader>fb", builtin.buffers, { desc = "Telescope: Find buffers" })
-vim.keymap.set("n", "<leader>fh", builtin.help_tags, { desc = "Telescope: Help tags" })
-vim.keymap.set("n", "<leader>k", function()
-  builtin.keymaps({
-    filter = function(keymap)
-      return vim.startswith(keymap.lhsraw or keymap.lhs, vim.g.mapleader)
-        or vim.startswith(keymap.desc or "", "vim.lsp")
-    end,
-  })
-end, { desc = "Telescope: Custom keymaps" })
-vim.keymap.set("n", "<leader>fn", function()
-  builtin.find_files({ cwd = vim.fn.stdpath("config") })
-end, { desc = "Telescope: Neovim config" })
+-- ---------------------------------------------------------------------------------------------
+-- Plugin keys
+-- ---------------------------------------------------------------------------------------------
 
--- File explorer
-vim.keymap.set("n", "-", "<Cmd>Oil<CR>", { desc = "Oil: Open parent directory" })
+-- telescope.nvim
+local telescope = require("telescope.builtin")
+vim.keymap.set("n", "<leader>ff", telescope.find_files, { desc = "Find files" })
+vim.keymap.set("n", "<leader>fg", telescope.live_grep, { desc = "Live grep" })
+vim.keymap.set("n", "<leader>fb", telescope.buffers, { desc = "Find buffers" })
+vim.keymap.set("n", "<leader>fh", telescope.help_tags, { desc = "Help tags" })
+
+-- nvim-dap
+local dap = require("dap")
+vim.keymap.set("n", "<leader>dc", dap.continue, { desc = "Continue" })
+vim.keymap.set("n", "<leader>do", dap.step_over, { desc = "Step over" })
+vim.keymap.set("n", "<leader>di", dap.step_into, { desc = "Step into" })
+vim.keymap.set("n", "<leader>dO", dap.step_out, { desc = "Step out" })
+vim.keymap.set("n", "<leader>dt", dap.terminate, { desc = "Terminate" })
+vim.keymap.set("n", "<leader>db", dap.toggle_breakpoint, { desc = "Toggle breakpoint" })
+
+-- oil.nvim
+vim.keymap.set("n", "-", require("oil").open, { desc = "Open parent directory" })
