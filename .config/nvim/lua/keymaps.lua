@@ -27,3 +27,6 @@ end, { desc = "Telescope: Custom keymaps" })
 vim.keymap.set("n", "<leader>fn", function()
   builtin.find_files({ cwd = vim.fn.stdpath("config") })
 end, { desc = "Telescope: Neovim config" })
+
+-- File explorer
+vim.keymap.set("n", "-", "<Cmd>Oil<CR>", { desc = "Oil: Open parent directory" })

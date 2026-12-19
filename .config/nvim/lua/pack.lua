@@ -35,6 +35,9 @@ vim.pack.add({
   "https://github.com/nvim-telescope/telescope-fzf-native.nvim",
   { src = "https://github.com/nvim-telescope/telescope.nvim", version = "master" },
 
+  -- File explorer
+  "https://github.com/stevearc/oil.nvim",
+
   -- Debugging
   "https://github.com/nvim-neotest/nvim-nio",
   "https://github.com/rcarriga/nvim-dap-ui",
@@ -52,6 +55,10 @@ vim.cmd("highlight TelescopeBorder guibg=none")
 
 -- Fuzzy finder: native fzf sorter (built by the PackChanged hook above; needs make and a C compiler)
 require("telescope").load_extension("fzf")
+
+-- File explorer: a directory opens as a buffer; editing its lines and :write changes the files.
+-- Replaces the built-in read-only listing (:help dir). Icons come from mini.icons.
+require("oil").setup()
 
 -- Treesitter (main branch: no configs.setup, highlight/indent are opt-in per buffer)
 local ts_languages = {
