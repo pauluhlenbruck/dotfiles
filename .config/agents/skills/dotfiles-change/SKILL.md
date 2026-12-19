@@ -19,8 +19,8 @@ typo, a setting no rule names. It always takes the direct route:
 1. Name the open `Housekeeping` issue (`dotfiles-issue` step 1.0); with none open, propose
    it. Its status, relations and labels need no attention.
 2. Edit in `$HOME`.
-3. Run `~/.config/dotfiles/check` until it exits 0, the slow checks of step 2.2 that apply,
-   and update the manual if user-facing usage changed (step 2.3).
+3. Fix what `~/.config/dotfiles/check` reports (step 2.1), run the slow checks of step 2.2
+   that apply, and update the manual if user-facing usage changed (step 2.3).
 4. When the user asks to commit: stage explicit paths, check `diff --cached`, commit on
    `main` in `$HOME` with `<component>: <what changed>` and the line `Part of #N` naming
    the Housekeeping issue, and push `main` (step 3.4). No pull request, no outcome comment,
@@ -55,11 +55,13 @@ housekeeping and goes through the full steps below with its own issue.
 
 ## 2. After editing
 
-1. Run `~/.config/dotfiles/check`. Fix or
+1. `~/.config/dotfiles/check`: the Stop hook (AGENT-022) runs it at the end of each turn, so
+   run it by hand only where no such hook runs. Fix or
    report every `not ok` and `FAIL` line; `# skip live` in a worktree is fine. `check <spec>`
    (e.g. `agents`) re-checks one Scope; `--network --slow` adds the tests it leaves out.
-2. Run the slow checks that apply: when `mise/config.toml`, `mise.lock`, `dev-templates/` or
-   `nvim/` changed, follow [references/slow-checks.md](references/slow-checks.md).
+2. Run the slow checks that apply once, before the push, not after each edit: when
+   `mise/config.toml`, `mise.lock`, `dev-templates/` or `nvim/` changed, follow
+   [references/slow-checks.md](references/slow-checks.md).
 3. User-facing usage changed: update the user manual, the chapters
    `~/.config/dotfiles/doc/dotfiles.txt` lists under it. The summary, the supported systems or the install
    command changed: update `~/.github/README.md`, their only home. A step the owner takes by
