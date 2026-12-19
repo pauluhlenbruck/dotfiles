@@ -20,8 +20,8 @@ A project's dependencies and dev tools	Its package manager, e.g.
 					`uv lock --upgrade`
 
 `mise up` picks only releases at least 7 days old.
-`~/.config/dotfiles/upgrade tools` runs it with the steps that follow
-(lockfile platforms, CI pins); see |dotfiles-upgrades|.
+`dotfiles upgrade` runs it with the steps that follow (lockfile platforms,
+CI pins) and says what else there is to upgrade; see |dotfiles-upgrades|.
 
 - Hold a tool back (e.g. when a neovim release would need config changes
   first): give it an exact version in `~/.config/mise/config.toml`, ending the

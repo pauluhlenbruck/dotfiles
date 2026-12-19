@@ -1004,20 +1004,23 @@ Costs: the tags are only as fresh as the last start of Neovim; a rule's tag find
 `**ID**` in its file, which is the rule itself (REPO-009).
 Affects: REPO-038, NVIM-014
 
-## D-064 · 2026-12-13 · `dotfiles help` opens the manual, `dotfiles check` runs the checks
+## D-064 · 2026-12-13 · `dotfiles help`, `check` and `upgrade` are the dotfiles' own
 The `dotfiles` alias becomes a shell function. `dotfiles help [topic]` opens the dotfiles'
-Neovim help (D-062) as the only window, and `dotfiles check` runs `$HOME`'s `check` script;
-every other call passes its arguments to the bare repo's git, and completion stays git's.
-Why: the manual and the checks are found from where the dotfiles are used, under the name
-already typed for them, without starting Neovim or remembering a path first. A function can
-branch on its first argument; an alias cannot.
+Neovim help (D-062) as the only window, and `dotfiles check` and `dotfiles upgrade` run
+`$HOME`'s `check` and `upgrade` scripts; every other call passes its arguments to the bare
+repo's git, and completion stays git's.
+Why: the manual, the checks and the upgrade are found from where the dotfiles are used, under
+the name already typed for them, without starting Neovim or remembering a path first. A
+function can branch on its first argument; an alias cannot.
 Rejected: a separate command such as `dotfiles-help` (one more name to remember); a git alias
 or script on `PATH` (would need a tracked file outside the bash Scope and still not shadow
-`git help`); completing `check` (a wrapper around git's completion for one word).
+`git help`); completing `check` and `upgrade` (a wrapper around git's completion for two
+words); `dotfiles install` (the install runs before the function exists) and
+`dotfiles worktree` (would shadow `git worktree` for the bare repo).
 Costs: `dotfiles help <command>` no longer shows git's help; `git help <command>` does. A
-git command named `check`, should git add one, would be out of reach of `dotfiles`. `check`
-and its arguments do not complete.
-Affects: SHELL-005, SHELL-012, SHELL-017
+git command named `check` or `upgrade`, should git add one, would be out of reach of
+`dotfiles`. `check`, `upgrade` and their arguments do not complete.
+Affects: SHELL-005, SHELL-012, SHELL-017, SHELL-018
 
 ## D-065 · 2026-12-14 · Spec rules state contracts; steps live in code and tests
 The rules for `worktree` (REPO-028), `install` (REPO-034), `ci.yml` (REPO-035) and the
@@ -1098,6 +1101,8 @@ Affects: REPO-040, AGENT-007, AGENT-009, AGENT-011
 ## D-069 · 2026-12-14 · One script for the upgrade steps
 `.config/dotfiles/upgrade tools` and `upgrade actions` run the upgrade steps that need no
 judgment, stop at the first failure and say what is left to review; Neovim plugins stay manual.
+`upgrade` alone means `tools`, in every checkout, and the `tools` summary names the upgrades it
+leaves out.
 `tools` refuses to start while `.config/mise/` has uncommitted changes, so its diff is only the
 upgrade; other uncommitted work does not block it. It reports an old `min_version` but does not
 raise it, and neither subcommand commits.
@@ -1105,10 +1110,13 @@ Why: a missed step (the second lock, `check-pins.sh`) only showed up later as a
 failing check or CI run. `tools` changes the live mise, which is always direct, and `actions`
 changes `.github/**` and the templates, which a worktree can test (REPO-022), so each refuses
 the other's checkout. Raising `min_version` is right only when the lock ran on a newer mise or a change
-needs a newer feature (MISE-013), which the script cannot tell.
+needs a newer feature (MISE-013), which the script cannot tell. With `tools` as the default,
+one command (`dotfiles upgrade`, SHELL-018) starts an upgrade and says what else there is.
 Rejected: refusing on any uncommitted dotfile (blocks upgrades during unrelated work); only a
 warning (mixes the upgrade with other changes in one diff); one subcommand for both (they
-run in different checkouts); `:packupdate` in the script (it is interactive).
+run in different checkouts); `:packupdate` in the script (it is interactive); a flag for
+`actions` (the same split under another spelling); a script of its own for `actions` (most of
+the script serves both); the default chosen by the checkout (one command with two meanings).
 Costs: one more script to keep in step with the upgrade steps of the maintenance guide.
 Affects: REPO-014, REPO-041
 

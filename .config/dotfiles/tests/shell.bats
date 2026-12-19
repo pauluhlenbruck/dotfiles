@@ -484,6 +484,17 @@ EOF
   output_is $'--slow\na b\nexit 3'
 }
 
+# bats test_tags=SHELL-018
+@test "SHELL-018: dotfiles upgrade runs the upgrade script with its arguments and status" {
+  local home
+  home="$(fake_home)"
+  mkdir -p "${home}/.config/dotfiles"
+  printf '#!/bin/sh\nprintf "%%s\\n" "$@"\nexit 3\n' >"${home}/.config/dotfiles/upgrade"
+  chmod +x "${home}/.config/dotfiles/upgrade"
+  run --separate-stderr clean "${home}" bash -ic 'dotfiles upgrade tools "a b"; echo "exit $?"'
+  output_is $'tools\na b\nexit 3'
+}
+
 # bats test_tags=SHELL-013
 @test "SHELL-013: an interactive shell with fzf loads its bindings and keeps Tab" {
   local home dir

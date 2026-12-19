@@ -16,8 +16,9 @@ Prefix: `SHELL`
 - **SHELL-004** Interactive shells load `~/.config/bash/aliases.bash`, then
   `~/.config/bash/prompt.bash`, then `~/.bashrc.local` last if it exists.
 - **SHELL-005** The `dotfiles` function runs `git --git-dir=$HOME/.dotfiles --work-tree=$HOME`
-  with its arguments, except for `help` (SHELL-012) and `check` (SHELL-017), and completes like
-  `git`. It runs the `git` on `PATH`, not a shell function or alias of that name.
+  with its arguments, except for `help` (SHELL-012), `check` (SHELL-017) and `upgrade`
+  (SHELL-018), and completes like `git`. It runs the `git` on `PATH`, not a shell function or
+  alias of that name.
 - **SHELL-006** Interactive shells append each command, except repeats and commands starting
   with a space, to `~/.bash_history` as soon as it finishes, with a timestamp.
 - **SHELL-007** A `TERM` without a terminfo entry falls back to `screen-256color` (for `tmux*`
@@ -55,3 +56,5 @@ Prefix: `SHELL`
   `WAYLAND_DISPLAY` to that path, so Wayland programs (`wl-paste`, `wl-copy`) reach WSLg.
 - **SHELL-017** `dotfiles check` runs `~/.config/dotfiles/check` with the arguments after
   `check` and exits with its status. (→ D-064)
+- **SHELL-018** `dotfiles upgrade` runs `~/.config/dotfiles/upgrade` with the arguments after
+  `upgrade` and exits with its status. (→ D-064)

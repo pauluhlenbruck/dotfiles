@@ -9,10 +9,11 @@ stops at the first that fails, and ends with the changed files and what is
 left to review. It never commits.
 
 - Tools: in `$HOME`, with `.config/mise/` committed, run >sh
-    ~/.config/dotfiles/upgrade tools
+    dotfiles upgrade
 <
-  It runs `mise up` and `mise install`, locks twice for every platform and
-  checks the CI pins with `check-pins.sh`. Then
+  That is `~/.config/dotfiles/upgrade tools`. It runs `mise up` and
+  `mise install`, locks twice for every platform and checks the CI pins with
+  `check-pins.sh`; its summary names the two upgrades below. Then
   - if `check-pins.sh` failed, update the CI workflow templates (on the pull
     request route, |REPO-022|) and run it again;
   - raise `min_version` in `config.toml` to `mise version` when the summary

@@ -1333,9 +1333,38 @@ login_shell() {
 @test "REPO-041: upgrade exits 2 on a usage error" {
   local -r u=.config/dotfiles/upgrade
   [[ -x "${u}" ]]
-  run -2 "${u}"
   run -2 "${u}" nope
   run -2 "${u}" tools actions
+}
+
+# bats test_tags=REPO-041
+@test "REPO-041: upgrade without an argument means tools" {
+  # Outside $HOME only tools is refused, and with this message.
+  HOME="${BATS_TEST_TMPDIR:?}" run -2 .config/dotfiles/upgrade
+  echo "${output}"
+  [[ "${output}" == *'tools changes the live mise'* ]]
+}
+
+# bats test_tags=REPO-041
+@test "REPO-041: the tools summary names the upgrades it leaves out" {
+  local w git_dir
+  local -r bin="${BATS_TEST_TMPDIR:?}/bin"
+  # A worktree with this checkout's upgrade as $HOME, its git directory as ~/.dotfiles, and
+  # a mise that changes nothing.
+  w="$(temp_worktree)"
+  cp .config/dotfiles/upgrade "${w}/.config/dotfiles/upgrade"
+  git_dir="$(git -C "${w}" rev-parse --absolute-git-dir)"
+  ln -s "${git_dir}" "${w}/.dotfiles"
+  mkdir "${bin}"
+  cat >"${bin}/mise" <<'EOF'
+#!/bin/sh
+[ "$1" != version ] || echo "0.0.0 stub"
+EOF
+  chmod +x "${bin}/mise"
+  HOME="${w}" PATH="${bin}:${PATH}" run -0 "${w}/.config/dotfiles/upgrade"
+  echo "${output}"
+  [[ "${output}" == *'upgrade actions'* ]]
+  [[ "${output}" == *'Neovim plugins'* ]]
 }
 
 # bats test_tags=REPO-041

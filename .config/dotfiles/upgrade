@@ -3,9 +3,10 @@
 # first that fails and ends with the changed files and what is left to review by hand. It never
 # stages or commits.
 # The root is the checkout this script lies in, two folders above it, as in `check` (D-021).
-# Usage: upgrade tools|actions
+# Usage: upgrade [tools|actions]; without an argument, tools
 #   tools    in $HOME: mise up and install, lock twice (MISE-007), check-pins.sh (MISE-011);
-#            refuses while .config/mise/ has uncommitted changes
+#            refuses while .config/mise/ has uncommitted changes; its summary names the
+#            upgrades it leaves out
 #   actions  in a worktree or clone: jactionlint update --apply on ci.yml and the workflow
 #            templates, then check-pins.sh
 # Exits 1 when a step fails or tools refuses, 2 on a usage error, the wrong checkout or a
@@ -19,7 +20,7 @@ fi
 set -euo pipefail
 shopt -s inherit_errexit
 
-readonly USAGE='usage: upgrade tools|actions'
+readonly USAGE='usage: upgrade [tools|actions]'
 readonly PLATFORMS='linux-x64,linux-arm64,macos-arm64'
 
 die() {
@@ -27,8 +28,8 @@ die() {
   exit 2
 }
 
-(($# == 1)) || die "${USAGE}"
-cmd="$1"
+(($# <= 1)) || die "${USAGE}"
+cmd="${1-tools}"
 case "${cmd}" in
   tools | actions) ;;
   *) die "unknown subcommand: ${cmd} (${USAGE})" ;;
@@ -46,7 +47,7 @@ if [[ "${root}" == "${home}" ]]; then
   git_dir="${HOME}/.dotfiles"
 else
   [[ "${cmd}" == actions ]] \
-    || die "tools changes the live mise: run ${HOME}/.config/dotfiles/upgrade tools (REPO-022)"
+    || die "tools changes the live mise: run ${HOME}/.config/dotfiles/upgrade, or upgrade actions here (REPO-022)"
   git_dir="$(command git -C "${root}" rev-parse --absolute-git-dir 2>/dev/null)" \
     || die "${root} is not a git checkout"
 fi
@@ -65,6 +66,7 @@ need() {
 }
 
 review=()
+left_out=()
 current=''
 
 # Prints the changed files and what is left to review; on a failed step, names it first.
@@ -81,6 +83,10 @@ summary() {
   if ((${#review[@]} > 0)); then
     printf 'upgrade: review by hand:\n'
     printf -- '- %s\n' "${review[@]}"
+  fi
+  if ((${#left_out[@]} > 0)); then
+    printf 'upgrade: not upgraded by this run:\n'
+    printf -- '- %s\n' "${left_out[@]}"
   fi
   exit "${rc}"
 }
@@ -140,6 +146,8 @@ upgrade_tools() {
 
   current=''
   review+=("commit config.toml, mise.lock and locks/ together (MISE-007)")
+  left_out+=("GitHub Actions pins: in a worktree, run .config/dotfiles/upgrade actions")
+  left_out+=("Neovim plugins: see :help dotfiles-upgrades (NVIM-011)")
 }
 
 upgrade_actions() {

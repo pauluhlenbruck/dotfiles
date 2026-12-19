@@ -223,7 +223,8 @@ Prefix: `REPO`
   changes neither `.config/dotfiles/install` nor `.github/**`. It belongs to the Housekeeping
   issue and takes the direct route (REPO-022), with a line `Part of #N` naming that issue
   and no outcome comment. Only the user closes the Housekeeping issue. (→ D-068)
-- **REPO-041** `.config/dotfiles/upgrade tools` runs only in `$HOME` and stops, changing
+- **REPO-041** `.config/dotfiles/upgrade` without an argument means `upgrade tools`.
+  `upgrade tools` runs only in `$HOME` and stops, changing
   nothing, while a tracked file under `.config/mise/` has uncommitted changes. It runs
   `mise up` (never `--bump`) and `mise install`, locks as MISE-007 says and fails when the
   second lock changes a file, and runs `check-pins.sh` (MISE-011). `upgrade actions` runs only
@@ -231,6 +232,8 @@ Prefix: `REPO`
   the workflow templates, then runs that checkout's `check-pins.sh`. Both stop at the first
   failing step, exit 1 then, and end with the changed files and what is left to review by
   hand, a `min_version` older than the running mise included (MISE-013), which they never edit.
+  `tools` names there the upgrades it leaves out: `upgrade actions` and the Neovim plugins
+  (NVIM-011).
   They never stage or commit. Usage errors, the wrong checkout and a missing tool exit 2. (→ D-069)
 - **REPO-042** The bats tests are `.config/dotfiles/tests/<spec>.bats`, one file per spec file
   that has tests, named after it, and their one helper file `tests/helpers.bash`, which every

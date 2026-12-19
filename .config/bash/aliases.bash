@@ -14,14 +14,15 @@ alias l='ls -CF'
 
 # Bare git repo holding the dotfiles; work tree is $HOME. `dotfiles help
 # [topic]` opens the dotfiles' Neovim help instead; git's own is `git help`.
-# `dotfiles check [args]` runs ~/.config/dotfiles/check.
+# `dotfiles check [args]` and `dotfiles upgrade [args]` run the scripts of
+# those names in ~/.config/dotfiles.
 # Drop the former `dotfiles` alias first: re-sourcing in an older shell would
 # expand it inside the definition below.
 unalias dotfiles 2>/dev/null || true
 dotfiles() {
   case "${1-}" in
     help) nvim "+help ${2:-dotfiles}" +only ;;
-    check) "${HOME}/.config/dotfiles/check" "${@:2}" ;;
+    check | upgrade) "${HOME}/.config/dotfiles/$1" "${@:2}" ;;
     *) command git --git-dir="${HOME}/.dotfiles" --work-tree="${HOME}" "$@" ;;
   esac
 }
