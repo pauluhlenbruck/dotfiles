@@ -2,7 +2,12 @@
 -- Custom keys
 -- ---------------------------------------------------------------------------------------------
 vim.keymap.set("n", "<leader>?", require("helpers.keymap_finder").open, { desc = "Keymaps (via telescope.nvim)" })
-vim.keymap.set("n", "<leader>fc", require("helpers.dotfiles_finder").open, { desc = "Dotfiles (via telescope.nvim)" })
+vim.keymap.set(
+  "n",
+  "<leader>fd",
+  require("helpers.dotfiles_finder").open,
+  { desc = "Find dotfiles (via telescope.nvim)" }
+)
 vim.keymap.set("n", "<leader>dB", function()
   require("dap").set_breakpoint(vim.fn.input("Breakpoint condition: "))
 end, { desc = "Conditional breakpoint (via nvim-dap)" })
@@ -16,7 +21,7 @@ local telescope = require("telescope.builtin")
 vim.keymap.set("n", "<leader>ff", telescope.find_files, { desc = "Find files" })
 vim.keymap.set("n", "<leader>fg", telescope.live_grep, { desc = "Live grep" })
 vim.keymap.set("n", "<leader>fb", telescope.buffers, { desc = "Find buffers" })
-vim.keymap.set("n", "<leader>fh", telescope.help_tags, { desc = "Help tags" })
+vim.keymap.set("n", "<leader>fh", telescope.help_tags, { desc = "Find help" })
 
 -- nvim-dap
 local dap = require("dap")

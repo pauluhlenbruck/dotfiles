@@ -47,7 +47,8 @@ function M.open()
         entry_maker = require("telescope.make_entry").gen_from_file(opts),
       }),
       previewer = config.file_previewer(opts),
-      sorter = config.file_sorter(opts),
+      -- Each word typed must appear in the path as it is, as in the keymap finder.
+      sorter = require("telescope").extensions.fzf.native_fzf_sorter({ case_mode = "smart_case", fuzzy = false }),
     })
     :find()
 end

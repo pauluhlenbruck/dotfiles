@@ -46,7 +46,7 @@ Day to day                                            *dotfiles-day-to-day*
 - Find a key in Neovim: Space `?` lists every key that says what it does,
   with where it comes from (Neovim's defaults, a plugin, or a file of this
   config). Each word typed must appear in the row as it is.
-- Find a dotfile in Neovim: Space `fc` lists every tracked file and this
+- Find a dotfile in Neovim: Space `fd` lists every tracked file and this
   machine's `*.local` files next to them.
 - New uv project: `mise trust` it once so mise activates its `.venv`.
 - Repository environment variables go in a `.env` the repository's own
