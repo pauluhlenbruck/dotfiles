@@ -2,6 +2,8 @@
 # goes under [platform]. On a Windows host, Windows Rio reads this file from WSL through
 # RIO_CONFIG_HOME (D-093).
 
+confirm-before-quit = false
+
 [platform]
 # Windows Rio opens the default WSL distro in its Linux home directory.
 windows.shell.program = "wsl.exe"
