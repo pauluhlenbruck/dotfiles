@@ -73,7 +73,35 @@ require("telescope").load_extension("fzf")
 
 -- File explorer: a directory opens as a buffer; editing its lines and :write changes the files.
 -- Replaces the built-in read-only listing (:help dir). Icons come from mini.icons.
-require("oil").setup()
+local oil = require("oil")
+local function oil_cursor_path()
+  local entry, dir = oil.get_cursor_entry(), oil.get_current_dir()
+  return entry and dir and dir .. entry.name, entry
+end
+oil.setup({
+  keymaps = {
+    ["yp"] = {
+      desc = "Copy path to clipboard",
+      callback = function()
+        local path = oil_cursor_path()
+        if path then
+          vim.fn.setreg("+", path)
+        end
+      end,
+    },
+    ["yc"] = {
+      desc = "Copy file contents to clipboard",
+      callback = function()
+        local path, entry = oil_cursor_path()
+        if path and entry.type == "file" then
+          vim.fn.setreg("+", table.concat(vim.fn.readfile(path, "b"), "\n"))
+        end
+      end,
+    },
+    -- As a file, for pasting into a file manager or an upload field.
+    ["yf"] = "actions.copy_to_system_clipboard",
+  },
+})
 
 -- Treesitter (main branch: no configs.setup, highlight/indent are opt-in per buffer)
 local ts_languages = {
