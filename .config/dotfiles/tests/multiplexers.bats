@@ -173,6 +173,13 @@ tmux_keys() {
 }
 
 # bats test_tags=MUX-006
+@test "MUX-006: tmux and herdr take the prefix C-Space" {
+  tmux_options_are prefix=C-Space
+  run -0 herdr_value .keys.prefix
+  [[ "${output}" == ctrl+space ]]
+}
+
+# bats test_tags=MUX-006
 @test "MUX-006: herdr accepts its config" {
   [[ -f "${HERDR_CONF}" ]]
   HERDR_CONFIG_PATH="${HERDR_CONF}" run -0 herdr config check
@@ -215,7 +222,8 @@ tmux_keys() {
 # bats test_tags=MUX-006
 @test "MUX-006: no other herdr action takes a key tmux's defaults bind" {
   local bindings action key keys k bad=0
-  bindings="$(herdr_value '.keys | to_entries | .[] | .key + " " + .value')"
+  # keys.prefix is the prefix itself, not an action bound after it.
+  bindings="$(herdr_value '.keys | del(.prefix) | to_entries | .[] | .key + " " + .value')"
   while read -r action key; do
     [[ ! -v "TMUX_EQUIVALENT[${action}]" ]] || continue
     keys="$(tmux_keys "${key}")" || {

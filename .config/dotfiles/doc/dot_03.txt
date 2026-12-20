@@ -33,15 +33,15 @@ Day to day                                            *dotfiles-day-to-day*
   project's files (`pyproject.toml`, `package.json`, `Cargo.toml`, ...).
   Change its look in `~/.config/bash/starship.toml`.
 - herdr for running several agents, tmux for manual work or a single Claude
-  Code tab; both take tmux's default keys (prefix `C-b`). Start tmux over ssh
-  from a plain terminal: inside a herdr pane, `C-b` never reaches it. herdr's
-  own actions that would take a tmux key move: settings `S`, goto `j`, resize
-  mode `C-r`, close workspace `K`, previous pane `O`.
+  Code tab; both take tmux's default keys, with the prefix `C-Space`. Start
+  tmux over ssh from a plain terminal: inside a herdr pane, `C-Space` never
+  reaches it. herdr's own actions that would take a tmux key move: settings
+  `S`, goto `j`, resize mode `C-r`, close workspace `K`, previous pane `O`.
 - Copying reaches the system clipboard everywhere, over ssh too: `y` in
   Neovim, tmux's copy mode, and `Y` (the whole line) in bash's normal mode.
   Pasting reads it on the machine with the terminal: `p` in Neovim and bash,
-  `C-b ]` in tmux. Over ssh those paste the program's own last copy (tmux's
-  buffer in tmux); the terminal's paste key gives the system clipboard
+  `C-Space ]` in tmux. Over ssh those paste the program's own last copy
+  (tmux's buffer in tmux); the terminal's paste key gives the system clipboard
   (|NVIM-005|, |NVIM-010|, |MUX-008|, |SHELL-015|).
 - Find a key in Neovim: Space `?` lists every key that says what it does,
   with where it comes from (Neovim's defaults, a plugin, or a file of this

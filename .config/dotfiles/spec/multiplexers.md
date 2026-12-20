@@ -10,8 +10,8 @@ Prefix: `MUX`
   outer terminal.
 - **MUX-004** A new tmux window or split opens in the current pane's directory.
 - **MUX-005** `tmux.conf` loads without errors.
-- **MUX-006** herdr uses tmux's default bindings (prefix `C-b`) wherever tmux has an equivalent,
-  and new panes and tabs open in the current directory. No herdr action without a tmux
+- **MUX-006** herdr uses tmux's default bindings wherever tmux has an equivalent, both use the
+  prefix `C-Space` instead of tmux's default `C-b`, and new panes and tabs open in the current directory. No herdr action without a tmux
   equivalent takes a key that tmux's defaults bind, so tmux's keys never do something else in
   herdr. The rule covers the keys set in herdr's config; herdr's own defaults are mapped once,
   best effort. (→ D-070)

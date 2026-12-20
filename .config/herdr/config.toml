@@ -6,9 +6,11 @@ onboarding = false
 new_cwd = "follow"
 
 [keys]
-# Native tmux defaults (prefix = C-b). Every tmux default with a herdr
-# equivalent is bound here, even where herdr's default already matches, so the
-# spec check (MUX-006) can test the list. Actions herdr has no tmux equivalent
+prefix = "ctrl+space"
+
+# Native tmux defaults, with tmux.conf's prefix C-Space. Every tmux default with
+# a herdr equivalent is bound here, even where herdr's default already matches,
+# so the spec check (MUX-006) can test the list. Actions herdr has no tmux equivalent
 # for keep herdr's defaults, unless tmux's defaults bind that key (end of [keys]).
 
 # Config and help

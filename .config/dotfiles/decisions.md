@@ -1123,11 +1123,11 @@ Affects: REPO-014, REPO-041
 ## D-070 · 2026-12-14 · tmux and herdr as equal partners
 tmux and herdr stay fully configured side by side, each for its own kind of session: herdr for
 orchestrating several agents, tmux for manual work and a single Claude Code tab. herdr keeps
-tmux's default keys wherever it has an equivalent. tmux over ssh starts from a plain terminal,
+tmux's default keys wherever it has an equivalent; both take the prefix `C-Space`. tmux over ssh starts from a plain terminal,
 not from a herdr pane.
 Why: both are used daily, so neither is a fallback that could shrink to a minimal config.
-Shared keys let either be used without switching habits. herdr has no send-prefix: inside a
-herdr pane, `C-b` never reaches a nested tmux, so nesting them leaves that tmux without a
+Shared keys let either be used without switching habits. `C-Space` is the owner's choice of
+prefix. herdr has no send-prefix: inside a herdr pane, `C-Space` never reaches a nested tmux, so nesting them leaves that tmux without a
 prefix.
 Rejected: tmux as a small fallback for ssh (it is a daily driver); dropping tmux (NVIM-010
 reads its buffer over ssh); herdr's own keys (two key sets for one habit); a second tmux
