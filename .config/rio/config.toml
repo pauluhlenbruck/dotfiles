@@ -4,6 +4,11 @@
 
 confirm-before-quit = false
 
+[bindings]
+# Shift+Enter as CSI u even when the program has not turned on the kitty keyboard protocol:
+# tmux only asks for xterm's modifyOtherKeys, which Rio ignores, and would get a plain Enter.
+keys = [{ key = "return", with = "shift", esc = "\u001b[13;2u" }]
+
 [platform]
 # Windows Rio opens the default WSL distro in its Linux home directory.
 windows.shell.program = "wsl.exe"
